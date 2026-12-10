@@ -237,7 +237,7 @@ onMounted(refreshMetronomeFiles);
 .metronome-follow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
   cursor: pointer;

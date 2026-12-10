@@ -333,7 +333,7 @@ watch(
   font-size: var(--bdg-fs-13-5);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   min-width: 0;
 }
 /* Long names ellipsize so they never push the badges / enable switch. */
@@ -378,7 +378,7 @@ watch(
 .plugin-dir {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
-  margin-top: 4px;
+  margin-top: var(--bdg-space-micro);
   opacity: 0.8;
   overflow: hidden;
   text-overflow: ellipsis;

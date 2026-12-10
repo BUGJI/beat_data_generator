@@ -272,7 +272,7 @@ const selectionAnnounce = computed(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
   pointer-events: none;
   color: var(--bdg-text-dim);
   text-align: center;
@@ -285,7 +285,7 @@ const selectionAnnounce = computed(() => {
 /* The hint layer ignores pointer events; the import action must opt back in. */
 .editor-hint-action {
   pointer-events: auto;
-  margin-top: 6px;
+  margin-top: var(--bdg-space-tight);
 }
 .editor-statusbar {
   position: absolute;

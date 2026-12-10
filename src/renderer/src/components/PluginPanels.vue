@@ -275,7 +275,7 @@ function onClose(card: Card): void {
           :aria-label="t('a11y.close')"
           @click.stop="onClose(card)"
         >
-          <X class="size-3" />
+          <X class="size-3.5" />
         </button>
       </div>
       <div class="pw-body" :ref="panelRefFor(card.key)" />
@@ -296,7 +296,7 @@ function onClose(card: Card): void {
   pointer-events: auto;
   background: var(--bdg-bg-panel);
   border: 1px solid var(--bdg-border-strong);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
+  border-radius: var(--bdg-radius-xl);
   box-shadow: 0 14px 44px var(--bdg-shadow);
   overflow: hidden;
   display: flex;
@@ -309,7 +309,8 @@ function onClose(card: Card): void {
   flex: none;
   display: flex;
   align-items: center;
-  padding: 6px 8px 6px 12px;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
   background: rgb(var(--bdg-neutral) / 0.07);
   border-bottom: 1px solid var(--bdg-border);
   cursor: move;
@@ -319,21 +320,27 @@ function onClose(card: Card): void {
   flex: 1;
   min-width: 0;
   font-size: var(--bdg-fs-12);
-  font-weight: 700;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pw-x {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--bdg-ctl-sm);
+  height: var(--bdg-ctl-sm);
   background: none;
   border: none;
+  border-radius: var(--bdg-radius, 8px);
   color: var(--bdg-text-dim);
   cursor: pointer;
-  font-size: var(--bdg-fs-11);
-  padding: 2px 6px;
+  padding: 0;
 }
 .pw-x:hover {
+  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text);
 }
 .pw-body {

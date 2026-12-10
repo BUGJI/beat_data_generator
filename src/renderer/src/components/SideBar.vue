@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
           />
           <span class="t-body">
             <input
-              class="t-name-input num"
+              class="t-name-input"
               :value="row.track.name"
               :placeholder="t('sidebar.trackName')"
               @pointerdown.stop

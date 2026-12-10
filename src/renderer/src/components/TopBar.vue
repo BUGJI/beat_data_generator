@@ -541,18 +541,6 @@ onMounted(() => {
 .help-btn {
   margin-left: var(--bdg-space-micro);
 }
-.recent-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.plug-head {
-  opacity: 0.55;
-  font-size: var(--bdg-fs-11);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  cursor: default;
-}
 .plug-check {
   display: inline-flex;
   flex: none;
@@ -580,7 +568,7 @@ onMounted(() => {
 }
 .kbd {
   margin-left: auto;
-  padding-left: 16px;
+  padding-left: var(--bdg-space);
   font-size: var(--bdg-fs-10-5);
   color: var(--bdg-text-dim);
   font-family: var(--bdg-font-mono);

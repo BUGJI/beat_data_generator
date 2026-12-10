@@ -291,28 +291,28 @@ function cancelNoteEdit(): void {
 }
 .note-body.md h1 {
   font-size: var(--bdg-fs-14);
-  margin: 0 0 4px;
+  margin: 0 0 var(--bdg-space-micro);
 }
 .note-body.md h2,
 .note-body.md h3 {
   font-size: var(--bdg-fs-12-5);
-  margin: 0 0 3px;
+  margin: 0 0 var(--bdg-space-micro);
 }
 .note-body.md p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--bdg-space-micro);
   white-space: pre-wrap;
 }
 .note-body.md ul,
 .note-body.md ol {
-  padding-left: 16px;
-  margin: 0 0 4px;
+  padding-left: var(--bdg-space);
+  margin: 0 0 var(--bdg-space-micro);
 }
 .note-body.md li {
-  margin-bottom: 1px;
+  margin-bottom: var(--bdg-space-micro);
 }
 .note-body.md code {
   background: rgb(var(--bdg-neutral) / 0.15);
-  padding: 0 3px;
+  padding: 0 var(--bdg-space-micro);
   border-radius: var(--bdg-radius-xs);
   font-size: var(--bdg-fs-11);
 }

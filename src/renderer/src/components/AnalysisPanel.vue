@@ -318,19 +318,20 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 56px 16px 16px;
+  padding: calc(var(--bdg-toolbar-h) + var(--bdg-space-tight)) var(--bdg-space)
+    var(--bdg-space);
   pointer-events: none;
 }
 .ana-win {
   position: fixed;
-  top: 56px;
-  right: 16px;
+  top: calc(var(--bdg-toolbar-h) + var(--bdg-space-tight));
+  right: var(--bdg-space);
   pointer-events: auto;
   width: 360px;
   max-width: 92vw;
   background: var(--bdg-bg-panel);
   border: 1px solid var(--bdg-border-strong);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
+  border-radius: var(--bdg-radius-xl);
   box-shadow: 0 14px 44px var(--bdg-shadow);
   overflow: hidden;
   display: flex;
@@ -343,15 +344,16 @@ onBeforeUnmount(() => {
   flex: none;
   display: flex;
   align-items: center;
-  padding: 10px 14px;
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border-bottom: 1px solid var(--bdg-border);
   cursor: move;
   user-select: none;
   touch-action: none;
 }
 .ana-title {
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--bdg-fs-13);
+  letter-spacing: -0.01em;
 }
 .ana-x {
   margin-left: auto;
@@ -362,7 +364,7 @@ onBeforeUnmount(() => {
   height: var(--bdg-ctl-sm);
   background: none;
   border: none;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   color: var(--bdg-text-dim);
   cursor: pointer;
 }
@@ -371,20 +373,20 @@ onBeforeUnmount(() => {
   color: var(--bdg-text);
 }
 .ana-empty {
-  padding: 20px;
+  padding: var(--bdg-space-lg);
   color: var(--bdg-text-dim);
   font-size: var(--bdg-fs-12);
 }
 .ana-body {
-  padding: 12px 14px 14px;
+  padding: var(--bdg-space);
   max-height: 70vh;
   overflow: auto;
 }
 .ana-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) 0;
   border-bottom: 1px solid var(--bdg-border);
 }
 .ana-label {
@@ -411,19 +413,19 @@ onBeforeUnmount(() => {
 }
 .ana-actions {
   display: flex;
-  gap: 8px;
-  margin: 12px 0;
+  gap: var(--bdg-space-tight);
+  margin: var(--bdg-space-tight) 0 var(--bdg-space);
 }
+/* A sunken surface inside the window, not a second bordered box. */
 .ana-spectrum {
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius-md);
+  background: rgb(var(--bdg-neutral) / 0.04);
   overflow: hidden;
 }
 .ana-sub {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
-  padding: 6px 8px;
-  background: rgb(var(--bdg-neutral) / 0.05);
+  padding: var(--bdg-space-tight);
   border-bottom: 1px solid var(--bdg-border);
 }
 .ana-canvas {
@@ -432,7 +434,7 @@ onBeforeUnmount(() => {
   height: 168px;
 }
 .ana-spectrum-empty {
-  padding: 16px;
+  padding: var(--bdg-space);
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
 }

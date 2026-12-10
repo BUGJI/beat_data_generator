@@ -34,19 +34,19 @@
 .pc-attrs-title {
   font-size: var(--bdg-fs-11);
   font-weight: 700;
-  color: var(--bdg-text);
+  color: var(--bdg-text-dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-micro);
 }
 
 .pc-missing-tag {
   font-size: var(--bdg-fs-9);
   color: var(--bdg-amber);
   background: rgb(var(--bdg-amber-rgb) / 0.14);
-  padding: 1px 6px;
+  padding: 0 var(--bdg-space-micro);
   border-radius: var(--bdg-radius-sm);
   text-transform: none;
   letter-spacing: 0;

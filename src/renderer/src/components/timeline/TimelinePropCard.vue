@@ -197,7 +197,7 @@ const {
             />
           </label>
         </div>
-        <div class="pc-sub num">{{ t("prop.loopHint") }}</div>
+        <div class="pc-sub">{{ t("prop.loopHint") }}</div>
       </template>
 
       <TimelineMarkerAttrs :marker="selMarker" />
@@ -402,7 +402,7 @@ const {
   display: flex;
   justify-content: flex-end;
   border-top: 1px solid var(--bdg-border);
-  padding-top: 8px;
+  padding-top: var(--bdg-space-tight);
 }
 
 .pc-loop-row {
@@ -413,12 +413,12 @@ const {
 .pc-loop-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .pc-stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   width: 100%;
 }
 .pc-step-input {

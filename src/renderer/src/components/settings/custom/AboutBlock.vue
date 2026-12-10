@@ -86,7 +86,7 @@ async function onCheckUpdates(): Promise<void> {
   </div>
   <dl class="about-meta">
     <dt>{{ t("settings.about.version") }}</dt>
-    <dd>v{{ appVersion }}</dd>
+    <dd class="num">v{{ appVersion }}</dd>
     <dt>{{ t("settings.about.author") }}</dt>
     <dd>BUGJI</dd>
     <dt>{{ t("settings.about.tech") }}</dt>
@@ -96,7 +96,7 @@ async function onCheckUpdates(): Promise<void> {
     <dt>{{ t("settings.about.license") }}</dt>
     <dd>GNU GPL v3</dd>
     <dt>{{ t("settings.about.runtime") }}</dt>
-    <dd>
+    <dd class="num">
       Node.js {{ runtime.node }} · Chromium {{ runtime.chrome }} · Electron
       {{ runtime.electron }}
     </dd>
@@ -142,7 +142,7 @@ async function onCheckUpdates(): Promise<void> {
 }
 .about-logo {
   font-size: var(--bdg-fs-34);
-  color: var(--bdg-accent);
+  color: var(--bdg-text-dim);
 }
 .about-info {
   display: flex;
@@ -162,8 +162,6 @@ async function onCheckUpdates(): Promise<void> {
 }
 .about-meta dd {
   margin: 0;
-  font-family: var(--bdg-font-mono);
-  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--bdg-fs-12);
   overflow-wrap: anywhere;
 }

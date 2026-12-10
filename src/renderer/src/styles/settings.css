@@ -26,6 +26,8 @@
 .settings-panel .content h3 {
   margin: 0;
   font-size: var(--bdg-fs-15);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .settings-panel .settings-page-actions {
   display: flex;
@@ -76,7 +78,7 @@
   color: var(--bdg-text);
 }
 .settings-panel .settings-page-main > .sub-head:first-child {
-  margin-top: 4px;
+  margin-top: 0;
   padding-top: 0;
   border-top: none;
 }
@@ -151,7 +153,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   min-width: 0;
 }
 .settings-panel .field-row.col .radio-cell {
@@ -182,7 +184,7 @@
   font-size: var(--bdg-fs-12);
   min-width: 34px;
   text-align: right;
-  color: var(--bdg-accent);
+  color: var(--bdg-text);
 }
 .settings-panel .decimals-input {
   width: 84px;

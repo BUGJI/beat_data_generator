@@ -401,7 +401,7 @@ function onImportTheme(): void {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .theme-code-wrap {
   flex: 1 1 160px;
@@ -413,7 +413,7 @@ function onImportTheme(): void {
   justify-content: space-between;
 }
 .theme-hint {
-  margin: 0 0 8px;
+  margin: 0 0 var(--bdg-space-tight);
 }
 /* Contrast callout: a neutral surface with the warning carried by the title
    text only — no amber-tinted block competing with the page. */

@@ -240,7 +240,7 @@ const uiShadow = computed({
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   min-width: 0;
 }
 /* Keep the buttons at their natural size; only the file name may shrink. */

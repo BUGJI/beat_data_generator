@@ -217,20 +217,21 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   flex-direction: column;
   background: var(--bdg-menu);
   border: 1px solid var(--bdg-border-strong);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
+  border-radius: var(--bdg-radius-xl);
   box-shadow: 0 18px 50px var(--bdg-shadow);
   color: var(--bdg-text);
 }
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border-bottom: 1px solid var(--bdg-border);
 }
 .title {
   font-size: var(--bdg-fs-14);
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .close-x {
   margin-left: auto;
@@ -240,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   width: var(--bdg-ctl-sm);
   height: var(--bdg-ctl-sm);
   border: none;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
@@ -250,30 +251,30 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   color: var(--bdg-text);
 }
 .body {
-  padding: 14px;
+  padding: var(--bdg-space);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--bdg-space);
   overflow-y: auto;
 }
 .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--bdg-space-tight);
 }
 .label {
   flex: none;
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
 }
+/* Summary sits on a sunken surface; the panel already provides the frame. */
 .summary {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 9px 10px;
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  gap: var(--bdg-space-micro);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border-radius: var(--bdg-radius-md);
   background: rgb(var(--bdg-neutral) / 0.05);
   font-size: var(--bdg-fs-12);
 }
@@ -283,13 +284,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
 }
 .empty {
   font-size: var(--bdg-fs-12);
-  color: var(--bdg-amber);
+  color: var(--bdg-text-dim);
 }
 .foot {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border-top: 1px solid var(--bdg-border);
 }
 </style>

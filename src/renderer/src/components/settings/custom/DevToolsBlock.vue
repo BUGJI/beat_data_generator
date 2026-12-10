@@ -36,10 +36,10 @@ async function onOpenDevTools(): Promise<void> {
 
 <style scoped>
 .dev-block {
-  margin-top: 16px;
+  margin-top: var(--bdg-space);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   align-items: flex-start;
 }
 .dev-block.off {

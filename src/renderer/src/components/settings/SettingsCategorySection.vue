@@ -91,6 +91,6 @@ function rowKey(row: RowDef): string {
 
 <style scoped>
 .preview-hint {
-  margin: 8px 0 0;
+  margin: var(--bdg-space-tight) 0 0;
 }
 </style>
