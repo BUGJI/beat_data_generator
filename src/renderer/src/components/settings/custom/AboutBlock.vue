@@ -104,36 +104,37 @@ async function onCheckUpdates(): Promise<void> {
 </template>
 
 <style scoped>
+/* Identity card: a raised surface, not an accent-tinted block. */
 .about-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px;
-  background: rgb(var(--bdg-accent-rgb) / 0.07);
-  border: 1px solid rgb(var(--bdg-accent-rgb) / 0.18);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
+  gap: var(--bdg-space);
+  padding: var(--bdg-space);
+  background: var(--bdg-bg-raised);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-xl);
 }
 .about-name-input {
   font-size: var(--bdg-fs-16);
-  font-weight: 800;
+  font-weight: 600;
   height: auto;
   padding-left: 0;
-  padding-right: 2px;
+  padding-right: var(--bdg-space-micro);
   border-color: transparent;
   background: transparent;
-  border-radius: var(--bdg-radius-sm);
+  border-radius: var(--bdg-radius, 8px);
   cursor: text;
 }
 .about-name-input:focus {
-  border-color: var(--bdg-accent);
-  background: rgb(var(--bdg-accent-rgb) / 0.08);
+  border-color: var(--bdg-border-strong);
+  background: rgb(var(--bdg-neutral) / 0.1);
 }
 .about-update {
-  margin-top: 14px;
+  margin-top: var(--bdg-space);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .about-update p {
   margin: 0;
@@ -146,15 +147,15 @@ async function onCheckUpdates(): Promise<void> {
 .about-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   flex: 1;
   min-width: 0;
 }
 .about-meta {
   display: grid;
   grid-template-columns: 96px 1fr;
-  gap: 8px 14px;
-  margin-top: 16px;
+  gap: var(--bdg-space-tight) var(--bdg-space);
+  margin-top: var(--bdg-space);
 }
 .about-meta dt {
   color: var(--bdg-text-dim);
@@ -162,6 +163,7 @@ async function onCheckUpdates(): Promise<void> {
 .about-meta dd {
   margin: 0;
   font-family: var(--bdg-font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--bdg-fs-12);
   overflow-wrap: anywhere;
 }

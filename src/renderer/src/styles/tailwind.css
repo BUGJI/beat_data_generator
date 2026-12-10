@@ -28,7 +28,7 @@
 
   /* Bridged onto the Appearance preference so changing the corner-radius
      setting repaints every `rounded-ui` control without a rebuild. */
-  --radius-ui: var(--bdg-radius, 6px);
+  --radius-ui: var(--bdg-radius, 8px);
 
   /* Named text sizes scale with the Appearance "text scale" preference;
      their paired line-heights track so line boxes stay proportional. */
@@ -41,10 +41,8 @@
   --text-lg: calc(1.125rem * var(--bdg-font-scale, 1));
   --text-lg--line-height: calc(1.75rem * var(--bdg-font-scale, 1));
 
-  --font-sans:
-    "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system,
-    sans-serif;
-  --font-mono: "Cascadia Mono", "Consolas", monospace;
+  --font-sans: var(--bdg-font-sans);
+  --font-mono: var(--bdg-font-mono);
 }
 
 @layer base {

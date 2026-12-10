@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 import { TooltipProvider } from "reka-ui";
+import { setLucideProps } from "@lucide/vue";
 import TopBar from "./components/TopBar.vue";
 import ProjectBar from "./components/ProjectBar.vue";
 import SideBar from "./components/SideBar.vue";
@@ -63,6 +64,10 @@ const view = useViewStore();
 const ui = useUiStore();
 const transport = useTransportStore();
 const project = useProjectStore();
+
+// One line weight for every icon in the app (lucide defaults to 2). Icons
+// rendered through portals (menus, tooltips) inherit this context too.
+setLucideProps({ strokeWidth: 1.5 });
 
 /** Add a marker at the playhead on the selected track (or the first one). */
 function placeMarkerAtPlayhead(): void {

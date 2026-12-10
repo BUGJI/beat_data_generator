@@ -9,7 +9,7 @@
 .settings-panel .content .settings-page {
   max-width: 768px;
   margin: 0 auto;
-  padding: 0 10px;
+  padding: 0;
 }
 /* Categories with a live preview pane get a wider, two-column canvas. */
 .settings-panel .content .settings-page.wide {
@@ -20,8 +20,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--bdg-space);
+  margin-bottom: var(--bdg-space);
 }
 .settings-panel .content h3 {
   margin: 0;
@@ -31,14 +31,14 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 
 .settings-page-split.split {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 20px;
+  gap: var(--bdg-space-lg);
 }
 .settings-page-main {
   flex: 1 1 380px;
@@ -56,8 +56,8 @@
 }
 
 .settings-panel .sub-head {
-  margin: 18px 0 2px;
-  padding-top: 14px;
+  margin: var(--bdg-space) 0 var(--bdg-space-micro);
+  padding-top: var(--bdg-space);
   border-top: 1px solid var(--bdg-border);
   font-size: var(--bdg-fs-12);
   font-weight: 700;
@@ -70,8 +70,8 @@
 /* Group headings inside the scrollable column carry slightly more weight than
    the same class when it is used as an aside label. */
 .settings-panel .settings-page-main > .sub-head {
-  margin: 22px 0 4px;
-  padding-top: 16px;
+  margin: var(--bdg-space-lg) 0 var(--bdg-space-micro);
+  padding-top: var(--bdg-space);
   font-size: var(--bdg-fs-13);
   color: var(--bdg-text);
 }
@@ -81,18 +81,19 @@
   border-top: none;
 }
 
-/* Second-level category tabs (chips) above the grouped rows. */
+/* Second-level category tabs (chips) above the grouped rows. Compact pills, so
+   the full radius is allowed here; they are surfaces, not outlined cells. */
 .settings-panel .subnav {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: -4px 0 16px;
+  gap: var(--bdg-space-tight);
+  margin: 0 0 var(--bdg-space);
 }
 .settings-panel .subnav-item {
-  border: 1px solid var(--bdg-border);
-  background: transparent;
+  border: none;
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
-  padding: 4px 12px;
+  padding: var(--bdg-space-micro) var(--bdg-space);
   border-radius: 999px;
   font-size: var(--bdg-fs-12);
   font-family: inherit;
@@ -100,12 +101,11 @@
   white-space: nowrap;
 }
 .settings-panel .subnav-item:hover {
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgb(var(--bdg-neutral) / 0.14);
   color: var(--bdg-text);
 }
 .settings-panel .subnav-item.active {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
-  border-color: transparent;
   color: var(--bdg-accent);
   font-weight: 600;
 }
@@ -114,8 +114,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 12px 0;
+  gap: var(--bdg-space);
+  padding: var(--bdg-space) 0;
   border-bottom: 1px solid var(--bdg-border);
 }
 .settings-panel .field-row.col {
@@ -131,7 +131,8 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  /* Name and its description are one unit: micro gap, not a section gap. */
+  gap: var(--bdg-space-micro);
   min-width: 0;
 }
 .settings-panel .field-name {
@@ -164,7 +165,7 @@
 .settings-panel .pct-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--bdg-space-tight);
   /* Keep the slider track usable and the unit label on one line even when the
      row's text column is squeezed by a narrow panel or the preview aside. */
   min-width: 150px;
@@ -192,14 +193,14 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   max-width: 240px;
 }
 .settings-panel .preset-chip {
-  padding: 2px 8px;
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius-sm, 4px);
-  background: transparent;
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  border: none;
+  border-radius: var(--bdg-radius-sm);
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
   font: inherit;
   font-size: var(--bdg-fs-11);
@@ -208,12 +209,10 @@
 }
 .settings-panel .preset-chip:hover {
   color: var(--bdg-text);
-  border-color: var(--bdg-border-strong);
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.14);
 }
 .settings-panel .preset-chip.active {
   color: var(--bdg-accent);
-  border-color: rgb(var(--bdg-accent-rgb) / 0.55);
   background: rgb(var(--bdg-accent-rgb) / 0.14);
 }
 /* Theme color rows live inside a card; the card already draws its own border. */
@@ -242,7 +241,7 @@
 
 @container (max-width: 480px) {
   .settings-panel .field-row {
-    gap: 12px;
-    padding: 10px 0;
+    gap: var(--bdg-space-tight);
+    padding: var(--bdg-space-tight) 0;
   }
 }

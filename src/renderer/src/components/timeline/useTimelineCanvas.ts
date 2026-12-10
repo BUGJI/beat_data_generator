@@ -9,7 +9,7 @@ import {
 import { useSettingsStore } from "../../stores/settings";
 import { useTransportStore } from "../../stores/transport";
 import { useViewStore, setScroll, setViewport } from "../../stores/view";
-import { RULER_H } from "../../metrics";
+import { RULER_H, CANVAS_MONO } from "../../metrics";
 import { engine } from "../../engine";
 import {
   FOLLOW_TAU_MS,
@@ -170,6 +170,18 @@ export function useTimelineCanvas(opts: {
       paintOverlay();
     });
     if (opts.rootEl.value) ro.observe(opts.rootEl.value);
+    // Canvas text never triggers a webfont load on its own, so ask for the mono
+    // face explicitly and repaint once it is ready (otherwise ruler labels would
+    // keep the fallback face until the next reactive repaint).
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (fonts) {
+      void Promise.all([fonts.load(`11px ${CANVAS_MONO}`), fonts.ready]).then(
+        () => {
+          paintBase();
+          paintOverlay();
+        },
+      );
+    }
     requestLoop();
   });
 

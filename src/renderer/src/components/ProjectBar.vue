@@ -520,16 +520,16 @@ async function onDetectBpm(): Promise<void> {
 .pb-left {
   width: var(--bdg-left-w);
   flex: none;
-  padding: 8px 12px 10px;
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
   border-right: 1px solid var(--bdg-border);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--bdg-space-tight);
 }
 .song-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .song-info {
   flex: 1;
@@ -549,12 +549,13 @@ async function onDetectBpm(): Promise<void> {
 .param-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  /* Label and its control are one unit: micro gap, not a section gap. */
+  gap: var(--bdg-space-micro);
 }
 .field-label {
   font-size: var(--bdg-fs-11);
@@ -566,7 +567,7 @@ async function onDetectBpm(): Promise<void> {
 .bpm-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .bpm-input {
   flex: 1;
@@ -577,7 +578,7 @@ async function onDetectBpm(): Promise<void> {
 }
 .tap-btn {
   flex: none;
-  gap: 3px;
+  gap: var(--bdg-space-micro);
 }
 .tap-count {
   font-size: var(--bdg-fs-10);
@@ -586,12 +587,12 @@ async function onDetectBpm(): Promise<void> {
 .snap-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .snap-ctl {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .snap-select {
   flex: 1;
@@ -612,7 +613,7 @@ async function onDetectBpm(): Promise<void> {
   color: var(--bdg-amber);
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--bdg-space-tight);
 }
 .pb-right {
   flex: 1;
@@ -620,43 +621,43 @@ async function onDetectBpm(): Promise<void> {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  padding: 6px 16px;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
 }
 .pb-chips {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--bdg-space);
   flex-wrap: wrap;
 }
 .pb-quick {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-top: 6px;
+  gap: var(--bdg-space-tight);
+  padding-top: var(--bdg-space-tight);
   border-top: 1px solid var(--bdg-border);
 }
 /* Labels widen every button, so let the row wrap instead of overflowing. */
 .pb-quick.with-labels {
   flex-wrap: wrap;
-  row-gap: 4px;
+  row-gap: var(--bdg-space-micro);
 }
+/* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
 .beat-ind {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: var(--bdg-radius-xs);
-  border: 1.5px solid var(--bdg-border-strong);
-  background: rgb(var(--bdg-neutral) / 0.08);
+  background-color: rgb(var(--bdg-neutral) / 0.14);
 }
 .beat-overlap {
   border-radius: 50%;
 }
 .quick-divider {
   width: 1px;
-  height: 18px;
+  height: 16px;
   background: var(--bdg-border);
-  margin: 0 2px;
+  margin: 0 var(--bdg-space-micro);
   flex: none;
 }
 /* Readout chips: "core" always folds the secondary ones; "auto" folds them on
@@ -667,7 +668,7 @@ async function onDetectBpm(): Promise<void> {
 .chip {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--bdg-space-micro);
 }
 .chip-k {
   font-size: var(--bdg-fs-10);
@@ -682,15 +683,15 @@ async function onDetectBpm(): Promise<void> {
    squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
 @media (max-width: 1280px) {
   .pb-chips {
-    gap: 12px;
+    gap: var(--bdg-space-tight);
   }
 }
 @media (max-width: 1120px) {
   .pb-right {
-    padding: 6px 10px;
+    padding: var(--bdg-space-tight) var(--bdg-space);
   }
   .pb-chips {
-    gap: 10px;
+    gap: var(--bdg-space-tight);
   }
   .pb-chips.chips-auto .chip-extra {
     display: none;
@@ -699,7 +700,7 @@ async function onDetectBpm(): Promise<void> {
 @media (max-width: 1024px) {
   .pb-quick {
     flex-wrap: wrap;
-    row-gap: 4px;
+    row-gap: var(--bdg-space-micro);
   }
 }
 </style>

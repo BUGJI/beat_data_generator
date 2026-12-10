@@ -68,12 +68,12 @@ const asideBodyId = useId();
 .aside-toggle {
   display: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
   width: 100%;
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  margin: 0 0 var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border: none;
+  border-radius: var(--bdg-radius, 8px);
   background: var(--bdg-bg-raised);
   color: var(--bdg-text);
   font-family: inherit;

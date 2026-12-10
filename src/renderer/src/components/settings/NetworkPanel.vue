@@ -200,7 +200,7 @@ async function testProxies(): Promise<void> {
 .ghproxy-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   width: 100%;
   max-width: 440px;
 }
@@ -208,11 +208,11 @@ async function testProxies(): Promise<void> {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 5px 10px;
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
-  background: transparent;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border: none;
+  border-radius: var(--bdg-radius, 8px);
+  background: rgb(var(--bdg-neutral) / 0.06);
   color: var(--bdg-text);
   font-family: inherit;
   font-size: var(--bdg-fs-12);
@@ -220,10 +220,9 @@ async function testProxies(): Promise<void> {
   text-align: left;
 }
 .ghproxy-item:hover {
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgb(var(--bdg-neutral) / 0.12);
 }
 .ghproxy-item.active {
-  border-color: rgb(var(--bdg-accent-rgb) / 0.5);
   background: rgb(var(--bdg-accent-rgb) / 0.12);
   color: var(--bdg-accent);
   font-weight: 600;
@@ -242,10 +241,10 @@ async function testProxies(): Promise<void> {
   color: var(--bdg-accent);
 }
 .network-note {
-  margin: -6px 0 6px;
+  margin: 0 0 var(--bdg-space-tight);
 }
 .network-error {
-  margin: -2px 0 2px;
+  margin: 0 0 var(--bdg-space-micro);
   color: var(--bdg-danger);
   font-size: var(--bdg-fs-11);
 }

@@ -318,34 +318,30 @@ function onImportTheme(): void {
 .theme-presets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
+  gap: var(--bdg-space);
 }
 .theme-preset {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
   text-align: left;
   background: var(--bdg-bg-raised);
   border: 1px solid var(--bdg-border);
   color: var(--bdg-text);
-  border-radius: var(--bdg-radius, 6px);
-  padding: 8px;
+  border-radius: var(--bdg-radius-xl);
+  padding: var(--bdg-space);
   cursor: pointer;
   font-family: inherit;
   font-size: var(--bdg-fs-12);
   transition:
-    transform calc(0.16s * var(--bdg-motion-scale, 1)) ease,
     border-color calc(0.16s * var(--bdg-motion-scale, 1)) ease,
-    box-shadow calc(0.16s * var(--bdg-motion-scale, 1)) ease;
+    background-color calc(0.16s * var(--bdg-motion-scale, 1)) ease;
 }
 .theme-preset:hover {
   border-color: var(--bdg-border-strong);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px var(--bdg-shadow);
 }
 .theme-preset.active {
-  border-color: var(--bdg-accent);
   background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
 .theme-preset-preview {
@@ -355,64 +351,51 @@ function onImportTheme(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 2px;
+  gap: var(--bdg-space-tight);
+  padding: 0 var(--bdg-space-micro);
 }
 .theme-preset-name {
   font-weight: 600;
 }
+/* Mode badge: a filled chip, no outline; the label already says light / dark. */
 .theme-preset-badge {
   flex: none;
   font-size: var(--bdg-fs-10);
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--bdg-border);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  border-radius: var(--bdg-radius-2xs);
+  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text-dim);
-}
-.theme-preset-badge.light {
-  background: rgb(255 255 255 / 0.12);
-}
-.theme-preset-badge.dark {
-  background: rgb(0 0 0 / 0.22);
 }
 .theme-preset-check {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: var(--bdg-space-tight);
+  right: var(--bdg-space-tight);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--bdg-accent);
   color: var(--bdg-bg);
-  box-shadow: 0 2px 6px var(--bdg-shadow);
 }
 .accent-pick {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .accent-swatch {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: none;
   padding: 0;
   cursor: pointer;
-  box-shadow: 0 0 0 1px var(--bdg-border-strong) inset;
-  transition: transform calc(0.14s * var(--bdg-motion-scale, 1)) ease;
-}
-.accent-swatch:hover {
-  transform: scale(1.14);
 }
 .accent-swatch.active {
-  border-color: var(--bdg-text);
-  box-shadow:
-    0 0 0 1px var(--bdg-border-strong) inset,
-    0 0 0 2px var(--bdg-accent);
+  outline: 2px solid var(--bdg-text);
+  outline-offset: 2px;
 }
 .theme-share {
   display: flex;
@@ -432,39 +415,41 @@ function onImportTheme(): void {
 .theme-hint {
   margin: 0 0 8px;
 }
+/* Contrast callout: a neutral surface with the warning carried by the title
+   text only — no amber-tinted block competing with the page. */
 .contrast-warn {
-  background: rgb(var(--bdg-amber-rgb) / 0.1);
-  border: 1px solid rgb(var(--bdg-amber-rgb) / 0.32);
-  border-radius: var(--bdg-radius, 6px);
-  padding: 8px 10px;
-  margin: 0 0 10px;
+  background: rgb(var(--bdg-neutral) / 0.06);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-xl);
+  padding: var(--bdg-space);
+  margin: 0 0 var(--bdg-space);
   font-size: var(--bdg-fs-12);
 }
 .contrast-warn-title {
   font-weight: 700;
   color: var(--bdg-amber);
-  margin-bottom: 4px;
+  margin-bottom: var(--bdg-space-micro);
 }
 .contrast-warn-list {
   margin: 0;
-  padding-left: 16px;
+  padding-left: var(--bdg-space);
   color: var(--bdg-text-dim);
 }
 .contrast-warn-list li {
-  margin: 2px 0;
+  margin: var(--bdg-space-micro) 0;
 }
 .theme-card {
   border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius-xl);
   background: rgb(var(--bdg-neutral) / 0.04);
-  padding: 2px 12px 6px;
-  margin-bottom: 12px;
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
+  margin-bottom: var(--bdg-space);
 }
 .theme-card-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 0 6px;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) 0;
   border-bottom: 1px solid var(--bdg-border);
 }
 .theme-card-title {
@@ -477,7 +462,6 @@ function onImportTheme(): void {
   display: inline-flex;
   border-radius: var(--bdg-radius-sm);
   overflow: hidden;
-  border: 1px solid var(--bdg-border-strong);
   margin-left: auto;
 }
 .theme-card-swatches i {
@@ -489,11 +473,11 @@ function onImportTheme(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius-md);
-  background: none;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--bdg-radius, 8px);
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
   cursor: pointer;
   opacity: 0.4;
@@ -501,18 +485,18 @@ function onImportTheme(): void {
 .theme-group-reset.on {
   opacity: 1;
   color: var(--bdg-accent);
-  border-color: rgb(var(--bdg-accent-rgb) / 0.4);
+  background: rgb(var(--bdg-accent-rgb) / 0.14);
 }
 .theme-group-reset:disabled {
   cursor: default;
 }
 .theme-row {
-  padding: 8px 0;
+  padding: var(--bdg-space-tight) 0;
 }
 .theme-token-ctrl {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .theme-token-reset {
   background: none;
@@ -521,7 +505,7 @@ function onImportTheme(): void {
   cursor: pointer;
   font-size: var(--bdg-fs-13);
   opacity: 0.25;
-  padding: 0 2px;
+  padding: 0 var(--bdg-space-micro);
 }
 .theme-token-reset.on {
   opacity: 1;

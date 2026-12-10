@@ -228,8 +228,10 @@ const createSettingsSchema = (policy: NumberPolicy) =>
     uiBlur: bool(true),
     /** backdrop blur radius in px (0–24) when uiBlur is on. */
     uiBlurAmount: intInRange(policy, 3, 0, 24),
-    /** global corner radius in px (0–20) applied to controls and surfaces. */
-    uiRadius: intInRange(policy, 6, 0, 20),
+    /** global corner radius in px (0–20) applied to controls and surfaces.
+     *  8 keeps the ladder on the concentric scale: badges 4–6, controls 8,
+     *  menus 12, cards 16. */
+    uiRadius: intInRange(policy, 8, 0, 20),
     /** shadow strength in percent (0–100); 0 = flat, 100 = heavy. */
     uiShadow: intInRange(policy, 50, 0, 100),
     /** Absolute path to a user-picked background image ("" = none). */

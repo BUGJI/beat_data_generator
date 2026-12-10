@@ -134,7 +134,7 @@ export default {
     lockTip: "Lock track (block content editing)",
     hideTip:
       "Hide track: markers greyed, still editable, but excluded from playback/export",
-    noTracks: "No marker tracks. Click ＋ top-left to add",
+    noTracks: "No marker tracks. Use the button at the top-left to add one.",
     markers: "Markers",
     count: "Count",
     lastMark: "Last",
@@ -152,6 +152,7 @@ export default {
     tempoHint:
       "BPM lane: add BPM points to change the beat-grid spacing after them (faster → denser); set a grid override in the point's card",
     snap: "snap 1/{div}",
+    selection: "Selection",
   },
   transport: {
     play: "Play",
@@ -305,7 +306,7 @@ export default {
       subs: { preset: "Presets", custom: "Custom" },
       preset: "Preset themes",
       custom: "Custom colors",
-      hint: "Tweak any color on top of the preset; changes are kept when you switch presets. Click ↺ to restore a color.",
+      hint: "Tweak any color on top of the preset; changes are kept when you switch presets. Use the reset button next to a color to restore it.",
       reset: "Reset preset",
       resetGroup: "Reset group",
       accentPick: "Quick accent",
@@ -484,7 +485,7 @@ export default {
     },
     audio: {
       tagline:
-        "Audio intelligence powered by pleco-xa. Each capability is an independent switch.",
+        "Audio analysis by pleco-xa. Each feature is an independent switch.",
       autoBpm: "Auto-detect BPM",
       autoBpmDesc:
         "On load, detect the tempo and apply it to the project BPM (skipped while BPM is locked).",
@@ -560,7 +561,7 @@ export default {
       engineSoundtouch: "SoundTouch",
       engineSignalsmith: "Signalsmith",
       engineSoundtouchHint: "Default engine; most compatible, lower overhead.",
-      engineSignalsmithHint: "Smoother, more natural time-stretching.",
+      engineSignalsmithHint: "Higher-quality time-stretching; higher CPU cost.",
       stretchCacheMb: "Stretch cache limit",
       stretchCacheMbDesc:
         "Upper bound for cached pitch-preserving stretch results; more cache means faster rate switching at the cost of memory.",
@@ -632,7 +633,7 @@ export default {
       beatFxDensityLight: "Reduced",
       beatFxMaster: "Playback FX master",
       beatFxMasterDesc:
-        "Master switch for the checked playback effects; the \u2728 button also stops showing active",
+        "Master switch for the checked playback effects; the effects button in the project bar also stops showing active",
       laneGlow: "Lane glow",
       laneGlowDesc:
         "Briefly light the marker's track when playback crosses a beat",
@@ -932,6 +933,8 @@ export default {
     loop: "Loop fill",
     loopInterval: "Interval (beats)",
     loopCount: "Count",
+    halve: "Halve",
+    double: "Double",
     loopHint:
       "Children repeat after the main marker; they count and export as normal markers",
     attrsMissingTag: "plugin missing",

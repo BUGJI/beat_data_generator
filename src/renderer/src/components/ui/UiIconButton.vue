@@ -33,8 +33,8 @@ withDefaults(
 .icon-btn {
   width: var(--bdg-ctl-md);
   height: var(--bdg-ctl-md);
-  border-radius: var(--bdg-radius, 6px);
-  border: 1px solid var(--bdg-border-strong);
+  border-radius: var(--bdg-radius, 8px);
+  border: none;
   background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
   cursor: pointer;
@@ -43,28 +43,32 @@ withDefaults(
   justify-content: center;
   padding: 0;
   font-family: inherit;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
+/* Engaged state: accent tint fill only — no outline, no glow. */
 .icon-btn.on {
   color: var(--bdg-accent);
   background: rgb(var(--bdg-accent-rgb) / 0.16);
-  border-color: rgb(var(--bdg-accent-rgb) / 0.45);
-  box-shadow: 0 0 8px rgb(var(--bdg-accent-rgb) / 0.25);
 }
 .icon-btn:disabled {
   opacity: var(--bdg-disabled-opacity);
   cursor: default;
 }
 .icon-btn:hover:not(:disabled) {
-  background: rgb(var(--bdg-neutral) / 0.18);
+  background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
+}
+.icon-btn.on:hover:not(:disabled) {
+  background: rgb(var(--bdg-accent-rgb) / 0.22);
+  color: var(--bdg-accent);
 }
 /* With a visible label the button grows past the icon square and keeps the
    icon and text on one line. */
 .icon-btn.has-label {
   width: auto;
   min-width: var(--bdg-ctl-md);
-  padding: 0 8px;
-  gap: 6px;
+  padding: 0 var(--bdg-space-tight);
+  gap: var(--bdg-space-micro);
 }
 .icon-btn-label {
   font-size: var(--bdg-fs-11);

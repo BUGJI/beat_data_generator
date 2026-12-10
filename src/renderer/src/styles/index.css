@@ -1,43 +1,60 @@
 /* biome-ignore-all lint/complexity/noImportantStyles: the app-level reduce-motion rule must override scoped component transitions */
 :root {
-  /* Surfaces */
-  --bdg-bg: #0e1116;
-  --bdg-bg-panel: #161a21;
-  --bdg-bg-raised: #1b2028;
-  --bdg-bg-sunken: #10131a;
-  --bdg-menu: #1c222b;
-  /* Borders / text */
-  --bdg-border: rgba(148, 163, 184, 0.14);
-  --bdg-border-strong: rgba(148, 163, 184, 0.28);
-  --bdg-text: #e6ebf2;
-  --bdg-text-dim: #8b97a8;
-  --bdg-text-faint: rgba(148, 163, 184, 0.5);
-  /* Brand / semantic (solid) */
+  /* Surfaces — pure neutral charcoal, no hue tint: L0 canvas → L1 panel →
+     L2 raised/menu. Hierarchy comes from luminance steps, not from borders. */
+  --bdg-bg: #0d0d0e;
+  --bdg-bg-panel: #161617;
+  --bdg-bg-raised: #1f1f21;
+  --bdg-bg-sunken: #101011;
+  --bdg-menu: #222224;
+  /* Borders / text — lines stay ≤ 8% so panels read as surfaces, not cages. */
+  --bdg-border: rgba(161, 161, 170, 0.08);
+  --bdg-border-strong: rgba(161, 161, 170, 0.16);
+  --bdg-text: #f5f5f5;
+  --bdg-text-dim: #a1a1aa;
+  --bdg-text-faint: rgba(161, 161, 170, 0.55);
+  /* Brand / semantic (solid). One accent drives the chrome; the rest are
+     low-saturation semantics or timeline data series. */
   --bdg-accent: #38bdf8;
   --bdg-accent-2: #34d399;
-  --bdg-danger: #f43f5e;
+  --bdg-danger: #fb7185;
   --bdg-amber: #fbbf24;
   --bdg-bpm: #f59e0b;
   --bdg-marker: #38bdf8;
   --bdg-marker-selected: #fbbf24;
-  --bdg-playhead: #f43f5e;
+  --bdg-playhead: #fb7185;
   /* Space-separated RGB triples for `rgb(var(--x) / <alpha>)` */
-  --bdg-bg-rgb: 14 17 22;
-  --bdg-panel-rgb: 22 26 33;
-  --bdg-neutral: 148 163 184;
+  --bdg-bg-rgb: 13 13 14;
+  --bdg-panel-rgb: 22 22 23;
+  --bdg-neutral: 161 161 170;
   --bdg-accent-rgb: 56 189 248;
   --bdg-accent2-rgb: 52 211 153;
-  --bdg-danger-rgb: 244 63 94;
+  --bdg-danger-rgb: 251 113 133;
   --bdg-amber-rgb: 251 191 36;
   --bdg-bpm-rgb: 245 158 11;
-  --bdg-mask: rgba(14, 17, 22, 0.9);
+  --bdg-mask: rgba(13, 13, 14, 0.9);
   --bdg-shadow: rgba(0, 0, 0, 0.5);
   --bdg-blur: blur(3px);
   /* Appearance preferences (Settings → Display → Appearance) override these
      inline on <html>; the values here are the first-paint defaults. */
-  --bdg-radius: 6px;
+  --bdg-radius: 8px;
   --bdg-font-scale: 1;
-  --bdg-font-mono: "Cascadia Mono", "Consolas", monospace;
+  /* Bundled webfonts first (see main.ts), then modern CJK sans, then platform
+     fallbacks. Inter has no CJK glyphs, so Chinese falls through to Noto Sans SC. */
+  --bdg-font-sans:
+    "Inter Variable", "Noto Sans SC Variable", "MiSans", "HarmonyOS Sans SC",
+    "PingFang SC", "Noto Sans SC", "Segoe UI", system-ui, -apple-system,
+    sans-serif;
+  --bdg-font-mono:
+    "JetBrains Mono Variable", "Geist Mono", "Cascadia Mono", "Consolas",
+    ui-monospace, monospace;
+  /* 8px spacing scale. `--bdg-space-micro` is reserved for tightly coupled
+     inline pairs (icon ↔ label, label ↔ its control); everything structural
+     uses 8 / 16 / 24. */
+  --bdg-space-micro: 4px;
+  --bdg-space-tight: 8px;
+  --bdg-space: 16px;
+  --bdg-space-lg: 24px;
   /* Named font sizes: every component reads these so the Appearance text-scale
      preference is applied from a single scale. */
   --bdg-fs-9: calc(9px * var(--bdg-font-scale, 1));
@@ -61,12 +78,15 @@
   --bdg-ctl-md: 28px;
   --bdg-ctl-lg: 32px;
   --bdg-ctl-xl: 40px;
-  /* Compact corners derived from --bdg-radius so they follow the Appearance
-     corner-radius preference (the browser clamps any negative result to 0). */
-  --bdg-radius-2xs: calc(var(--bdg-radius, 6px) - 4px);
-  --bdg-radius-xs: calc(var(--bdg-radius, 6px) - 3px);
-  --bdg-radius-sm: calc(var(--bdg-radius, 6px) - 2px);
-  --bdg-radius-md: calc(var(--bdg-radius, 6px) - 1px);
+  /* Concentric corner ladder derived from --bdg-radius so it follows the
+     Appearance corner-radius preference (the browser clamps any negative
+     result to 0): badges 4–6 → controls 8 → menus 12 → cards 16. */
+  --bdg-radius-2xs: calc(var(--bdg-radius, 8px) - 4px);
+  --bdg-radius-xs: calc(var(--bdg-radius, 8px) - 3px);
+  --bdg-radius-sm: calc(var(--bdg-radius, 8px) - 2px);
+  --bdg-radius-md: calc(var(--bdg-radius, 8px) - 1px);
+  --bdg-radius-lg: calc(var(--bdg-radius, 8px) + 4px);
+  --bdg-radius-xl: calc(var(--bdg-radius, 8px) + 8px);
   --bdg-disabled-opacity: 0.45;
   /* Central stacking order, lowest → highest, so layers never fight. */
   --bdg-z-bg: -1;
@@ -79,8 +99,8 @@
   --bdg-z-tooltip: 200;
   --bdg-z-toast: 300;
   /* Layout */
-  --bdg-toolbar-h: 46px;
-  --bdg-transport-h: 52px;
+  --bdg-toolbar-h: 48px;
+  --bdg-transport-h: 56px;
   --bdg-left-w: 290px;
 }
 
@@ -93,13 +113,13 @@ body,
 }
 
 body {
-  font-family:
-    "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system,
-    sans-serif;
+  font-family: var(--bdg-font-sans);
   background: var(--bdg-bg);
   color: var(--bdg-text);
   overflow: hidden;
   font-size: var(--bdg-fs-13);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -188,8 +208,13 @@ select:focus-visible,
   outline: none;
 }
 
+/* Every numeric readout (KPI chips, timecodes, BPM, table columns) opts in
+   here: tabular + lining figures so digits never shift width while playing. */
 .num {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    "tnum" 1,
+    "lnum" 1;
   font-family: var(--bdg-font-mono);
 }
 

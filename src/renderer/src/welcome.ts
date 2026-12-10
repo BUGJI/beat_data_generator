@@ -1,4 +1,7 @@
 import type { RecentProject } from "@shared/ipc";
+// Bundled fonts for the standalone window (same faces as the main renderer).
+import "@fontsource-variable/inter";
+import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
 import { welcomeText } from "./i18n/welcomeMessages";
 
@@ -39,6 +42,10 @@ function render(items: RecentProject[]): void {
   for (const item of items) {
     const row = document.createElement("div");
     row.className = "item";
+    // The rows are click targets only; make them real buttons for keyboard and
+    // screen-reader users too.
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
     const fn = document.createElement("div");
     fn.className = "fn";
     fn.textContent = item.title || basename(item.path);
@@ -48,6 +55,11 @@ function render(items: RecentProject[]): void {
     row.appendChild(fn);
     row.appendChild(fp);
     row.addEventListener("click", () => openPath(item.path));
+    row.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      openPath(item.path);
+    });
     listEl.appendChild(row);
   }
 }

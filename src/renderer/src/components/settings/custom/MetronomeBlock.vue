@@ -152,18 +152,18 @@ onMounted(refreshMetronomeFiles);
 
 <style scoped>
 .metronome-block {
-  padding: 12px 0;
+  padding: var(--bdg-space) 0;
   border-bottom: 1px solid var(--bdg-border);
 }
 .metronome-actions {
   display: flex;
-  gap: 8px;
-  margin: 10px 0;
+  gap: var(--bdg-space-tight);
+  margin: var(--bdg-space) 0;
 }
 .metronome-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .metronome-chip {
   display: inline-flex;
@@ -173,23 +173,23 @@ onMounted(refreshMetronomeFiles);
 .metronome-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  border: 1px solid var(--bdg-border);
-  background: transparent;
+  gap: var(--bdg-space-tight);
+  border: none;
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text);
-  padding: 5px 12px;
-  border-radius: var(--bdg-radius, 6px);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border-radius: var(--bdg-radius, 8px);
   font-size: var(--bdg-fs-12);
   font-family: inherit;
   cursor: pointer;
   max-width: 100%;
 }
 .metronome-chip .metronome-item {
-  border-radius: var(--bdg-radius, 6px) 0 0 var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px) 0 0 var(--bdg-radius, 8px);
 }
 /* The "none" chip has no preview button, so it keeps a full-radius chip. */
 .metronome-chip .metronome-item:only-child {
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
 }
 .metronome-name {
   overflow: hidden;
@@ -205,36 +205,34 @@ onMounted(refreshMetronomeFiles);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
-  border: 1px solid var(--bdg-border);
-  border-left: none;
-  border-radius: 0 var(--bdg-radius, 6px) var(--bdg-radius, 6px) 0;
-  background: transparent;
+  padding: 0 var(--bdg-space-tight);
+  border: none;
+  border-radius: 0 var(--bdg-radius, 8px) var(--bdg-radius, 8px) 0;
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
   cursor: pointer;
 }
 .metronome-play:hover {
   color: var(--bdg-text);
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.16);
 }
 .metronome-item:hover {
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgb(var(--bdg-neutral) / 0.14);
 }
 .metronome-item.active {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
-  border-color: transparent;
   color: var(--bdg-accent);
   font-weight: 600;
 }
 .metronome-empty {
-  margin: 4px 0 0;
+  margin: var(--bdg-space-micro) 0 0;
   font-size: var(--bdg-fs-12);
 }
 .metronome-volume {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--bdg-space-tight);
+  margin-top: var(--bdg-space);
 }
 .metronome-follow {
   display: flex;

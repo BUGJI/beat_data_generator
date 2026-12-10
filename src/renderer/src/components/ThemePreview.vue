@@ -97,15 +97,15 @@ const s = computed(() => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius-xl);
   user-select: none;
 }
 .tp.panel {
   height: 168px;
 }
 .tp.card {
-  height: 92px;
-  border-radius: calc(var(--bdg-radius, 6px) + 2px);
+  height: 96px;
+  border-radius: var(--bdg-radius-lg);
 }
 
 .tp-top {

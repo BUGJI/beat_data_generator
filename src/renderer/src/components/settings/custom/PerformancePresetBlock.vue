@@ -62,22 +62,22 @@ function apply(id: PerformancePresetId): void {
 
 <style scoped>
 .preset-block {
-  padding: 12px 0;
+  padding: var(--bdg-space) 0;
   border-bottom: 1px solid var(--bdg-border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .preset-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
 }
 .preset-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .preset-active {
   font-size: var(--bdg-fs-12);

@@ -479,13 +479,9 @@ onMounted(() => {
   height: var(--bdg-toolbar-h);
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px;
-  background: linear-gradient(
-    180deg,
-    var(--bdg-bg-raised),
-    var(--bdg-bg-panel)
-  );
+  gap: var(--bdg-space-micro);
+  padding: 0 var(--bdg-space);
+  background: var(--bdg-bg-raised);
   border-bottom: 1px solid var(--bdg-border);
   flex: none;
 }
@@ -494,14 +490,13 @@ onMounted(() => {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid rgb(var(--bdg-amber-rgb) / 0.35);
+  gap: var(--bdg-space-micro);
+  height: 24px;
+  padding: 0 var(--bdg-space-tight);
   border-radius: 999px;
   background: rgb(var(--bdg-amber-rgb) / 0.12);
   color: var(--bdg-amber);
-  font-size: var(--bdg-fs-10);
+  font-size: var(--bdg-fs-11);
   white-space: nowrap;
   cursor: default;
 }
@@ -514,19 +509,19 @@ onMounted(() => {
 .menu-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
   background: transparent;
   color: var(--bdg-text);
   border: none;
-  border-radius: var(--bdg-radius, 6px);
-  padding: 6px 8px;
+  border-radius: var(--bdg-radius, 8px);
+  padding: var(--bdg-space-tight);
   font-size: var(--bdg-fs-12-5);
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
 }
 .menu-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.1);
 }
 .caret {
   width: 10px;
@@ -540,11 +535,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   background: rgb(var(--bdg-neutral) / 0.06);
-  border-radius: var(--bdg-radius, 6px);
-  padding: 0 2px;
+  border-radius: var(--bdg-radius, 8px);
+  padding: 0 var(--bdg-space-micro);
 }
 .help-btn {
-  margin-left: 2px;
+  margin-left: var(--bdg-space-micro);
 }
 .recent-item {
   display: flex;

@@ -151,7 +151,7 @@ const selectionMs = computed<string | null>(() => {
     if (ms > hi) hi = ms;
   }
   if (!Number.isFinite(lo)) return null;
-  return `⌖ ${Math.round(lo)}ms – ${Math.round(hi)}ms`;
+  return `${Math.round(lo)}ms – ${Math.round(hi)}ms`;
 });
 
 /** Spoken summary of the current selection, for the screen-reader live region. */
@@ -233,7 +233,9 @@ const selectionAnnounce = computed(() => {
         })
       }}</span>
       <span v-if="selectionMs" class="sep">·</span>
-      <span v-if="selectionMs" class="num">{{ selectionMs }}</span>
+      <span v-if="selectionMs" class="num">
+        {{ t("timeline.selection") }} {{ selectionMs }}
+      </span>
     </div>
 
     <TimelinePropCard
@@ -289,12 +291,12 @@ const selectionAnnounce = computed(() => {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 10px;
-  height: 22px;
+  bottom: 8px;
+  height: 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: var(--bdg-space-tight);
+  padding: 0 var(--bdg-space);
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   background: var(--bdg-bg-panel);

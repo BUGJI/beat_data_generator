@@ -17,16 +17,19 @@ const BASE_FLASH_MS = 100;
 
 type ThemeSpec = ReturnType<typeof resolveTheme>;
 
-function flashStyle(
-  k: number,
-  color: string,
-): { background: string; borderColor: string; boxShadow: string } {
+/**
+ * Pulse colour layered over the indicator's idle surface (the CSS
+ * `background-color`), so the light never disappears between pulses. The
+ * gradient is a flat overlay (identical stops) — not a visible gradient. No glow
+ * and no border tint: a pulse reads as the surface lighting up, not a neon halo.
+ */
+function flashStyle(k: number, color: string): { backgroundImage: string } {
+  if (k <= 0) return { backgroundImage: "none" };
   const c = hexToRgb(color);
   const rgb = `${c.r},${c.g},${c.b}`;
+  const a = k.toFixed(3);
   return {
-    background: `rgba(${rgb},${(0.08 + 0.92 * k).toFixed(3)})`,
-    borderColor: `rgba(${rgb},${(0.35 + 0.65 * k).toFixed(3)})`,
-    boxShadow: k > 0 ? `0 0 14px rgba(${rgb},${(0.9 * k).toFixed(3)})` : "none",
+    backgroundImage: `linear-gradient(rgba(${rgb},${a}), rgba(${rgb},${a}))`,
   };
 }
 

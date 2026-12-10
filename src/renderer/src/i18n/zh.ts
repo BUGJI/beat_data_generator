@@ -1,7 +1,7 @@
 export default {
   follow: {
     label: "自动跟随",
-    beatTip: "播放经过任一踩点时方块会亮起（蓝色渐变淡出）",
+    beatTip: "播放经过任一踩点时方块会亮起（蓝色淡出）",
     overlapTip:
       "两个及以上踩点在同一时刻时亮起，颜色随踩点数变化（黄→橙→红 表示更多）",
     onTip: "跟随中：点击关闭；本次播放内将不再自动开启（重新播放才恢复）",
@@ -127,7 +127,7 @@ export default {
     changeColor: "换颜色",
     lockTip: "锁定该轨（禁止编辑内容）",
     hideTip: "隐藏该轨：踩点变灰显示，仍可编辑，但播放指示灯/导出不计入该轨",
-    noTracks: "无踩点轨，点左上方 ＋ 添加",
+    noTracks: "无踩点轨，点击左上角按钮添加",
     markers: "踩点",
     count: "数量",
     lastMark: "末标记",
@@ -143,6 +143,7 @@ export default {
     tempoHint:
       "BPM 轨：放置 BPM 点改变其后所有拍轴疏密（更快→更密），也可在浮动卡覆盖其后的节拍网格",
     snap: "吸附 1/{div}",
+    selection: "选区",
   },
   transport: {
     play: "播放",
@@ -282,7 +283,7 @@ export default {
       subs: { preset: "预设", custom: "自定义" },
       preset: "预设主题",
       custom: "自定义颜色",
-      hint: "在预设基础上单独调整任意颜色，切换预设时保留这些改动；点右侧 ↺ 可恢复该颜色。",
+      hint: "在预设基础上单独调整任意颜色，切换预设时保留这些改动；点颜色右侧的重置按钮可恢复该颜色。",
       reset: "恢复预设",
       resetGroup: "恢复本组",
       accentPick: "快速选择强调色",
@@ -447,7 +448,7 @@ export default {
       roundExample: "示例：{from} → {to}",
     },
     audio: {
-      tagline: "音频智能分析由 pleco-xa 提供。每项能力都是独立开关。",
+      tagline: "音频分析由 pleco-xa 提供，每项功能独立开关。",
       autoBpm: "自动检测 BPM",
       autoBpmDesc:
         "载入音频时检测速度并写入工程 BPM（BPM 被锁定时跳过不覆盖）。",
@@ -513,7 +514,7 @@ export default {
       engineSoundtouch: "SoundTouch",
       engineSignalsmith: "Signalsmith",
       engineSoundtouchHint: "默认引擎，兼容性最好、开销更低。",
-      engineSignalsmithHint: "拉伸更平滑、衔接更自然。",
+      engineSignalsmithHint: "拉伸质量更高，CPU 占用也更高。",
       stretchCacheMb: "变速缓存上限",
       stretchCacheMbDesc:
         "保调变速结果的缓存上限；缓存越多切换倍速越快，占用内存也越高。",
@@ -581,7 +582,7 @@ export default {
       beatFxDensityLight: "精简",
       beatFxMaster: "播放特效总开关",
       beatFxMasterDesc:
-        "总控下方勾选的播放特效；关闭后工程栏的 ✨ 按钮也不再显示激活状态。",
+        "总控下方勾选的播放特效；关闭后工程栏的效果按钮也不再显示激活状态。",
       laneGlow: "轨道高亮",
       laneGlowDesc: "播放经过踩点时，所在轨道短暂亮起。",
       markerFlash: "踩点亮起",
@@ -867,6 +868,8 @@ export default {
     loop: "循环放置",
     loopInterval: "间隔（拍）",
     loopCount: "个数",
+    halve: "减半",
+    double: "加倍",
     loopHint: "主点后按间隔生成子点；子点计入踩点与导出",
     attrsMissingTag: "缺插件",
     attrsMissing:

@@ -186,7 +186,6 @@ function cancelNoteEdit(): void {
           v-if="!nl.locked"
           class="note-edit-hint"
           :size="11"
-          :stroke-width="1.75"
           aria-hidden="true"
         />
       </template>
@@ -204,12 +203,12 @@ function cancelNoteEdit(): void {
 .note {
   position: absolute;
   pointer-events: auto;
-  width: 180px;
-  min-height: 70px;
+  width: 184px;
+  min-height: 72px;
   background: var(--bdg-bg-raised);
-  border: 1px solid rgb(var(--bdg-neutral) / 0.35);
+  border: 1px solid var(--bdg-border);
   border-left: 3px solid var(--bdg-accent);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius-lg);
   box-shadow: 0 4px 16px var(--bdg-shadow);
   overflow: hidden;
   user-select: none;
@@ -223,9 +222,9 @@ function cancelNoteEdit(): void {
 .note-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  background: rgb(var(--bdg-neutral) / 0.12);
+  gap: var(--bdg-space-micro);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  background: rgb(var(--bdg-neutral) / 0.1);
   cursor: grab;
 }
 .note.locked .note-head {
@@ -247,16 +246,16 @@ function cancelNoteEdit(): void {
 }
 .note-tools {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
 }
 .note-tool {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border: none;
   background: none;
   color: var(--bdg-text-dim);
   cursor: pointer;
-  border-radius: var(--bdg-radius-md);
+  border-radius: var(--bdg-radius-sm);
   font-size: var(--bdg-fs-11);
   display: inline-flex;
   align-items: center;
@@ -264,19 +263,19 @@ function cancelNoteEdit(): void {
   padding: 0;
 }
 .note-tool:hover {
-  background: rgb(var(--bdg-neutral) / 0.18);
+  background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
 }
 .note-body {
-  padding: 6px 8px 7px;
+  padding: var(--bdg-space-tight);
   font-size: var(--bdg-fs-12);
   cursor: default;
   position: relative;
 }
 .note-edit-hint {
   position: absolute;
-  right: 6px;
-  bottom: 5px;
+  right: var(--bdg-space-micro);
+  bottom: var(--bdg-space-micro);
   color: rgb(var(--bdg-neutral) / 0.55);
   opacity: 0;
   transition: opacity calc(0.12s * var(--bdg-menu-motion-scale, 1)) ease;
@@ -321,20 +320,20 @@ function cancelNoteEdit(): void {
   color: var(--bdg-accent);
 }
 .note-edit {
-  padding: 6px;
+  padding: var(--bdg-space-tight);
 }
 .note-edit textarea {
   width: 100%;
   min-height: 76px;
   background: var(--bdg-bg-sunken);
-  border: 1px solid var(--bdg-border-strong);
-  border-radius: var(--bdg-radius, 6px);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius, 8px);
   color: var(--bdg-text);
   font: inherit;
   font-size: var(--bdg-fs-12);
   line-height: 1.45;
   resize: vertical;
-  padding: 4px 6px;
+  padding: var(--bdg-space-tight);
   outline: none;
   user-select: text;
 }

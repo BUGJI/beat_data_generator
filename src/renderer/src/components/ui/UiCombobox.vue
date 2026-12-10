@@ -165,7 +165,7 @@ function onEscape(): void {
         role="listbox"
         align="start"
         :side-offset="4"
-        class="z-[var(--bdg-z-popover)] max-h-64 min-w-[120px] overflow-y-auto rounded-ui border border-line-strong bg-menu p-1 shadow-2xl"
+        class="z-[var(--bdg-z-popover)] max-h-64 min-w-[120px] overflow-y-auto rounded-[var(--bdg-radius-lg)] border border-line bg-menu p-2 shadow-xl"
         @open-auto-focus.prevent
       >
         <button
@@ -175,7 +175,7 @@ function onEscape(): void {
           type="button"
           role="option"
           :aria-selected="o.value === model"
-          class="flex w-full items-center gap-2 rounded-[4px] px-2 py-1.5 text-left text-[length:var(--bdg-fs-12-5)] text-fg hover:bg-accent/20 hover:text-accent"
+          class="flex w-full items-center gap-2 rounded-[var(--bdg-radius-sm)] px-2 py-2 text-left text-[length:var(--bdg-fs-12-5)] text-fg hover:bg-accent/20 hover:text-accent"
           :class="nav && i === active ? 'bg-accent/20 text-accent' : ''"
           @mousedown.prevent="choose(o)"
         >

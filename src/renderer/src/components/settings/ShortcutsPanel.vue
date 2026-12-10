@@ -211,27 +211,27 @@ onBeforeUnmount(stopRecord);
 
 <style scoped>
 .reset-all {
-  border: 1px solid var(--bdg-border-strong);
-  background: transparent;
+  border: none;
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius-sm);
-  padding: 2px 8px;
+  border-radius: var(--bdg-radius, 8px);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
   font-size: var(--bdg-fs-11);
   cursor: pointer;
 }
 .reset-all:hover {
   color: var(--bdg-text);
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgb(var(--bdg-neutral) / 0.14);
 }
 .shortcut-note {
-  margin: 0 0 12px;
+  margin: 0 0 var(--bdg-space);
 }
 .shortcut-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: var(--bdg-space-tight);
+  margin-bottom: var(--bdg-space-tight);
 }
 .shortcut-filter {
   max-width: 260px;
@@ -240,19 +240,20 @@ onBeforeUnmount(stopRecord);
 .shortcut-count {
   flex: none;
   font-size: var(--bdg-fs-11);
+  font-variant-numeric: tabular-nums;
 }
 .shortcut-empty {
-  padding: 16px 0;
+  padding: var(--bdg-space) 0;
   font-size: var(--bdg-fs-12);
 }
 .shortcut-group {
-  margin-top: 8px;
+  margin-top: var(--bdg-space-tight);
 }
 .shortcut-group-title {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 6px 4px;
+  padding: var(--bdg-space-tight) var(--bdg-space-micro);
   background: var(--bdg-bg-panel);
   border-bottom: 1px solid var(--bdg-border);
   font-size: var(--bdg-fs-11);
@@ -267,7 +268,7 @@ onBeforeUnmount(stopRecord);
 }
 .keys-table .act,
 .keys-table td {
-  padding: 6px 4px;
+  padding: var(--bdg-space-tight) var(--bdg-space-micro);
   border-bottom: 1px solid var(--bdg-border);
   font-size: var(--bdg-fs-13);
   vertical-align: middle;
@@ -294,14 +295,13 @@ onBeforeUnmount(stopRecord);
   content: " / ";
   color: var(--bdg-text-faint);
 }
+/* Keycap: a filled chip, no outline stack. */
 .kbd {
   display: inline-block;
   background: rgb(var(--bdg-neutral) / 0.12);
-  border: 1px solid var(--bdg-border-strong);
-  border-bottom-width: 2px;
-  border-radius: var(--bdg-radius-md);
-  padding: 1px 7px;
-  margin-left: 4px;
+  border-radius: var(--bdg-radius-2xs);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  margin-left: var(--bdg-space-micro);
   font-family: var(--bdg-font-mono);
   font-size: var(--bdg-fs-11);
 }
@@ -324,8 +324,8 @@ onBeforeUnmount(stopRecord);
   border: none;
   background: transparent;
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius-sm);
-  padding: 2px 6px;
+  border-radius: var(--bdg-radius, 8px);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
   font-size: var(--bdg-fs-11);
   cursor: pointer;
 }
@@ -335,7 +335,7 @@ onBeforeUnmount(stopRecord);
   background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
 .conflict {
-  margin-top: 8px;
+  margin-top: var(--bdg-space-tight);
   color: var(--bdg-danger);
   font-size: var(--bdg-fs-12);
 }
@@ -346,7 +346,7 @@ onBeforeUnmount(stopRecord);
   }
   .keys-table .act,
   .keys-table td {
-    padding: 6px 2px;
+    padding: var(--bdg-space-tight) 0;
   }
   .ops {
     width: auto;

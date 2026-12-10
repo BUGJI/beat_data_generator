@@ -269,7 +269,7 @@ function createWelcomeWindow(): void {
     maximizable: false,
     fullscreenable: false,
     autoHideMenuBar: true,
-    backgroundColor: "#101318",
+    backgroundColor: "#0d0d0e",
     title: appTitle(),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
@@ -299,7 +299,7 @@ export function createWindow(): void {
     minHeight: 660,
     show: false,
     autoHideMenuBar: true,
-    backgroundColor: "#15181c",
+    backgroundColor: "#0d0d0e",
     title: appTitle(),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),

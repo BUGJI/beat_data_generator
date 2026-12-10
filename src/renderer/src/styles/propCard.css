@@ -12,7 +12,8 @@
 .pc-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  /* Label and its control are one unit: micro gap, not a section gap. */
+  gap: var(--bdg-space-micro);
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
 }
@@ -23,11 +24,11 @@
 
 .pc-attrs {
   border-top: 1px solid var(--bdg-border);
-  padding-top: 8px;
-  margin-top: 4px;
+  padding-top: var(--bdg-space-tight);
+  margin-top: var(--bdg-space-micro);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--bdg-space-tight);
 }
 
 .pc-attrs-title {
@@ -55,17 +56,17 @@
 .pc-missing {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--bdg-space-micro);
   color: var(--bdg-text-dim);
   font-size: var(--bdg-fs-11);
 }
 
 .pc-raw {
   margin: 0;
-  padding: 6px;
+  padding: var(--bdg-space-tight);
   background: rgb(var(--bdg-neutral) / 0.06);
   border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   max-height: 120px;
   overflow: auto;
   font-size: var(--bdg-fs-10);

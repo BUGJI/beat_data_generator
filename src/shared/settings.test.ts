@@ -29,7 +29,7 @@ describe("defaultSettings", () => {
     expect(s.uiFontScale).toBe(100);
     expect(s.uiBlur).toBe(true);
     expect(s.uiBlurAmount).toBe(3);
-    expect(s.uiRadius).toBe(6);
+    expect(s.uiRadius).toBe(8);
     expect(s.uiShadow).toBe(50);
     expect(s.themePreset).toBe("default");
     expect(s.themeOverrides).toEqual({});

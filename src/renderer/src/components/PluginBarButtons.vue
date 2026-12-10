@@ -51,8 +51,8 @@ function onClick(b: (typeof barButtons)[number]): void {
 .icon-btn {
   width: var(--bdg-ctl-md);
   height: var(--bdg-ctl-md);
-  border-radius: var(--bdg-radius, 6px);
-  border: 1px solid var(--bdg-border-strong);
+  border-radius: var(--bdg-radius, 8px);
+  border: none;
   background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
   cursor: pointer;
@@ -61,30 +61,34 @@ function onClick(b: (typeof barButtons)[number]): void {
   justify-content: center;
   padding: 0;
   font-family: inherit;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 .icon-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.18);
+  background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
 }
+/* Engaged state: accent tint fill only — no outline, no glow. */
 .icon-btn.on {
   color: var(--bdg-accent);
   background: rgb(var(--bdg-accent-rgb) / 0.16);
-  border-color: rgb(var(--bdg-accent-rgb) / 0.45);
-  box-shadow: 0 0 8px rgb(var(--bdg-accent-rgb) / 0.25);
+}
+.icon-btn.on:hover {
+  background: rgb(var(--bdg-accent-rgb) / 0.22);
+  color: var(--bdg-accent);
 }
 /* Text-only plugin buttons grow with their label instead of overflowing the
    fixed-width icon square. */
 .icon-btn.has-text {
   width: auto;
   min-width: var(--bdg-ctl-md);
-  padding: 0 8px;
+  padding: 0 var(--bdg-space-tight);
 }
 /* Icon buttons with a visible label grow and keep icon + text on one line. */
 .icon-btn.has-label {
   width: auto;
   min-width: var(--bdg-ctl-md);
-  padding: 0 8px;
-  gap: 6px;
+  padding: 0 var(--bdg-space-tight);
+  gap: var(--bdg-space-micro);
 }
 .pb-btn-ico {
   display: inline-flex;
@@ -95,6 +99,8 @@ function onClick(b: (typeof barButtons)[number]): void {
   width: 15px;
   height: 15px;
   display: block;
+  /* Plugin icons follow the same 1.5px line weight as the built-in set. */
+  stroke-width: 1.5;
 }
 .pb-btn-txt {
   font-size: var(--bdg-fs-11);
@@ -102,9 +108,9 @@ function onClick(b: (typeof barButtons)[number]): void {
 }
 .quick-divider {
   width: 1px;
-  height: 18px;
+  height: 16px;
   background: var(--bdg-border);
-  margin: 0 2px;
+  margin: 0 var(--bdg-space-micro);
   flex: none;
 }
 </style>

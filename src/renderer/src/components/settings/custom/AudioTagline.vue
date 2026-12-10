@@ -10,6 +10,6 @@ const { t } = useI18n();
 
 <style scoped>
 .audio-tagline {
-  margin: -6px 0 4px;
+  margin: 0 0 var(--bdg-space-tight);
 }
 </style>

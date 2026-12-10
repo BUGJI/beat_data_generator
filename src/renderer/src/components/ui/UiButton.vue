@@ -16,11 +16,11 @@ withDefaults(
   <button
     type="button"
     :disabled="disabled || loading"
-    class="inline-flex items-center justify-center gap-1.5 rounded-ui font-medium text-fg transition-colors disabled:cursor-default disabled:opacity-[var(--bdg-disabled-opacity)]"
+    class="inline-flex items-center justify-center gap-1 rounded-ui font-medium text-fg transition-colors disabled:cursor-default disabled:opacity-[var(--bdg-disabled-opacity)]"
     :class="[
       size === 'sm'
         ? 'h-[var(--bdg-ctl-md)] px-2 text-xs'
-        : 'h-[var(--bdg-ctl-lg)] px-2.5 text-[length:var(--bdg-fs-13)]',
+        : 'h-[var(--bdg-ctl-lg)] px-4 text-[length:var(--bdg-fs-13)]',
       variant === 'solid' && 'bg-accent text-surface hover:brightness-110',
       variant === 'soft' && 'bg-accent/15 text-accent hover:bg-accent/25',
       variant === 'danger' && 'bg-danger/15 text-danger hover:bg-danger/25',

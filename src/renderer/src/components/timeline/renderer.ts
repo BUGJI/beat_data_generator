@@ -11,7 +11,13 @@ import {
   markerTime as storeMarkerTime,
   timeOfBeat,
 } from "../../services/timeline";
-import { BEAT_RULER_H, COLORS, RULER_H, TIME_RULER_H } from "../../metrics";
+import {
+  BEAT_RULER_H,
+  CANVAS_MONO,
+  COLORS,
+  RULER_H,
+  TIME_RULER_H,
+} from "../../metrics";
 import { gridDivAt, gridInfoAt } from "../../grid";
 import { barStartsInRange, beatsPerBarAt } from "../../meter";
 import { lowerBound } from "../../utils/search";
@@ -176,7 +182,7 @@ function drawRulers(
   const tickAlpha =
     crossfade && settings.rulerTickTransition ? frame.progress : 1;
 
-  ctx.font = "9px Consolas, monospace";
+  ctx.font = `9px ${CANVAS_MONO}`;
   if (crossfade) {
     drawTimeLabels(
       ctx,
@@ -235,7 +241,7 @@ function drawRulers(
           : 0;
     if (baseAlpha > 0) {
       const label = String(bar.bar);
-      ctx.font = "10px Consolas, monospace";
+      ctx.font = `10px ${CANVAS_MONO}`;
       const edge = edgeFade
         ? rulerEdgeAlpha(x + 3, W, ctx.measureText(label).width)
         : 1;
@@ -246,7 +252,7 @@ function drawRulers(
         ctx.fillText(label, x + 3, beatY + BEAT_RULER_H - 5);
       }
       ctx.globalAlpha = 1;
-      ctx.font = "9px Consolas, monospace";
+      ctx.font = `9px ${CANVAS_MONO}`;
     }
   }
   void endMs;
@@ -268,7 +274,7 @@ function drawTimeLabels(
   const k0 = Math.floor(t0 / stepMs);
   const k1 = Math.ceil(t1 / stepMs);
   const labelY = TIME_RULER_H - 2;
-  ctx.font = "9px Consolas, monospace";
+  ctx.font = `9px ${CANVAS_MONO}`;
   for (let k = k0; k <= k1; k++) {
     const x = X(k * stepMs);
     if (x < -2 || x > W + 2) continue;
@@ -321,7 +327,7 @@ function drawLoopRegion(
   if (x0 >= -2 && x0 <= W + 2) ctx.fillRect(x0, TIME_RULER_H, 2, H - RULER_H);
   if (x1 >= -2 && x1 <= W + 2)
     ctx.fillRect(x1 - 2, TIME_RULER_H, 2, H - RULER_H);
-  ctx.font = "9px Consolas, monospace";
+  ctx.font = `9px ${CANVAS_MONO}`;
   if (x0 >= 0 && x0 <= W) ctx.fillText("A", x0 + 4, RULER_H - 5);
   if (x1 >= 0 && x1 <= W) ctx.fillText("B", x1 - 10, RULER_H - 5);
   ctx.restore();
@@ -581,7 +587,7 @@ function drawBpmLaneContent(
     ctx.fillStyle = COLORS.bpmFaint;
     ctx.fillRect(x0, y0, 1, y1 - y0);
     if (x1 - x0 >= 34) {
-      ctx.font = "9px Consolas, monospace";
+      ctx.font = `9px ${CANVAS_MONO}`;
       const label = `1/${s.div}`;
       const tw = ctx.measureText(label).width;
       if (tw + 8 <= x1 - x0) {
@@ -597,7 +603,7 @@ function drawBpmLaneContent(
   const map = beatOfTime;
   const segs = project.bpmPoints.length ? project.tempoMap.segments : [];
   if (project.bpmPoints.length) {
-    ctx.font = "11px Consolas, monospace";
+    ctx.font = `11px ${CANVAS_MONO}`;
     const floorBeat = Math.max(0, Math.floor(map(t0)));
     for (let si = 0; si < segs.length; si++) {
       const s = segs[si]!;
@@ -693,7 +699,7 @@ function drawMarkerLanesContent(
       }
       if (sel) {
         const label = formatTime(storeMarkerTime(m));
-        ctx.font = "10px Consolas, monospace";
+        ctx.font = `10px ${CANVAS_MONO}`;
         const tw = ctx.measureText(label).width;
         ctx.fillStyle = COLORS.labelBg;
         ctx.fillRect(x + rr + 3, cy - 8, tw + 8, 15);
@@ -837,7 +843,7 @@ function drawGhost(
   ctx.lineTo(x, g.y1);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = "10px Consolas, monospace";
+  ctx.font = `10px ${CANVAS_MONO}`;
   const label = `${beatStr(g.beat, gridDivAt(project.gridSegments, g.beat))}`;
   const tw = ctx.measureText(label).width;
   ctx.fillStyle = COLORS.labelBg;

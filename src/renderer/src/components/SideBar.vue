@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 8px;
+  padding: 0 var(--bdg-space);
   border-bottom: 1px solid var(--bdg-border);
   background: rgb(var(--bdg-neutral) / 0.04);
 }
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 .corner-btns {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--bdg-space-micro);
 }
 .collapse-btn {
   background: rgb(var(--bdg-neutral) / 0.12);
@@ -473,18 +473,18 @@ onBeforeUnmount(() => {
   color: var(--bdg-text);
 }
 .corner-text {
-  font-size: var(--bdg-fs-10);
+  font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 }
 .add-btn {
   border: none;
-  background: rgb(var(--bdg-accent-rgb) / 0.16);
+  background: rgb(var(--bdg-accent-rgb) / 0.14);
   color: var(--bdg-accent);
-  width: 22px;
-  height: 22px;
-  border-radius: var(--bdg-radius, 6px);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--bdg-radius, 8px);
   font-size: var(--bdg-fs-14);
   cursor: pointer;
   display: inline-flex;
@@ -494,22 +494,22 @@ onBeforeUnmount(() => {
   line-height: 1;
 }
 .add-btn:hover {
-  background: rgb(var(--bdg-accent-rgb) / 0.3);
+  background: rgb(var(--bdg-accent-rgb) / 0.24);
 }
 .add-btn.on {
-  background: rgb(var(--bdg-accent-rgb) / 0.34);
+  background: rgb(var(--bdg-accent-rgb) / 0.28);
 }
 .add-menu {
   position: absolute;
   top: calc(100% - 6px);
-  left: 8px;
-  right: 8px;
+  left: var(--bdg-space);
+  right: var(--bdg-space);
   z-index: var(--bdg-z-menu);
   background: var(--bdg-bg-raised);
-  border: 1px solid var(--bdg-border-strong);
-  border-radius: var(--bdg-radius, 6px);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-lg);
   box-shadow: 0 10px 30px var(--bdg-shadow);
-  padding: 4px;
+  padding: var(--bdg-space-tight);
   display: flex;
   flex-direction: column;
   max-height: 260px;
@@ -521,8 +521,8 @@ onBeforeUnmount(() => {
   background: transparent;
   color: var(--bdg-text);
   font-size: var(--bdg-fs-12);
-  padding: 6px 8px;
-  border-radius: var(--bdg-radius, 6px);
+  padding: var(--bdg-space-tight);
+  border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
@@ -536,7 +536,7 @@ onBeforeUnmount(() => {
 .add-sep {
   flex: none;
   height: 1px;
-  margin: 4px 6px;
+  margin: var(--bdg-space-micro) 0;
   background: var(--bdg-border);
 }
 .color-pick {
@@ -560,8 +560,8 @@ onBeforeUnmount(() => {
   right: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 6px 0 8px;
+  gap: var(--bdg-space-tight);
+  padding: 0 var(--bdg-space-tight);
   border-bottom: 1px solid var(--bdg-border);
   box-sizing: border-box;
 }
@@ -576,16 +576,10 @@ onBeforeUnmount(() => {
 .head:hover {
   background: rgb(var(--bdg-neutral) / 0.05);
 }
+/* Active row: a surface tint only — no inset outline, so the row reads as a
+   filled band instead of a boxed cell. */
 .head.active {
-  background: rgb(var(--bdg-accent-rgb) / 0.1);
-}
-.head.active::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgb(var(--bdg-accent-rgb) / 0.35);
-  border-radius: var(--bdg-radius-sm);
-  pointer-events: none;
+  background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
 .head.drop {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
@@ -614,17 +608,13 @@ onBeforeUnmount(() => {
   width: 3px;
 }
 .accent-bpm {
-  background: linear-gradient(
-    180deg,
-    var(--bdg-bpm),
-    rgb(var(--bdg-bpm-rgb) / 0.7)
-  );
+  background: var(--bdg-bpm);
 }
 .h-icon {
   width: 24px;
   height: 24px;
   flex: none;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -688,11 +678,11 @@ onBeforeUnmount(() => {
 .h-actions {
   flex: none;
   display: flex;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
 }
 .mini {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: none;
   background: transparent;
   color: var(--bdg-text-dim);
@@ -754,7 +744,7 @@ onBeforeUnmount(() => {
   font-size: var(--bdg-fs-12);
 }
 /* Collapsed rail: width is reclaimed for the timeline, but every track keeps a
-   colour swatch and its active outline so navigation still works. */
+   colour swatch and its active tint so navigation still works. */
 .sidebar.collapsed {
   width: 56px;
   /* The add-track menu is wider than the rail; the rows container still clips
@@ -762,7 +752,7 @@ onBeforeUnmount(() => {
   overflow: visible;
 }
 .sidebar.collapsed .corner {
-  padding: 0 4px;
+  padding: 0 var(--bdg-space-micro);
 }
 .sidebar.collapsed .corner-row {
   justify-content: center;
@@ -774,7 +764,7 @@ onBeforeUnmount(() => {
 .sidebar.collapsed .head {
   justify-content: center;
   gap: 0;
-  padding: 0 4px;
+  padding: 0 var(--bdg-space-micro);
 }
 .sidebar.collapsed .drag-grip,
 .sidebar.collapsed .t-body,
@@ -793,14 +783,14 @@ onBeforeUnmount(() => {
 /* The swatch still shows the track colour, but clicks fall through to the row
    so the collapsed rail selects tracks instead of opening the colour picker. */
 .sidebar.collapsed .color-pick {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   pointer-events: none;
 }
 .sidebar.collapsed .add-menu {
-  left: 4px;
+  left: var(--bdg-space-micro);
   right: auto;
-  width: 220px;
+  width: 224px;
 }
 .sidebar.collapsed .empty-tracks {
   display: none;

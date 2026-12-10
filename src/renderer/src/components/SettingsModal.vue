@@ -634,8 +634,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
 .panel.full {
   width: min(1200px, 96vw);
   height: min(860px, 94vh);
-  border: 1px solid var(--bdg-border-strong);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-xl);
   box-shadow: 0 18px 60px var(--bdg-shadow);
 }
 .panel.drawer {
@@ -644,7 +644,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   /* Never let the minimum exceed the viewport on narrow windows. */
   min-width: min(440px, 90vw);
   max-width: 90vw;
-  border-left: 1px solid var(--bdg-border-strong);
+  border-left: 1px solid var(--bdg-border);
   box-shadow: -18px 0 60px var(--bdg-shadow);
 }
 .resize-handle {
@@ -665,11 +665,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
   flex: none;
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: var(--bdg-space);
   border-bottom: 1px solid var(--bdg-border);
 }
 .title {
-  font-weight: 700;
+  font-weight: 600;
   flex: none;
 }
 .search {
@@ -678,19 +678,19 @@ function onPanelKeydown(e: KeyboardEvent): void {
   align-items: center;
   flex: 1;
   max-width: 340px;
-  margin: 0 12px;
+  margin: 0 var(--bdg-space);
 }
 .search-icon {
   position: absolute;
-  left: 9px;
+  left: var(--bdg-space-tight);
   color: var(--bdg-text-dim);
   pointer-events: none;
 }
 .search-input {
   width: 100%;
-  height: 30px;
-  padding: 0 28px 0 30px;
-  border-radius: var(--bdg-radius, 6px);
+  height: var(--bdg-ctl-lg);
+  padding: 0 32px 0 32px;
+  border-radius: var(--bdg-radius, 8px);
   border: 1px solid var(--bdg-border);
   background: var(--bdg-bg-sunken);
   color: var(--bdg-text);
@@ -712,7 +712,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
 }
 .search-clear {
   position: absolute;
-  right: 5px;
+  right: var(--bdg-space-micro);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -721,7 +721,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   border: none;
   background: none;
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius-md);
+  border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
 }
 .search-clear:hover {
@@ -738,16 +738,16 @@ function onPanelKeydown(e: KeyboardEvent): void {
   max-height: 60vh;
   overflow: auto;
   background: var(--bdg-bg-raised);
-  border-bottom: 1px solid var(--bdg-border-strong);
+  border-bottom: 1px solid var(--bdg-border);
   box-shadow: 0 16px 40px var(--bdg-shadow);
 }
 .search-result {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
+  gap: var(--bdg-space-micro);
   width: 100%;
-  padding: 10px 18px;
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border: none;
   background: none;
   color: var(--bdg-text);
@@ -767,11 +767,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 18px 4px;
+  gap: var(--bdg-space);
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space-micro);
   background: var(--bdg-bg-raised);
   border-bottom: 1px solid var(--bdg-border);
-  font-size: var(--bdg-fs-10);
+  font-size: var(--bdg-fs-11);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -789,7 +789,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--bdg-space);
 }
 .sr-label {
   min-width: 0;
@@ -816,7 +816,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   white-space: nowrap;
 }
 .search-empty {
-  padding: 16px 18px;
+  padding: var(--bdg-space);
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
 }
@@ -835,7 +835,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--bdg-space-tight);
 }
 .icon-btn {
   display: inline-flex;
@@ -846,7 +846,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   border: none;
   background: none;
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
 }
 .icon-btn:hover {
@@ -862,7 +862,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   background: none;
   border: none;
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
 }
 .close-x:hover {
@@ -878,25 +878,25 @@ function onPanelKeydown(e: KeyboardEvent): void {
 }
 .nav {
   flex: none;
-  width: 168px;
+  width: 176px;
   min-height: 0;
   overflow-y: auto;
   border-right: 1px solid var(--bdg-border);
-  padding: 10px 8px;
+  padding: var(--bdg-space-tight);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
 }
 .nav-group-title {
-  padding: 10px 12px 4px;
-  font-size: var(--bdg-fs-10);
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space-micro);
+  font-size: var(--bdg-fs-11);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bdg-text-faint);
 }
 .nav-group-title:first-child {
-  padding-top: 2px;
+  padding-top: var(--bdg-space-micro);
 }
 .nav-label {
   white-space: nowrap;
@@ -906,12 +906,12 @@ function onPanelKeydown(e: KeyboardEvent): void {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   border: none;
   background: transparent;
   color: var(--bdg-text);
-  padding: 9px 12px;
-  border-radius: var(--bdg-radius, 6px);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
   font-size: var(--bdg-fs-13);
   text-align: left;
@@ -934,9 +934,9 @@ function onPanelKeydown(e: KeyboardEvent): void {
 }
 .nav-note {
   margin-top: auto;
-  padding: 8px 12px;
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border: none;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
@@ -952,20 +952,20 @@ function onPanelKeydown(e: KeyboardEvent): void {
 .content {
   flex: 1;
   overflow: auto;
-  padding: 18px 22px;
+  padding: var(--bdg-space-lg);
   /* Reserve the scrollbar on both edges so the centered sections keep the same
      axis whether or not this tab is tall enough to scroll. */
   scrollbar-gutter: stable both-edges;
 }
 .panel.drawer .content {
-  padding: 14px 16px;
+  padding: var(--bdg-space);
 }
 .foot {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: var(--bdg-space-tight) var(--bdg-space);
   border-top: 1px solid var(--bdg-border);
 }
 .autosave {
@@ -986,10 +986,10 @@ function onPanelKeydown(e: KeyboardEvent): void {
     width: auto;
     flex-direction: row;
     align-items: center;
-    gap: 2px;
+    gap: var(--bdg-space-micro);
     border-right: none;
     border-bottom: 1px solid var(--bdg-border);
-    padding: 6px 8px;
+    padding: var(--bdg-space-micro) var(--bdg-space-tight);
     overflow-x: auto;
     overflow-y: hidden;
   }
@@ -1015,7 +1015,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   }
   .nav-item {
     flex: none;
-    padding: 7px 10px;
+    padding: var(--bdg-space-micro) var(--bdg-space-tight);
   }
   .nav-note {
     margin-top: 0;
@@ -1024,13 +1024,13 @@ function onPanelKeydown(e: KeyboardEvent): void {
     white-space: nowrap;
   }
   .content {
-    padding: 14px;
+    padding: var(--bdg-space);
   }
 }
 @container (max-width: 480px) {
   .head {
-    gap: 6px;
-    padding: 10px 12px;
+    gap: var(--bdg-space-micro);
+    padding: var(--bdg-space-tight) var(--bdg-space);
   }
   .title {
     display: block;
@@ -1041,11 +1041,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
     white-space: nowrap;
   }
   .search {
-    margin: 0 8px 0 0;
+    margin: 0 var(--bdg-space-tight) 0 0;
   }
   .foot {
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--bdg-space-tight);
   }
 }
 

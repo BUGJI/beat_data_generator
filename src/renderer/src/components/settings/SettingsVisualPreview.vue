@@ -159,16 +159,16 @@ const fxDemoOn = computed(
   overflow: hidden;
   background: var(--bdg-bg-sunken);
   border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius-xl);
   user-select: none;
 }
 .vp-top {
   flex: none;
-  height: 18px;
+  height: 16px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 7px;
+  gap: var(--bdg-space-micro);
+  padding: 0 var(--bdg-space-tight);
   background: var(--bdg-bg-panel);
   border-bottom: 1px solid var(--bdg-border);
 }
@@ -272,15 +272,16 @@ const fxDemoOn = computed(
   background: var(--bdg-accent);
   box-shadow: 0 0 0 1px rgb(var(--bdg-bg-rgb) / 0.6);
 }
+/* Loop region, mirroring the real timeline (amber fill + amber edges). */
 .vp-loop {
   position: absolute;
   left: 40%;
   width: 26%;
   top: 0;
   bottom: 0;
-  background: rgb(var(--bdg-accent2-rgb) / 0.18);
-  border-left: 1px solid var(--bdg-accent-2);
-  border-right: 1px solid var(--bdg-accent-2);
+  background: rgb(var(--bdg-amber-rgb) / 0.09);
+  border-left: 1px solid rgb(var(--bdg-amber-rgb) / 0.7);
+  border-right: 1px solid rgb(var(--bdg-amber-rgb) / 0.7);
 }
 .vp-follow {
   position: absolute;
@@ -340,11 +341,11 @@ const fxDemoOn = computed(
 
 .vp-bottom {
   flex: none;
-  min-height: 22px;
+  min-height: 24px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 7px;
+  gap: var(--bdg-space-tight);
+  padding: 0 var(--bdg-space-tight);
   background: var(--bdg-bg-panel);
   border-top: 1px solid var(--bdg-border);
 }
@@ -359,7 +360,7 @@ const fxDemoOn = computed(
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--bdg-space-micro);
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
@@ -379,13 +380,13 @@ const fxDemoOn = computed(
     opacity: 1;
   }
 }
+/* Beat light: mirrors the real indicator — a flat fill, no halo. */
 .vp-beat-pulse {
   flex: none;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--bdg-accent);
-  box-shadow: 0 0 10px 2px rgb(var(--bdg-accent-rgb) / 0.55);
   animation: vpBeatPulse calc(0.1s * var(--vp-motion-scale, 1)) ease-out
     forwards;
 }
@@ -403,29 +404,29 @@ const fxDemoOn = computed(
   flex: 1;
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
   height: 18px;
   min-width: 0;
 }
 .vp-spectrum i {
   flex: 1;
   min-width: 2px;
-  border-radius: 1px;
-  background: linear-gradient(to top, var(--bdg-accent), var(--bdg-accent-2));
+  border-radius: var(--bdg-radius-2xs);
+  background: var(--bdg-accent);
 }
 .vp-replay {
-  border: 1px solid var(--bdg-border);
-  background: transparent;
+  border: none;
+  background: rgb(var(--bdg-neutral) / 0.08);
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius-sm, 4px);
+  border-radius: var(--bdg-radius, 8px);
   font-family: inherit;
   font-size: var(--bdg-fs-10);
-  padding: 2px 8px;
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
   cursor: pointer;
 }
 .vp-replay:hover {
   color: var(--bdg-text);
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

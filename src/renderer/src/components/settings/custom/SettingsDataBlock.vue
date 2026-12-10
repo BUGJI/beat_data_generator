@@ -106,21 +106,21 @@ async function onImportSettings(): Promise<void> {
 
 <style scoped>
 .data-block {
-  padding: 12px 0;
+  padding: var(--bdg-space) 0;
   border-bottom: 1px solid var(--bdg-border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .data-head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--bdg-space-micro);
 }
 .data-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .data-note {
   margin: 0;

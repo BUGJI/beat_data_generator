@@ -336,9 +336,9 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: stretch;
-  gap: 16px;
-  padding: 0 16px;
-  background: linear-gradient(0deg, var(--bdg-bg-sunken), var(--bdg-bg-panel));
+  gap: var(--bdg-space);
+  padding: 0 var(--bdg-space);
+  background: var(--bdg-bg-panel);
   border-top: 1px solid var(--bdg-border);
 }
 .rate-zone {
@@ -346,9 +346,9 @@ onBeforeUnmount(() => {
   justify-self: start;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-right: 16px;
-  margin-right: 4px;
+  gap: var(--bdg-space);
+  padding-right: var(--bdg-space);
+  margin-right: var(--bdg-space-tight);
   border-right: 1px solid var(--bdg-border);
   height: 100%;
 }
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
   color: var(--bdg-text);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   white-space: nowrap;
 }
 .buffering {
@@ -368,9 +368,9 @@ onBeforeUnmount(() => {
 .rate-ctl {
   display: flex;
   align-items: center;
-  gap: 7px;
-  border-radius: var(--bdg-radius, 6px);
-  padding: 2px 4px;
+  gap: var(--bdg-space-tight);
+  border-radius: var(--bdg-radius, 8px);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
 }
 .rate-ctl:hover {
   background: rgb(var(--bdg-neutral) / 0.08);
@@ -384,7 +384,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .rate-input {
-  width: 92px;
+  width: 96px;
 }
 .bpm-dot {
   width: 8px;
@@ -399,8 +399,7 @@ onBeforeUnmount(() => {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-accent);
   background: rgb(var(--bdg-accent-rgb) / 0.12);
-  border: 1px solid rgb(var(--bdg-accent-rgb) / 0.22);
-  padding: 1px 7px;
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -408,7 +407,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
 }
 .btn-icon,
 .btn-big {
@@ -419,7 +418,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   color: var(--bdg-text);
   background: transparent;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   font-family: inherit;
 }
 .btn-icon {
@@ -427,7 +426,7 @@ onBeforeUnmount(() => {
   height: var(--bdg-ctl-md);
 }
 .btn-icon:hover:not(:disabled) {
-  background: rgb(var(--bdg-neutral) / 0.14);
+  background: rgb(var(--bdg-neutral) / 0.12);
 }
 .btn-icon.on:not(:disabled) {
   color: var(--bdg-accent);
@@ -436,13 +435,13 @@ onBeforeUnmount(() => {
 .reset-rate {
   cursor: pointer;
   user-select: none;
-  padding: 1px 6px;
-  border: 1px solid var(--bdg-border);
+  padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  background: rgb(var(--bdg-neutral) / 0.08);
   border-radius: var(--bdg-radius-sm);
 }
 .reset-rate:hover {
   color: var(--bdg-text);
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.14);
 }
 .position-btn {
   border: none;
@@ -452,7 +451,7 @@ onBeforeUnmount(() => {
   font-size: inherit;
   font-weight: 700;
   letter-spacing: inherit;
-  padding: 0 2px;
+  padding: 0 var(--bdg-space-micro);
   border-radius: var(--bdg-radius-sm);
   cursor: text;
 }
@@ -460,27 +459,29 @@ onBeforeUnmount(() => {
   background: rgb(var(--bdg-neutral) / 0.12);
 }
 .position-input {
-  width: 112px;
+  width: 120px;
 }
 .mute-btn {
   flex: none;
   width: var(--bdg-ctl-sm);
   height: var(--bdg-ctl-sm);
 }
+/* Primary action: one flat accent fill, no gradient and no glow. The playing
+   state swaps the icon and adds a ring instead of switching hue. */
 .btn-big {
   width: var(--bdg-ctl-xl);
   height: var(--bdg-ctl-xl);
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--bdg-accent), var(--bdg-accent-2));
+  background: var(--bdg-accent);
   color: rgb(var(--bdg-bg-rgb));
-  box-shadow: 0 2px 10px rgb(var(--bdg-accent-rgb) / 0.35);
 }
 .btn-big:hover:not(:disabled) {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 .btn-big.playing {
-  background: linear-gradient(135deg, var(--bdg-amber), var(--bdg-bpm));
-  box-shadow: 0 2px 10px rgb(var(--bdg-amber-rgb) / 0.35);
+  box-shadow:
+    0 0 0 2px var(--bdg-bg-panel),
+    0 0 0 4px rgb(var(--bdg-accent-rgb) / 0.45);
 }
 button:disabled {
   opacity: var(--bdg-disabled-opacity);
@@ -488,9 +489,9 @@ button:disabled {
 }
 .tr-divider {
   width: 1px;
-  height: 26px;
+  height: 24px;
   background: var(--bdg-border);
-  margin: 0 4px;
+  margin: 0 var(--bdg-space-micro);
 }
 .tr-time {
   font-size: var(--bdg-fs-17);
@@ -502,7 +503,7 @@ button:disabled {
 }
 .tr-time .sep {
   color: var(--bdg-text-dim);
-  margin: 0 8px;
+  margin: 0 var(--bdg-space-tight);
 }
 .tr-time .total {
   color: var(--bdg-text-dim);
@@ -512,7 +513,7 @@ button:disabled {
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--bdg-space-tight);
 }
 .vol-label {
   font-size: var(--bdg-fs-11);
@@ -527,11 +528,11 @@ button:disabled {
     display: none;
   }
   .rate-zone {
-    gap: 8px;
-    padding-right: 10px;
+    gap: var(--bdg-space-tight);
+    padding-right: var(--bdg-space-tight);
   }
   .rate-input {
-    width: 76px;
+    width: 80px;
   }
 }
 
@@ -539,12 +540,12 @@ button:disabled {
    input, switch and buttons keep their tooltips and accessible names. */
 @media (max-width: 1100px) {
   .transport {
-    gap: 8px;
-    padding: 0 10px;
+    gap: var(--bdg-space-tight);
+    padding: 0 var(--bdg-space);
   }
   .rate-zone {
-    gap: 6px;
-    padding-right: 8px;
+    gap: var(--bdg-space-tight);
+    padding-right: var(--bdg-space-tight);
     margin-right: 0;
   }
   .rate-label {
@@ -561,7 +562,7 @@ button:disabled {
     width: 64px;
   }
   .tr-controls {
-    gap: 6px;
+    gap: var(--bdg-space-tight);
   }
   .tr-right {
     width: min(200px, 26vw);
@@ -578,8 +579,8 @@ button:disabled {
     grid-template-areas:
       "rate controls"
       "right right";
-    gap: 6px 10px;
-    padding: 6px 10px;
+    gap: var(--bdg-space-tight) var(--bdg-space);
+    padding: var(--bdg-space-tight) var(--bdg-space);
   }
   .rate-zone {
     grid-area: rate;

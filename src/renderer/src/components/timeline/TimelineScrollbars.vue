@@ -12,10 +12,12 @@ import { startPointerDrag } from "../../utils/pointerDrag";
 
 const view = useViewStore();
 
-// Bottom inset reserved by the status bar (22px) + horizontal bar (10px). The
-// horizontal bar now spans the full width so its track is not shortened by the
+// Bottom inset reserved by the status bar (24px tall, floating 8px above the
+// bottom edge) = 32px, which is also where the 8px horizontal bar ends. The
+// horizontal bar spans the full width so its track is not shortened by the
 // vertical bar (the two bars never overlap vertically). Kept in sync with the
-// CSS below so the thumb geometry is derived from the bar it actually lives in.
+// CSS in Timeline.vue so the thumb geometry is derived from the bar it actually
+// lives in.
 const V_BAR_INSET = 32;
 
 /** Track height of the vertical bar = editor height minus ruler minus inset. */
@@ -107,13 +109,13 @@ function onHBarDown(e: PointerEvent): void {
   top: 48px;
   right: 0;
   bottom: 32px;
-  width: 10px;
+  width: 8px;
   background: var(--bdg-bg-panel);
   border-left: 1px solid var(--bdg-border);
   touch-action: none;
 }
 .vthumb {
-  width: 8px;
+  width: 6px;
   margin: 1px auto;
   background: rgb(var(--bdg-neutral) / 0.3);
   border-radius: var(--bdg-radius-sm);
@@ -124,13 +126,13 @@ function onHBarDown(e: PointerEvent): void {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 10px;
+  height: 8px;
   background: var(--bdg-bg-panel);
   border-top: 1px solid var(--bdg-border);
   touch-action: none;
 }
 .hthumb {
-  height: 8px;
+  height: 6px;
   margin: 1px 0;
   background: rgb(var(--bdg-neutral) / 0.3);
   border-radius: var(--bdg-radius-sm);

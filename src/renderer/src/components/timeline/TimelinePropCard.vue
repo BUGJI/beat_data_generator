@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { X } from "@lucide/vue";
+import { Minus, Plus, X } from "@lucide/vue";
 import {
   MAX_LOOP_CHILDREN,
   findBpmPoint,
@@ -161,9 +161,10 @@ const {
                 type="button"
                 class="pc-step"
                 :disabled="!canHalve"
+                :aria-label="t('prop.halve')"
                 @click="scaleLoopInterval(1 / 2)"
               >
-                −
+                <Minus class="size-3" />
               </button>
               <UiInput
                 v-model="loopDraft"
@@ -177,9 +178,10 @@ const {
                 type="button"
                 class="pc-step"
                 :disabled="!canDouble"
+                :aria-label="t('prop.double')"
                 @click="scaleLoopInterval(2)"
               >
-                ＋
+                <Plus class="size-3" />
               </button>
             </div>
           </div>
@@ -251,9 +253,10 @@ const {
             type="button"
             class="pc-step"
             :disabled="!canHalveBpm"
+            :aria-label="t('prop.halve')"
             @click="scaleBpmValue(1 / 2)"
           >
-            −
+            <Minus class="size-3" />
           </button>
           <UiInput
             v-model="bpmDraft"
@@ -267,9 +270,10 @@ const {
             type="button"
             class="pc-step"
             :disabled="!canDoubleBpm"
+            :aria-label="t('prop.double')"
             @click="scaleBpmValue(2)"
           >
-            ＋
+            <Plus class="size-3" />
           </button>
         </div>
       </div>
@@ -335,15 +339,15 @@ const {
 .prop-card {
   position: absolute;
   z-index: var(--bdg-z-card);
-  width: 236px;
+  width: 240px;
   background: var(--bdg-menu);
-  border: 1px solid var(--bdg-border-strong);
-  border-radius: calc(var(--bdg-radius, 6px) * 2);
-  padding: 10px;
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-xl);
+  padding: var(--bdg-space);
   box-shadow: 0 8px 24px var(--bdg-shadow);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--bdg-space-tight);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -354,15 +358,15 @@ const {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--bdg-space-tight);
   background: var(--bdg-menu);
   cursor: move;
   user-select: none;
   touch-action: none;
 }
 .pc-dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--bdg-radius-2xs);
   transform: rotate(45deg);
   flex: none;
@@ -379,7 +383,7 @@ const {
   height: var(--bdg-ctl-sm);
   background: none;
   border: none;
-  border-radius: var(--bdg-radius, 6px);
+  border-radius: var(--bdg-radius, 8px);
   color: var(--bdg-text-dim);
   cursor: pointer;
 }
@@ -421,15 +425,15 @@ const {
   width: 100%;
 }
 .pc-step {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  max-width: 22px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  max-width: 24px;
   box-sizing: border-box;
-  border-radius: var(--bdg-radius-md);
-  border: 1px solid var(--bdg-border-strong);
-  background: rgb(var(--bdg-neutral) / 0.08);
+  border-radius: var(--bdg-radius, 8px);
+  border: none;
+  background: rgb(var(--bdg-neutral) / 0.1);
   color: var(--bdg-text);
   font-size: var(--bdg-fs-13);
   line-height: 1;
@@ -438,8 +442,7 @@ const {
   font-family: inherit;
 }
 .pc-step:hover:not(:disabled) {
-  background: rgb(var(--bdg-neutral) / 0.2);
-  color: var(--bdg-accent);
+  background: rgb(var(--bdg-neutral) / 0.18);
 }
 .pc-step:disabled {
   opacity: 0.3;

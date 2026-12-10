@@ -134,7 +134,7 @@ export default {
     lockTip: "트랙 잠금 (콘텐츠 편집 차단)",
     hideTip:
       "트랙 숨기기: 마커는 회색으로 표시되고 편집은 가능하지만 재생/내보내기에서 제외돼요",
-    noTracks: "마커 트랙이 없어요. 왼쪽 위 ＋를 눌러 추가하세요",
+    noTracks: "마커 트랙이 없어요. 왼쪽 위 버튼을 눌러 추가하세요",
     markers: "마커",
     count: "개수",
     lastMark: "마지막",
@@ -152,6 +152,7 @@ export default {
     tempoHint:
       "BPM 레인: BPM 포인트를 추가하면 그 이후의 비트 그리드 간격이 바뀌어요 (빠를수록 더 촘촘함); 포인트 카드에서 그리드 덮어쓰기를 설정할 수 있어요",
     snap: "스냅 1/{div}",
+    selection: "선택 영역",
   },
   transport: {
     play: "재생",
@@ -305,7 +306,7 @@ export default {
       subs: { preset: "프리셋", custom: "사용자 지정" },
       preset: "프리셋 테마",
       custom: "사용자 지정 색상",
-      hint: "프리셋 위에 원하는 색을 조정할 수 있고, 프리셋을 바꿔도 변경 사항이 유지돼요. ↺를 누르면 색이 복원돼요.",
+      hint: "프리셋 위에 원하는 색을 조정할 수 있고, 프리셋을 바꿔도 변경 사항이 유지돼요. 색 옆 초기화 버튼을 누르면 복원돼요.",
       reset: "프리셋 초기화",
       resetGroup: "그룹 초기화",
       accentPick: "빠른 강조색",
@@ -480,8 +481,7 @@ export default {
       roundExample: "예: {from} → {to}",
     },
     audio: {
-      tagline:
-        "pleco-xa가 제공하는 오디오 인텔리전스. 각 기능은 독립적인 스위치예요.",
+      tagline: "pleco-xa의 오디오 분석. 각 기능은 독립적인 스위치예요.",
       autoBpm: "BPM 자동 감지",
       autoBpmDesc:
         "로드 시 템포를 감지해 프로젝트 BPM에 적용해요 (BPM이 잠겨 있으면 건너뜀).",
@@ -554,7 +554,7 @@ export default {
       engineSoundtouch: "SoundTouch",
       engineSignalsmith: "Signalsmith",
       engineSoundtouchHint: "기본 엔진으로 호환성이 가장 좋고 부담이 적어요.",
-      engineSignalsmithHint: "더 매끄럽고 자연스럽게 늘려요.",
+      engineSignalsmithHint: "늘이는 품질이 더 높지만 CPU를 더 써요.",
       stretchCacheMb: "스트레치 캐시 한도",
       stretchCacheMbDesc:
         "음높이를 유지한 스트레치 결과의 캐시 한도예요; 캐시가 많을수록 배속 전환이 빨라지지만 메모리를 더 써요.",
@@ -626,7 +626,7 @@ export default {
       beatFxDensityLight: "간소",
       beatFxMaster: "재생 효과 마스터",
       beatFxMasterDesc:
-        "선택한 재생 효과의 총 스위치예요; 끄면 \u2728 버튼도 활성 상태로 보이지 않아요",
+        "선택한 재생 효과의 총 스위치예요; 끄면 프로젝트 바의 효과 버튼도 활성 상태로 보이지 않아요",
       laneGlow: "레인 글로우",
       laneGlowDesc: "재생이 마커를 지날 때 해당 레인을 잠시 밝혀요",
       markerFlash: "마커 점등",
@@ -925,6 +925,8 @@ export default {
     loop: "루프 채우기",
     loopInterval: "간격 (박자)",
     loopCount: "개수",
+    halve: "반으로 줄이기",
+    double: "두 배로 늘리기",
     loopHint:
       "하위 마커가 메인 마커 뒤에서 반복돼요; 일반 마커처럼 집계되고 내보내져요",
     attrsMissingTag: "플러그인 없음",

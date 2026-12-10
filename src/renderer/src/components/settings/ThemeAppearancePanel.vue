@@ -259,9 +259,9 @@ const uiShadow = computed({
 /* Mirrors the real `.app-bg` layer so the thumbnail follows the fill mode
    (and any future background treatment) without duplicating logic. */
 .bg-preview {
-  height: 160px;
-  margin: -4px 0 12px;
-  border-radius: var(--bdg-radius, 6px);
+  height: 168px;
+  margin: 0 0 var(--bdg-space);
+  border-radius: var(--bdg-radius-xl);
   border: 1px solid var(--bdg-border);
   background-color: var(--bdg-bg);
   background-image: var(--bdg-bg-image, none);

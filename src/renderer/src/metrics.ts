@@ -49,35 +49,41 @@ export interface CanvasColors {
 /** Canvas palette. Reactive so a theme switch repaints without code changes:
  *  drawing reads `COLORS.x` every frame. See `theme.ts` for the active values. */
 export const COLORS = reactive<CanvasColors>({
-  background: "#14171b",
-  rulerTimeBg: "rgba(148,163,184,0.05)",
-  rulerBeatBg: "rgba(56,189,248,0.05)",
-  laneBpmBg: "#151a20",
-  laneMarkerBg: "#181c22",
-  laneMarkerAlt: "#1a1f26",
-  gridBeat: "rgba(148,163,184,0.14)",
-  gridBar: "rgba(52,211,153,0.30)",
-  gridSub: "rgba(148,163,184,0.07)",
-  rulerText: "rgba(148,163,184,0.75)",
-  rulerTick: "rgba(148,163,184,0.45)",
+  background: "#0d0d0e",
+  rulerTimeBg: "rgba(161,161,170,0.05)",
+  rulerBeatBg: "rgba(161,161,170,0.09)",
+  laneBpmBg: "#151516",
+  laneMarkerBg: "#181819",
+  laneMarkerAlt: "#1b1b1c",
+  gridBeat: "rgba(161,161,170,0.10)",
+  gridBar: "rgba(52,211,153,0.22)",
+  gridSub: "rgba(161,161,170,0.05)",
+  rulerText: "rgba(161,161,170,0.75)",
+  rulerTick: "rgba(161,161,170,0.45)",
   waveform: "rgba(52,211,153,0.5)",
-  playhead: "#f43f5e",
+  playhead: "#fb7185",
   marker: "#38bdf8",
-  markerDim: "#5c6470",
+  markerDim: "#5f5f63",
   markerSelected: "#fbbf24",
   markerGhostOk: "rgba(251,191,36,0.5)",
-  markerGhostBad: "rgba(244,63,94,0.75)",
+  markerGhostBad: "rgba(251,113,133,0.75)",
   bpmPoint: "#f59e0b",
   bpmPointSelected: "#fff",
   bpmSegmentText: "rgba(245,158,11,0.85)",
   bpmFaint: "rgba(245,158,11,0.35)",
-  labelBg: "rgba(20,23,27,0.92)",
+  labelBg: "rgba(16,16,17,0.92)",
   barText: "rgba(52,211,153,0.9)",
-  rowLine: "rgba(148,163,184,0.08)",
-  laneLockedBg: "rgba(148,163,184,0.10)",
+  rowLine: "rgba(161,161,170,0.08)",
+  laneLockedBg: "rgba(161,161,170,0.10)",
   loopFill: "rgba(251,191,36,0.09)",
   loopEdge: "rgba(251,191,36,0.7)",
 });
+
+/** Monospace stack for canvas text (ruler labels, marker labels). Canvas cannot
+ *  read CSS custom properties, so the DOM `--bdg-font-mono` stack is mirrored
+ *  here; keep the two in sync. */
+export const CANVAS_MONO =
+  '"JetBrains Mono Variable", "Geist Mono", "Cascadia Mono", Consolas, monospace';
 
 export const LANE_COLORS = [
   "#38bdf8",
