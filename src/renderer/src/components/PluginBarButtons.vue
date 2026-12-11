@@ -61,7 +61,9 @@ function onClick(b: (typeof barButtons)[number]): void {
   justify-content: center;
   padding: 0;
   font-family: inherit;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 .icon-btn:hover {
   background: rgb(var(--bdg-neutral) / 0.16);
