@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { useProjectStore } from "../stores/project";
 import { selectSingleMarker } from "../stores/selection";
 import {
+  duplicateCount,
   edlContent,
   exportLines,
   exportStats,
@@ -40,6 +41,36 @@ describe("exportLines", () => {
       { id: "dup", trackId: "t2", beat: 1 },
     ];
     expect(exportLines()).toEqual(["0.000", "500.000", "1000.000"]);
+  });
+
+  it("keeps duplicate timestamps when merging is disabled", () => {
+    const p = setupProject();
+    p.markers = [
+      { id: "m3", trackId: "t1", beat: 2 },
+      { id: "m1", trackId: "t1", beat: 0 },
+      { id: "m2", trackId: "t2", beat: 1 },
+      { id: "dup", trackId: "t2", beat: 1 },
+    ];
+    expect(exportLines({ mergeDuplicates: false })).toEqual([
+      "0.000",
+      "500.000",
+      "500.000",
+      "1000.000",
+    ]);
+    expect(duplicateCount("all")).toBe(1);
+  });
+
+  it("counts collisions caused by the chosen precision", () => {
+    const p = setupProject();
+    p.markers = [
+      { id: "a", trackId: "t1", beat: 1 },
+      { id: "b", trackId: "t2", beat: 1.0000004 },
+    ];
+    expect(duplicateCount("all", 3)).toBe(1);
+    expect(exportLines({ mergeDuplicates: false })).toEqual([
+      "500.000",
+      "500.000",
+    ]);
   });
 
   it("excludes hidden and plugin-typed tracks", () => {

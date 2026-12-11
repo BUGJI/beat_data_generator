@@ -485,6 +485,8 @@ export interface ExportStats {
 export interface TimestampExportOptions {
   scope?: ExportScope;
   decimals?: number;
+  /** Merge identical timestamps (default). Set false to keep every marker. */
+  mergeDuplicates?: boolean;
 }
 
 export interface EdlExportOptions {
@@ -533,21 +535,29 @@ export function exportStats(): ExportStats {
   };
 }
 
+function formattedTimestamps(scope: ExportScope, decimals: number): string[] {
+  const dec = clampDecimals(decimals);
+  const rows = exportMarkerList(scope).map((m) => {
+    const t = markerTime(m);
+    return { t, s: t.toFixed(dec) };
+  });
+  rows.sort((a, b) => a.t - b.t);
+  return rows.map((r) => r.s);
+}
+
+/** How many timestamps the de-duplication step would drop for this range. */
+export function duplicateCount(
+  scope: ExportScope = "all",
+  decimals = 3,
+): number {
+  const lines = formattedTimestamps(scope, decimals);
+  return lines.length - new Set(lines).size;
+}
+
 export function exportLines(opts: TimestampExportOptions = {}): string[] {
-  const seen = new Set<string>();
-  const lines: string[] = [];
-  const decimals = clampDecimals(opts.decimals);
-  const all = exportMarkerList(opts.scope ?? "all").map((m) => ({
-    t: markerTime(m),
-  }));
-  all.sort((a, b) => a.t - b.t);
-  for (const item of all) {
-    const s = item.t.toFixed(decimals);
-    if (seen.has(s)) continue;
-    seen.add(s);
-    lines.push(s);
-  }
-  return lines;
+  const lines = formattedTimestamps(opts.scope ?? "all", opts.decimals ?? 3);
+  if (opts.mergeDuplicates === false) return lines;
+  return [...new Set(lines)];
 }
 
 export async function exportTimestamps(

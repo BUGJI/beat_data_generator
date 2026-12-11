@@ -57,7 +57,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) (Chinese) for the per-version history.
 
 - **Project files**: `.bdg` (JSON). Audio is referenced by a path relative to the project plus an MD5, verified / auto-relinked on open; beats per bar is configurable (1–16).
 - **Auto-save & recovery**: configurable interval (1–60 min) saves in the background; a crash-recovery snapshot is written while editing and can be restored at startup.
-- **Built-in exports**: timestamp list `.txt` (adjustable precision, de-duplicated by value) and **CMX3600 EDL** `.edl` (adjustable frame rate, default 25 fps non-drop). A preview shows the range, count and markers excluded from hidden / plugin-typed tracks.
+- **Built-in exports**: timestamp list `.txt` (adjustable precision, de-duplicated by value by default, can be turned off to keep duplicates) and **CMX3600 EDL** `.edl` (adjustable frame rate, default 25 fps non-drop). A preview shows the range, count and markers excluded from hidden / plugin-typed tracks.
 - **Plugin-based import / export**: ADOFAI, Phira, MIDI and more are provided by official plugins — see the table below.
 
 ### Extensibility & appearance
@@ -76,7 +76,7 @@ One project can feed several targets: generic formats ship with the editor, ever
 
 | Target | Format | Provided by |
 | --- | --- | --- |
-| Timestamp list | `.txt`: one float millisecond timestamp per line (3 decimals by default, adjustable), de-duplicated across tracks | Built-in |
+| Timestamp list | `.txt`: one float millisecond timestamp per line (3 decimals by default, adjustable), de-duplicated across tracks by default (can be disabled) | Built-in |
 | CMX3600 EDL | `.edl`: adjustable frame rate (default 25 fps), Non-Drop Frame; each marker produces a 1-frame event with a `FROM CLIP NAME` | Built-in |
 | A Dance of Fire and Ice | `.adofai` level, with double-press, BPM speed track and pause compensation | Plugin [bdg_plugin_adofai](https://github.com/beat-data-generator/bdg_plugin_adofai) |
 | Phira / RPE | `.pez` chart, optional single-judge-line merge, packed together with the audio | Plugin [bdg_plugin_phira](https://github.com/beat-data-generator/bdg_plugin_phira) |

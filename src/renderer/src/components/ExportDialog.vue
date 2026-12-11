@@ -11,6 +11,7 @@ import { useI18n } from "vue-i18n";
 import { X } from "@lucide/vue";
 import { useUiStore } from "../stores/ui";
 import {
+  duplicateCount,
   exportStats,
   exportTimestamps,
   exportEDL,
@@ -19,6 +20,7 @@ import {
 import UiButton from "./ui/UiButton.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import UiRadioGroup from "./ui/UiRadioGroup.vue";
+import UiSwitch from "./ui/UiSwitch.vue";
 
 const { t } = useI18n();
 const ui = useUiStore();
@@ -26,6 +28,7 @@ const ui = useUiStore();
 const scope = ref<ExportScope>("all");
 const decimals = ref(3);
 const fps = ref(25);
+const mergeDuplicates = ref(true);
 const busy = ref(false);
 const exportBtn = ref<InstanceType<typeof UiButton> | null>(null);
 
@@ -36,6 +39,7 @@ const available = computed(() =>
     ? stats.value.selectedExportable
     : stats.value.exportable,
 );
+const duplicates = computed(() => duplicateCount(scope.value, decimals.value));
 
 const formatOptions = computed(() => [
   { value: "timestamps", label: t("exportDialog.timestamps") },
@@ -62,6 +66,7 @@ watch(
     scope.value = "all";
     decimals.value = 3;
     fps.value = 25;
+    mergeDuplicates.value = true;
     await nextTick();
     (exportBtn.value?.$el as HTMLElement | undefined)?.focus();
   },
@@ -76,6 +81,7 @@ async function runExport(): Promise<void> {
         ? await exportTimestamps({
             scope: scope.value,
             decimals: decimals.value,
+            mergeDuplicates: mergeDuplicates.value,
           })
         : await exportEDL({ scope: scope.value, fps: fps.value });
     if (ok) ui.exportOpen = false;
@@ -161,7 +167,29 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
               :label="t('exportDialog.decimals')"
             />
           </label>
-          <label v-else class="row">
+          <div v-if="ui.exportKind === 'timestamps'" class="row">
+            <div class="setting">
+              <span class="label">{{ t("exportDialog.mergeDuplicates") }}</span>
+              <span class="muted">{{
+                t("exportDialog.mergeDuplicatesHint")
+              }}</span>
+            </div>
+            <UiSwitch
+              v-model="mergeDuplicates"
+              :label="t('exportDialog.mergeDuplicates')"
+            />
+          </div>
+          <div
+            v-if="ui.exportKind === 'timestamps' && duplicates > 0"
+            class="muted"
+          >
+            {{
+              mergeDuplicates
+                ? t("exportDialog.duplicatesMerged", { n: duplicates })
+                : t("exportDialog.duplicatesKept", { n: duplicates })
+            }}
+          </div>
+          <label v-if="ui.exportKind === 'edl'" class="row">
             <span class="label">{{ t("exportDialog.fps") }}</span>
             <UiNumberInput
               v-model="fps"
@@ -267,6 +295,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   flex: none;
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
+}
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bdg-space-micro);
+  min-width: 0;
 }
 /* Summary sits on a sunken surface; the panel already provides the frame. */
 .summary {

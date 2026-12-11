@@ -230,6 +230,11 @@ export default {
     excludedTyped: "{n} on plugin-typed tracks excluded",
     typedHint: "Export plugin-typed tracks with their own plugin.",
     decimals: "Timestamp decimals",
+    mergeDuplicates: "Merge identical timestamps",
+    mergeDuplicatesHint:
+      "Turn off to keep every marker, including duplicate timestamps",
+    duplicatesMerged: "{n} duplicate timestamps will be merged",
+    duplicatesKept: "{n} duplicate timestamps kept",
     fps: "EDL frame rate (fps)",
     cancel: "Cancel",
     export: "Export",

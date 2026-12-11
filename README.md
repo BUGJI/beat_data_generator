@@ -57,7 +57,7 @@
 
 - **工程文件**：`.bdg`（JSON）保存，音频以相对路径记录并附带 MD5，重新打开时自动校验、自动重链；可设置每小节拍数（1–16）。
 - **自动保存与恢复**：可配置间隔（1–60 分钟）后台自动保存；编辑期间同时写入崩溃恢复快照，启动时可一键恢复未保存工程。
-- **内置导出**：时间戳列表 `.txt`（精度可调、按值去重）与 **CMX3600 EDL** `.edl`（帧率可调，默认 25 fps non-drop）。导出前会显示范围、数量与被排除的隐藏 / 插件类型轨。
+- **内置导出**：时间戳列表 `.txt`（精度可调、默认按值去重，可关闭以保留重复）与 **CMX3600 EDL** `.edl`（帧率可调，默认 25 fps non-drop）。导出前会显示范围、数量与被排除的隐藏 / 插件类型轨。
 - **插件化导入 / 导出**：ADOFAI、Phira、MIDI 等目标由官方插件提供，见下表。
 
 ### 扩展与外观
@@ -76,7 +76,7 @@
 
 | 目标 | 形式 | 提供方 |
 | --- | --- | --- |
-| 时间戳列表 | `.txt`：每行一个浮点毫秒时间戳（默认 3 位小数，可调），跨轨道同刻去重 | 内置 |
+| 时间戳列表 | `.txt`：每行一个浮点毫秒时间戳（默认 3 位小数，可调），跨轨道同刻默认去重、可关闭 | 内置 |
 | CMX3600 EDL | `.edl`：帧率可调（默认 25 fps）、Non-Drop Frame，每个踩点生成一个 1 帧事件并带 `FROM CLIP NAME` | 内置 |
 | A Dance of Fire and Ice | `.adofai` 关卡，支持双押、BPM 变速轨道与暂停补偿 | 插件 [bdg_plugin_adofai](https://github.com/beat-data-generator/bdg_plugin_adofai) |
 | Phira / RPE | `.pez` 谱面，可选合并成单判定线模式，并连同音频一起打包 | 插件 [bdg_plugin_phira](https://github.com/beat-data-generator/bdg_plugin_phira) |
