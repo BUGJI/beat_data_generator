@@ -1,5 +1,14 @@
 import type { RecentProject } from "@shared/ipc";
-// Bundled fonts for the standalone window (same faces as the main renderer).
+import type { SettingsData } from "@shared/settings";
+import {
+  buildCssVars,
+  isLightColor,
+  resolveTheme,
+  type ThemeOverrides,
+} from "@shared/theme";
+// Default theme/layout tokens for the standalone window (same source as the
+// main renderer), then the bundled fonts.
+import "./styles/theme-tokens.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
@@ -24,6 +33,41 @@ function applyLocale(loc: Locale): void {
     const key = el.dataset.i18n;
     if (key) el.textContent = welcomeText(key, loc);
   }
+}
+
+/**
+ * First-paint theme handed over by the main process through the page query.
+ * Applied synchronously so a light theme never flashes the dark default while
+ * `getSettings()` is still in flight.
+ */
+function applyThemeSeed(): void {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("theme");
+  if (!raw) return;
+  try {
+    const vars = JSON.parse(raw) as Record<string, string>;
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(vars)) {
+      if (typeof value === "string") root.style.setProperty(name, value);
+    }
+    root.classList.toggle("dark", params.get("light") !== "1");
+  } catch {
+    // A malformed/short query just falls through to the async settings path.
+  }
+}
+
+/** Paint the user's theme + the appearance knobs the welcome page uses. */
+function applyThemeFromSettings(s: SettingsData): void {
+  const spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(buildCssVars(spec))) {
+    root.style.setProperty(name, value);
+  }
+  root.style.setProperty("--bdg-radius", `${s.uiRadius}px`);
+  root.style.setProperty("--bdg-panel-alpha", `${s.surfaceOpacity / 100}`);
+  root.style.setProperty("--bdg-font-scale", `${s.uiFontScale / 100}`);
+  root.style.setProperty("--bdg-shadow", `rgba(0, 0, 0, ${s.uiShadow / 100})`);
+  root.classList.toggle("dark", !isLightColor(spec.bg));
 }
 
 function openPath(p: string): void {
@@ -73,11 +117,13 @@ document.getElementById("btn-open")!.addEventListener("click", () => {
 
 const DEFAULT_APP_NAME = "Beat Data Generator";
 
+applyThemeSeed();
 applyLocale(activeLocale);
 
 void window.api.getRecents().then(render);
 
 void window.api.getSettings().then((s) => {
+  applyThemeFromSettings(s);
   applyLocale(resolveLocale(s.locale));
   const name = (s.appName || "").trim() || DEFAULT_APP_NAME;
   const el = document.querySelector<HTMLElement>(".brand .name");

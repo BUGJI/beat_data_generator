@@ -50,6 +50,7 @@ export default {
     new: "새 프로젝트",
     openAudio: "오디오 열기…",
     openProject: "프로젝트 열기…",
+    recoverUnsaved: "저장되지 않은 프로젝트 복구…",
     noRecent: "최근 프로젝트 없음",
     saveProject: "프로젝트 저장",
     saveProjectAs: "다른 이름으로 저장…",
@@ -131,7 +132,7 @@ export default {
     addNote: "스티커 메모 추가 (타임라인에 떠 있음)",
     trackName: "트랙 이름…",
     changeColor: "색상 변경",
-    lockTip: "트랙 잠금 (콘텐츠 편집 차단)",
+    lockTip: "트랙 잠금 (편집 차단; 잠금 중 레인 클릭으로 재생 헤드 이동)",
     hideTip:
       "트랙 숨기기: 마커는 회색으로 표시되고 편집은 가능하지만 재생/내보내기에서 제외돼요",
     noTracks: "마커 트랙이 없어요. 왼쪽 위 버튼을 눌러 추가하세요",
@@ -204,7 +205,13 @@ export default {
       "긴 오디오: 분석은 처음 {minutes}분만 적용돼요 (설정 → 오디오에서 조정).",
     deletedMarkers: "마커 {n}개를 삭제했어요",
     deletedBpm: "BPM 포인트를 삭제했어요",
-    recoveryFound: "저장되지 않은 복구 기록이 있어요 ({time})",
+    recoveryTitle: "저장되지 않은 복구 기록을 찾았어요",
+    recoveryDesc:
+      "지난번 종료할 때 저장하지 않은 변경이 있어요. 복구하거나, 버리고 디스크의 버전을 사용하세요.",
+    recoveryWhen: "{time}에 저장됨",
+    recoveryProject: "프로젝트: {name}",
+    recoveryDiscard: "버리기",
+    recoveryLater: "나중에",
     recover: "복구",
     recovered: "저장되지 않은 프로젝트를 복구했어요. 저장해 주세요",
     deletedTrack: '트랙 "{name}"을(를) 삭제했어요',
@@ -304,7 +311,6 @@ export default {
     },
     theme: {
       subs: { preset: "프리셋", custom: "사용자 지정" },
-      preset: "프리셋 테마",
       custom: "사용자 지정 색상",
       hint: "프리셋 위에 원하는 색을 조정할 수 있고, 프리셋을 바꿔도 변경 사항이 유지돼요. 색 옆 초기화 버튼을 누르면 복원돼요.",
       reset: "프리셋 초기화",
@@ -313,7 +319,6 @@ export default {
       preview: "실시간 미리보기",
       previewHint: "색을 편집하면 바로 반영돼요.",
       modeLight: "라이트",
-      modeDark: "다크",
       share: "공유 / 가져오기",
       export: "코드 복사",
       importBtn: "적용",
@@ -332,6 +337,11 @@ export default {
         amber: "앰버",
         graphite: "그래파이트",
         light: "라이트",
+        midnightVivid: "미드나이트 비비드",
+        forestVivid: "포레스트 비비드",
+        amberVivid: "앰버 비비드",
+        graphiteVivid: "그래파이트 비비드",
+        deepspaceVivid: "딥 스카이 비비드",
       },
       groups: {
         surfaces: "표면",
@@ -432,6 +442,9 @@ export default {
       openCardAfterPlace: "배치 후 속성 카드 열기",
       openCardAfterPlaceDesc:
         "마커를 놓은 직후 속성 카드를 열어요 (BPM 포인트는 이미 그렇게 동작).",
+      clickEmptyLaneSeeks: "빈 트랙 클릭으로 위치 이동",
+      clickEmptyLaneSeeksDesc:
+        "켜면 BPM 또는 마커 트랙의 빈 곳을 클릭할 때 포인트를 놓는 대신 재생 헤드가 이동해요. 잠긴 트랙은 항상 이동하며, 빠른 배치 모드에서는 여전히 포인트를 놓아요.",
       quickPlaceByDefault: "시작 시 빠른 배치 모드",
       quickPlaceByDefaultDesc:
         "실행 / 새 세션마다 빠른 그리기/지우기 브러시를 기본으로 켜요.",

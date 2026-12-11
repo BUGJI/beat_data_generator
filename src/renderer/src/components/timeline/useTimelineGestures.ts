@@ -5,6 +5,7 @@ import {
   changeMarkerTrack,
   findMarker,
   gridDivAtBeat,
+  isTrackLocked,
   markersInTrack,
   moveMarkers,
   removeBpmPoint,
@@ -38,6 +39,7 @@ import {
   beatOfTime,
   contentEndMs,
   markerTime as storeMarkerTime,
+  timeOfBeat,
 } from "../../services/timeline";
 import { clearLoop, seekTo, setLoopRange } from "../../services/playback";
 import { holdFollow } from "../../services/follow";
@@ -52,6 +54,7 @@ import { BPM_LANE_H, MARKER_LANE_H, RULER_H } from "../../metrics";
 import {
   bpmOccupy,
   doSnap,
+  emptyLaneClickAction,
   laneKindAt,
   markerOccupy,
   visibleRows,
@@ -100,6 +103,8 @@ export function useTimelineGestures(opts: {
   let downX = 0;
   let downY = 0;
   let moved = false;
+  /** Marker-lane press that will seek on release, so no placement ghost shows. */
+  let seekOnRelease = false;
   let dragId: string | null = null;
   let dragIds: string[] = [];
   let dragStartBeats = new Map<string, number>();
@@ -143,17 +148,38 @@ export function useTimelineGestures(opts: {
       cursor.value = "crosshair";
       return;
     }
+    // The ruler is always a seek strip, even when a scrolled lane happens to
+    // sit underneath it in screen space.
+    if (y < RULER_H) {
+      cursor.value = "ew-resize";
+      return;
+    }
     const lane = laneKindAt(y, view.y);
     if (lane.kind === "bpm") {
-      cursor.value = hitBpmAt(x, y) ? "ew-resize" : "copy";
+      const seekable =
+        project.bpmLocked ||
+        (settings.settings.clickEmptyLaneSeeks && !ui.quickPlace);
+      cursor.value = hitBpmAt(x, y) || seekable ? "ew-resize" : "copy";
       return;
     }
-    if (lane.kind === "marker") {
-      if (hitMarkerAt(x, y)) cursor.value = "ew-resize";
-      else cursor.value = ui.quickPlace ? "crosshair" : "copy";
+    const track = trackAt(lane.index);
+    if (!track) {
+      // Blank strip below the tracks: drag the playhead.
+      cursor.value = "ew-resize";
       return;
     }
-    cursor.value = "default";
+    if (hitMarkerAt(x, y)) {
+      cursor.value = "ew-resize";
+      return;
+    }
+    const seekable =
+      isTrackLocked(track.id) ||
+      (settings.settings.clickEmptyLaneSeeks && !ui.quickPlace);
+    cursor.value = seekable
+      ? "ew-resize"
+      : ui.quickPlace
+        ? "crosshair"
+        : "copy";
   }
 
   // ---- quick place / erase brush ----
@@ -257,6 +283,32 @@ export function useTimelineGestures(opts: {
     }
   }
 
+  /** Pressing a seek strip jumps immediately, then keeps scrubbing on drag. */
+  function startScrub(x: number): void {
+    mode = "scrub";
+    if (transport.playing) disableFollowOnScrub();
+    seekPlayhead(screenToTime(x));
+  }
+
+  /**
+   * True when pressing this empty spot is navigation rather than editing. Used
+   * so an open property card is dismissed and the seek still runs in one click;
+   * a plain placement click keeps the old "first click only closes the card".
+   */
+  function isSeekEmptyArea(y: number): boolean {
+    if (y < RULER_H) return true;
+    const lane = laneKindAt(y, view.y);
+    if (lane.kind === "bpm") {
+      if (ui.quickPlace && !project.bpmLocked) return false;
+      return project.bpmLocked || settings.settings.clickEmptyLaneSeeks;
+    }
+    const track = trackAt(lane.index);
+    if (!track) return true;
+    const locked = isTrackLocked(track.id);
+    if (!locked && ui.quickPlace) return false;
+    return locked || settings.settings.clickEmptyLaneSeeks;
+  }
+
   function onPointerDown(e: PointerEvent): void {
     // middle-button drag pans the timeline (same as Shift+wheel horizontal scroll)
     if (e.button === 1) {
@@ -277,9 +329,10 @@ export function useTimelineGestures(opts: {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     // A left press outside an open property card dismisses it. Hitting another
-    // marker / BPM point falls through so the card moves straight to it.
+    // marker / BPM point, or a seek strip (ruler / locked lane / blank strip),
+    // falls through so the card moves or the seek runs in one click.
     if (selection.cardOpen && e.button === 0) {
-      if (!hitMarkerAt(x, y) && !hitBpmAt(x, y)) {
+      if (!hitMarkerAt(x, y) && !hitBpmAt(x, y) && !isSeekEmptyArea(y)) {
         closeCard();
         ghostState.value = null;
         return;
@@ -292,6 +345,7 @@ export function useTimelineGestures(opts: {
     boxRect.value = null;
     opts.markDirty();
     moved = false;
+    seekOnRelease = false;
     activePointer = e.pointerId;
     opts.rootEl.value!.setPointerCapture(activePointer);
 
@@ -313,15 +367,13 @@ export function useTimelineGestures(opts: {
         mode = "loopSelect";
         return;
       }
-      mode = "scrub";
-      if (transport.playing) disableFollowOnScrub();
+      startScrub(x);
       return;
     }
     const lane0 = laneKindAt(y, view.y);
     if (lane0.kind === "marker" && lane0.index >= project.tracks.length) {
       // blank area without a track -> drag the red playhead (scrub)
-      mode = "scrub";
-      if (transport.playing) disableFollowOnScrub();
+      startScrub(x);
       return;
     }
     const bpmHit = hitBpmAt(x, y);
@@ -329,6 +381,8 @@ export function useTimelineGestures(opts: {
       mode = "dragBpm";
       dragId = bpmHit.id;
       select("bpm", bpmHit.id);
+      // A locked tempo lane cannot be edited, so the click navigates instead.
+      if (project.bpmLocked) seekPlayhead(timeOfBeat(bpmHit.beat));
       return;
     }
     const mkHit = hitMarkerAt(x, y);
@@ -357,11 +411,25 @@ export function useTimelineGestures(opts: {
         view.snapEnabled,
         gridDivAtBeat(mkHit.beat),
       );
+      // A locked track cannot be edited, so the click navigates instead.
+      if (isTrackLocked(main.trackId)) seekPlayhead(storeMarkerTime(main));
       return;
     }
-    if (ui.quickPlace) {
-      const ql = laneKindAt(y, view.y);
-      if (ql.kind === "marker" && ql.index < project.tracks.length) {
+    const lane = laneKindAt(y, view.y);
+    const track = lane.kind === "marker" ? trackAt(lane.index) : undefined;
+    const locked =
+      lane.kind === "bpm"
+        ? project.bpmLocked
+        : !!track && isTrackLocked(track.id);
+    switch (
+      emptyLaneClickAction({
+        lane: lane.kind,
+        locked,
+        quickPlace: ui.quickPlace,
+        clickEmptyLaneSeeks: settings.settings.clickEmptyLaneSeeks,
+      })
+    ) {
+      case "brush":
         // sweep-placement brush over empty lane cells
         mode = "brushAdd";
         brushLastKey = "";
@@ -369,11 +437,20 @@ export function useTimelineGestures(opts: {
         gestureOn = true;
         brushStep(x, y);
         return;
-      }
+      case "seek":
+        if (lane.kind === "bpm") {
+          startScrub(x);
+        } else {
+          // Marker lanes defer the seek to pointerup so a drag can box-select.
+          mode = "placeMarker";
+          seekOnRelease = true;
+          closeCard();
+        }
+        return;
+      default:
+        mode = lane.kind === "bpm" ? "placeBpm" : "placeMarker";
+        if (lane.kind === "marker") closeCard();
     }
-    const lane = laneKindAt(y, view.y);
-    mode = lane.kind === "bpm" ? "placeBpm" : "placeMarker";
-    if (lane.kind === "marker") closeCard();
   }
 
   function seekPlayhead(msRaw?: number): void {
@@ -458,7 +535,11 @@ export function useTimelineGestures(opts: {
       setBox(x, y);
     } else if (mode === "boxSelect") {
       setBox(x, y);
-    } else if ((mode === "placeBpm" || mode === "placeMarker") && lane) {
+    } else if (
+      !seekOnRelease &&
+      (mode === "placeBpm" || mode === "placeMarker") &&
+      lane
+    ) {
       updateGhost(lane);
     }
   }
@@ -475,7 +556,7 @@ export function useTimelineGestures(opts: {
 
     if (!moved) {
       if (mode === "scrub") {
-        seekPlayhead();
+        seekPlayhead(screenToTime(x));
       } else if (mode === "placeBpm") {
         const raw = Math.max(0, beatOfTime(screenToTime(x)));
         const beat =
@@ -485,7 +566,9 @@ export function useTimelineGestures(opts: {
       } else if (mode === "placeMarker") {
         const lane = laneKindAt(y, view.y);
         const track = lane.kind === "marker" ? trackAt(lane.index) : undefined;
-        if (track) {
+        if (seekOnRelease) {
+          seekPlayhead(screenToTime(x));
+        } else if (track) {
           const raw = Math.max(0, beatOfTime(screenToTime(x)));
           const beat =
             magnetBeat(x) ?? doSnap(raw, view.snapEnabled, gridDivAtBeat(raw));
@@ -519,6 +602,7 @@ export function useTimelineGestures(opts: {
     dragStartBeats = new Map();
     grabStartBeat = 0;
     brushLastKey = "";
+    seekOnRelease = false;
     activePointer = -1;
     boxRect.value = null;
     opts.markDirty();
@@ -536,6 +620,7 @@ export function useTimelineGestures(opts: {
     dragStartBeats = new Map();
     grabStartBeat = 0;
     brushLastKey = "";
+    seekOnRelease = false;
     activePointer = -1;
     boxRect.value = null;
     opts.markDirty();

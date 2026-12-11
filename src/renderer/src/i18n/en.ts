@@ -50,6 +50,7 @@ export default {
     new: "New Project",
     openAudio: "Open Audio…",
     openProject: "Open Project…",
+    recoverUnsaved: "Recover Unsaved Project…",
     noRecent: "No recent projects",
     saveProject: "Save Project",
     saveProjectAs: "Save As…",
@@ -131,7 +132,7 @@ export default {
     addNote: "Add a sticky note (floating on the timeline)",
     trackName: "Track name…",
     changeColor: "Change color",
-    lockTip: "Lock track (block content editing)",
+    lockTip: "Lock track (block editing; click the lane to seek while locked)",
     hideTip:
       "Hide track: markers greyed, still editable, but excluded from playback/export",
     noTracks: "No marker tracks. Use the button at the top-left to add one.",
@@ -204,7 +205,13 @@ export default {
       "Long audio: analysis only covers the first {minutes} minutes (adjust in Settings → Audio).",
     deletedMarkers: "Deleted {n} markers",
     deletedBpm: "Deleted BPM point",
-    recoveryFound: "Unsaved recovery found ({time})",
+    recoveryTitle: "Unsaved recovery found",
+    recoveryDesc:
+      "Your last session ended with unsaved changes. Recover them, or discard them and keep the version on disk.",
+    recoveryWhen: "Saved {time}",
+    recoveryProject: "Project: {name}",
+    recoveryDiscard: "Discard",
+    recoveryLater: "Later",
     recover: "Recover",
     recovered: "Recovered the unsaved project — remember to save",
     deletedTrack: 'Deleted track "{name}"',
@@ -304,7 +311,6 @@ export default {
     },
     theme: {
       subs: { preset: "Presets", custom: "Custom" },
-      preset: "Preset themes",
       custom: "Custom colors",
       hint: "Tweak any color on top of the preset; changes are kept when you switch presets. Use the reset button next to a color to restore it.",
       reset: "Reset preset",
@@ -313,7 +319,6 @@ export default {
       preview: "Live preview",
       previewHint: "Updates as you edit the colors.",
       modeLight: "Light",
-      modeDark: "Dark",
       share: "Share / import",
       export: "Copy code",
       importBtn: "Apply",
@@ -331,6 +336,11 @@ export default {
         amber: "Amber",
         graphite: "Graphite",
         light: "Light",
+        midnightVivid: "Midnight Vivid",
+        forestVivid: "Forest Vivid",
+        amberVivid: "Amber Vivid",
+        graphiteVivid: "Graphite Vivid",
+        deepspaceVivid: "Deep Sky Vivid",
       },
       groups: {
         surfaces: "Surfaces",
@@ -434,6 +444,9 @@ export default {
       openCardAfterPlace: "Open card after placing",
       openCardAfterPlaceDesc:
         "Open the property card right after placing a marker (BPM points already do).",
+      clickEmptyLaneSeeks: "Click empty lane to seek",
+      clickEmptyLaneSeeksDesc:
+        "When on, clicking empty space on the BPM or marker lanes jumps the playhead instead of placing a point; locked lanes always seek, and quick-place mode still places.",
       quickPlaceByDefault: "Start in quick-place mode",
       quickPlaceByDefaultDesc:
         "Start each session with the quick draw/erase brush enabled.",

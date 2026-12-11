@@ -1,7 +1,7 @@
 import { app, dialog, shell } from "electron";
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { readFile, unlink, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { basename, extname, isAbsolute, join } from "node:path";
 import type {
   AudioFileResult,
@@ -35,10 +35,8 @@ import { mt } from "../i18n";
 import { joinDefaultDir, lastDirDefault, rememberDir } from "../lastDirs";
 import log from "../logger";
 import { listMetronomeFiles, metronomeDir } from "../metronome";
+import { clearRecoverySnapshot, recoveryPath } from "../recovery";
 import { win } from "../windows";
-
-const recoveryPath = (): string =>
-  join(app.getPath("userData"), "recovery.json");
 
 /** File dialogs, audio / text / binary IO and metronome assets. */
 export function installFileIpc(): void {
@@ -243,11 +241,7 @@ export function installFileIpc(): void {
   });
 
   handle("clearRecovery", async (): Promise<void> => {
-    try {
-      await unlink(recoveryPath());
-    } catch {
-      /* missing recovery is already clear */
-    }
+    await clearRecoverySnapshot();
   });
 
   handle(

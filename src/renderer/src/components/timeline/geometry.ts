@@ -23,6 +23,28 @@ export function laneKindAt(screenY: number, scrollY: number): LaneKind {
   return { kind: "marker", index: idx };
 }
 
+/** What a plain press on empty lane space should do. */
+export type EmptyLaneAction = "seek" | "brush" | "place";
+
+/**
+ * Decide what a press on empty lane space means. A locked lane can no longer be
+ * edited, so it becomes a seek strip; the opt-in `clickEmptyLaneSeeks` setting
+ * gives unlocked lanes the same behaviour. Quick-place is an explicit drawing
+ * mode, so it keeps placing: a brush on marker lanes, a normal point on the
+ * tempo lane (otherwise the setting would make BPM points impossible to add).
+ */
+export function emptyLaneClickAction(o: {
+  lane: "bpm" | "marker";
+  locked: boolean;
+  quickPlace: boolean;
+  clickEmptyLaneSeeks: boolean;
+}): EmptyLaneAction {
+  if (o.locked) return "seek";
+  if (o.quickPlace) return o.lane === "marker" ? "brush" : "place";
+  if (o.clickEmptyLaneSeeks) return "seek";
+  return "place";
+}
+
 /** Rows (BPM lane + marker lanes) intersecting the viewport, for drawing. */
 export function visibleRows(
   H: number,

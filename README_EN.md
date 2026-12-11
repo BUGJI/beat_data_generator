@@ -35,6 +35,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) (Chinese) for the per-version history.
 - **Time signature**: 1–16 beats per bar, driving the bar ruler, bar jump, default loop length, count-in and grid-metronome accents.
 - **Marker editing**: click to add, drag to fine-tune, right-click to delete; nudge by snap step, multi-select (Ctrl/Cmd + click), select all.
 - **Multiple marker tracks**: add / rename / recolor / lock / hide tracks. Drag a track header to reorder, click it to make it active, and drag markers vertically to change tracks. Markers on hidden tracks are excluded from the playback indicator and exports.
+- **Click to seek**: click the time ruler or the empty strip below the tracks to jump the playhead; clicking a locked BPM / marker lane seeks too (dragging a locked marker lane still box-selects). The “Click empty lane to seek” option applies the same behaviour to unlocked lanes.
 - **Loop groups**: a main marker can generate child markers by `interval × count`, with optional exclusion; capped at **256** children per group to keep the editor responsive.
 - **Sticky notes**: place floating notes (non-modal, never steals focus) on the timeline and edit them with double-click (Markdown).
 - **Undo / redo**: up to 100 steps; copy / paste marker groups (including loops).
@@ -63,7 +64,7 @@ See [`CHANGELOG.md`](CHANGELOG.md) (Chinese) for the per-version history.
 
 - **Plugin system**: extend with new import/export formats, floating sidebar panels, timeline overlays, custom shortcuts, standalone preview windows, and typed tracks. See [`docs/plugin-system.md`](docs/plugin-system.md).
 - **Plugin marketplace**: browse, search and filter by category, then install / update / uninstall official plugins in one click, or install a local ZIP offline; SHA-256 verification and a trust prompt run before install (see [Installing a plugin](#export--integration-targets)).
-- **Theming**: 6 presets (default / midnight / forest / amber / graphite / light) with per-token color overrides and an independent accent color, applied live.
+- **Theming**: 11 presets (6 neutral ones plus vivid variants of default / midnight / forest / amber / graphite) with per-token color overrides and an independent accent color, applied live.
 - **Appearance**: use a local image as the app background (cover / contain / tile, with blur and dimming), and tune UI zoom, font scale, corner radius, shadow and panel opacity.
 - **Simple mode**: on by default, hiding advanced options and the "Advanced" category; turn it off under **Settings → General**.
 - **Network**: pick a proxy source (system / environment / off) and enable a GitHub mirror to reach the marketplace and updates.

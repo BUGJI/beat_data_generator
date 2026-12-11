@@ -104,8 +104,10 @@ const s = computed(() => {
   height: 168px;
 }
 .tp.card {
-  height: 96px;
-  border-radius: var(--bdg-radius-lg);
+  /* Preset tiles are screenshot-style: flush with the card, no inner frame. */
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 0;
 }
 
 .tp-top {

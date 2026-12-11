@@ -48,7 +48,13 @@ export function initEditorRuntime(): void {
   window.api.onQuitRequest(() => {
     void (async () => {
       await saveProjectQuick();
-      if (!useProjectStore().dirty) await window.api.confirmQuit();
+      if (useProjectStore().dirty) return;
+      // Await the snapshot deletion so a clean quit cannot leave a stale
+      // "unsaved recovery" behind on the next launch.
+      if (typeof window.api.clearRecovery === "function") {
+        await window.api.clearRecovery();
+      }
+      await window.api.confirmQuit();
     })();
   });
 }

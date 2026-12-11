@@ -88,6 +88,7 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
   const magnetNotes = settingModel("magnetNotes");
   const selectAfterPlace = settingModel("selectAfterPlace");
   const openCardAfterPlace = settingModel("openCardAfterPlace");
+  const clickEmptyLaneSeeks = settingModel("clickEmptyLaneSeeks");
   const quickPlaceByDefault = settingModel("quickPlaceByDefault");
   const timeAlignByDefault = settingModel("timeAlignByDefault");
   const nudgeStep = settingModel("nudgeStep");
@@ -328,6 +329,7 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     magnetNotes,
     selectAfterPlace,
     openCardAfterPlace,
+    clickEmptyLaneSeeks,
     quickPlaceByDefault,
     timeAlignByDefault,
     nudgeStep,
@@ -463,7 +465,7 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     searchIndex.push({
       cat: "theme",
       group: "preset",
-      key: `presets.${preset.id}`,
+      key: `presets.${preset.name}`,
       keywords: ["主题", "预设", "theme", "preset", preset.name],
     });
   }

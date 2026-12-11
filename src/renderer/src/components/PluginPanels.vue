@@ -11,19 +11,25 @@ import {
   type RegisteredPanel,
 } from "../plugins/registry";
 import { pluginEntries, pluginName } from "../plugins/host";
+import { createMountBinder } from "../plugins/mountBinder";
 
 const { t } = useI18n();
 
-const cleanups = new Map<string, () => void>();
-// Cache the ref callback per panel key. An inline arrow would be recreated on
-// every render; Vue then treats the ref as "changed" and re-invokes it with
-// null (unmout) then the element (re-mount) every render, which clears the
-// plugin panel inputs while dragging/resizing the window.
+const binder = createMountBinder((key) => {
+  const sep = key.indexOf(":");
+  const pluginId = key.slice(0, sep);
+  const uid = Number(key.slice(sep + 1));
+  const p = allPanels.find((x) => x.pluginId === pluginId && x.uid === uid);
+  return p ? p.def.mount : null;
+}, "panel");
+// Cache the ref callback per panel key so each render does not allocate a new
+// ref wrapper. Function refs still fire on every update; the binder is what
+// makes them idempotent, so dragging/resizing never re-mounts the panel.
 const panelRefs = new Map<string, (el: unknown) => void>();
 function panelRefFor(key: string): (el: unknown) => void {
   let cb = panelRefs.get(key);
   if (!cb) {
-    cb = (el) => bindPanel(key, el as HTMLElement | null);
+    cb = (el) => binder.bind(key, el as HTMLElement | null);
     panelRefs.set(key, cb);
   }
   return cb;
@@ -223,33 +229,8 @@ onBeforeUnmount(() => {
   if (persistTimer !== null) clearTimeout(persistTimer);
   window.removeEventListener("pointermove", onWinMove);
   window.removeEventListener("pointerup", onWinUp);
+  binder.dispose();
 });
-
-function bindPanel(key: string, el: HTMLElement | null): void {
-  if (el) {
-    const sep = key.indexOf(":");
-    const pluginId = key.slice(0, sep);
-    const uid = Number(key.slice(sep + 1));
-    const p = allPanels.find((x) => x.pluginId === pluginId && x.uid === uid);
-    if (!p) return;
-    try {
-      const ret = p.def.mount(el);
-      if (typeof ret === "function") cleanups.set(key, ret);
-    } catch (err) {
-      console.error(`[plugins] panel mount failed ${key}`, err);
-    }
-    return;
-  }
-  const cleanup = cleanups.get(key);
-  if (cleanup) {
-    try {
-      cleanup();
-    } catch (err) {
-      console.error(`[plugins] panel unmount failed ${key}`, err);
-    }
-    cleanups.delete(key);
-  }
-}
 
 function onClose(card: Card): void {
   closePanel(card.pluginId, card.uid);

@@ -346,7 +346,7 @@ function drawLaneBacks(
         ? COLORS.laneMarkerBg
         : COLORS.laneMarkerAlt;
     ctx.fillRect(0, r.y, W, r.h);
-    if (!r.bpm && project.tracks[r.i]?.locked) {
+    if (r.bpm ? project.bpmLocked : project.tracks[r.i]?.locked) {
       ctx.fillStyle = COLORS.laneLockedBg;
       ctx.fillRect(0, r.y, W, r.h);
     }

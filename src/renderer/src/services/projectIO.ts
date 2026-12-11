@@ -1,4 +1,5 @@
 import { toast } from "../ui/toast";
+import { shallowRef } from "vue";
 import { t } from "../utils/text";
 import {
   addTrack,
@@ -45,6 +46,9 @@ let lastSavedAt = Date.now();
 let lastRecoveryAt = 0;
 
 function clearRecoveryFile(): void {
+  pendingRecovery = null;
+  recoveryAvailable.value = false;
+  recoveryOffer.value = null;
   if (typeof window.api.clearRecovery === "function") {
     void window.api.clearRecovery();
   }
@@ -240,15 +244,95 @@ export async function openProject(explicitPath?: string): Promise<void> {
 async function restoreRecovery(
   parsed: ParsedProject,
   snap: RecoverySnapshot,
-): Promise<void> {
+): Promise<boolean> {
   const ok = await applyProjectDocument(parsed.doc, snap.projectPath, {
     legacyAudioPath: parsed.legacyAudioPath,
     audioPath: snap.audioPath,
     adoptAudio: true,
     keepDirty: true,
   });
-  if (!ok) return;
+  if (!ok) return false;
   toast.success(t("dialogs.recovered"));
+  return true;
+}
+
+/** Snapshot shown by the startup prompt; null when there is nothing to ask. */
+export interface RecoveryOffer {
+  time: string;
+  projectPath: string | null;
+  projectName: string;
+}
+
+export const recoveryOffer = shallowRef<RecoveryOffer | null>(null);
+/** True while a parsed snapshot waits for the user's decision. */
+export const recoveryAvailable = shallowRef(false);
+
+let pendingRecovery: {
+  parsed: ParsedProject;
+  snap: RecoverySnapshot;
+} | null = null;
+
+const RECOVERY_SNOOZE_KEY = "bdg.recovery.snoozed";
+
+function recoverySignature(snap: RecoverySnapshot): string {
+  return `${snap.savedAt}\u0000${snap.projectPath ?? ""}`;
+}
+
+function readSnoozedSignature(): string {
+  try {
+    return localStorage.getItem(RECOVERY_SNOOZE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function snoozeSignature(signature: string): void {
+  try {
+    localStorage.setItem(RECOVERY_SNOOZE_KEY, signature);
+  } catch {
+    /* storage unavailable: the prompt simply reappears next launch */
+  }
+}
+
+function canonicalDocument(raw: string): string | null {
+  try {
+    return JSON.stringify(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A snapshot that adds nothing over the project file on disk is stale (saved
+ * through autosave, or the app died right after a normal save) and can be
+ * dropped without asking.
+ */
+async function snapshotMatchesDisk(snap: RecoverySnapshot): Promise<boolean> {
+  if (!snap.projectPath) return false;
+  if (typeof window.api.readTextFile !== "function") return false;
+  const res = await window.api.readTextFile(snap.projectPath);
+  if (res.canceled || typeof res.content !== "string") return false;
+  const onDisk = canonicalDocument(res.content);
+  return onDisk !== null && onDisk === canonicalDocument(snap.content);
+}
+
+function recoveryTime(savedAt: string): string {
+  if (!savedAt) return "";
+  const when = new Date(savedAt);
+  return Number.isNaN(when.getTime()) ? "" : when.toLocaleString();
+}
+
+function offerFor(
+  parsed: ParsedProject,
+  snap: RecoverySnapshot,
+): RecoveryOffer {
+  return {
+    time: recoveryTime(snap.savedAt),
+    projectPath: snap.projectPath,
+    projectName: snap.projectPath
+      ? baseName(snap.projectPath)
+      : parsed.doc.name || "",
+  };
 }
 
 export async function maybeOfferRecovery(): Promise<void> {
@@ -268,18 +352,51 @@ export async function maybeOfferRecovery(): Promise<void> {
     clearRecoveryFile();
     return;
   }
-  const when = snap.savedAt ? new Date(snap.savedAt) : null;
-  const time =
-    when && !Number.isNaN(when.getTime()) ? when.toLocaleString() : "";
-  toast.action(
-    t("dialogs.recoveryFound", { time }),
-    t("dialogs.recover"),
-    () => {
-      if (parsed) void restoreRecovery(parsed, snap);
-    },
-    12000,
-    "warning",
-  );
+  if (await snapshotMatchesDisk(snap)) {
+    clearRecoveryFile();
+    return;
+  }
+  pendingRecovery = { parsed, snap };
+  recoveryAvailable.value = true;
+  // "Later" applies to this exact snapshot, so a dismissed prompt does not
+  // reopen on every launch or renderer reload.
+  if (recoverySignature(snap) !== readSnoozedSignature()) {
+    recoveryOffer.value = offerFor(parsed, snap);
+  }
+}
+
+export async function restoreOfferRecovery(): Promise<void> {
+  const offer = pendingRecovery;
+  if (!offer) return;
+  pendingRecovery = null;
+  recoveryAvailable.value = false;
+  recoveryOffer.value = null;
+  const ok = await restoreRecovery(offer.parsed, offer.snap);
+  if (!ok) {
+    pendingRecovery = offer;
+    recoveryAvailable.value = true;
+  }
+}
+
+export function discardOfferRecovery(): void {
+  pendingRecovery = null;
+  recoveryAvailable.value = false;
+  recoveryOffer.value = null;
+  clearRecoveryFile();
+}
+
+/** Keep the snapshot but do not ask about it again on this launch. */
+export function snoozeOfferRecovery(): void {
+  const snap = pendingRecovery?.snap;
+  if (snap) snoozeSignature(recoverySignature(snap));
+  recoveryOffer.value = null;
+}
+
+/** Reopen a snapshot the user deferred earlier (recovery entry in File menu). */
+export function reopenRecoveryOffer(): void {
+  const offer = pendingRecovery;
+  if (!offer) return;
+  recoveryOffer.value = offerFor(offer.parsed, offer.snap);
 }
 
 function projectFileName(): string {

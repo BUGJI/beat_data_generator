@@ -324,6 +324,8 @@ const createSettingsSchema = (policy: NumberPolicy) =>
     selectAfterPlace: bool(false),
     /** open the property card right after placing a marker. */
     openCardAfterPlace: bool(false),
+    /** click empty lane space to seek instead of placing a point. */
+    clickEmptyLaneSeeks: bool(false),
     /** start each session in quick draw/erase mode. */
     quickPlaceByDefault: bool(false),
     /** start each session with time alignment enabled. */

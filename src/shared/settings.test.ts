@@ -64,6 +64,7 @@ describe("defaultSettings", () => {
     expect(s.magnetNotes).toBe(true);
     expect(s.selectAfterPlace).toBe(false);
     expect(s.openCardAfterPlace).toBe(false);
+    expect(s.clickEmptyLaneSeeks).toBe(false);
     expect(s.quickPlaceByDefault).toBe(false);
     expect(s.timeAlignByDefault).toBe(false);
     expect(s.nudgeStep).toBe("grid");

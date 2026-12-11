@@ -9,6 +9,7 @@ import Timeline from "./components/Timeline.vue";
 import TransportBar from "./components/TransportBar.vue";
 import SettingsModal from "./components/SettingsModal.vue";
 import ExportDialog from "./components/ExportDialog.vue";
+import RecoveryPrompt from "./components/RecoveryPrompt.vue";
 import PluginPanels from "./components/PluginPanels.vue";
 import AnalysisPanel from "./components/AnalysisPanel.vue";
 import UiToaster from "./components/ui/UiToaster.vue";
@@ -413,6 +414,7 @@ onBeforeUnmount(() => {
       <TransportBar />
       <SettingsModal />
       <ExportDialog />
+      <RecoveryPrompt />
       <PluginPanels />
       <AnalysisPanel />
       <UiToaster />

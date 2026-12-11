@@ -1,10 +1,12 @@
 import { describe, it, expect } from "vitest";
 import {
   CONTRAST_WARN,
+  THEME_PRESETS,
   contrastRatio,
   decodeTheme,
   encodeTheme,
   hexToRgb,
+  presetById,
   resolveTheme,
   rgbTriple,
   themeContrastIssues,
@@ -79,6 +81,22 @@ describe("themeContrastIssues", () => {
   });
 });
 
+describe("theme presets", () => {
+  it("uses unique ids", () => {
+    const ids = THEME_PRESETS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("passes the contrast check for every preset", () => {
+    for (const preset of THEME_PRESETS) {
+      expect(
+        themeContrastIssues(preset.spec).map((i) => `${i.fg}/${i.bg}`),
+        preset.id,
+      ).toEqual([]);
+    }
+  });
+});
+
 describe("theme codes", () => {
   it("round-trips a preset and its overrides", () => {
     const overrides: ThemeOverrides = { accent: "#ff8800", bg: "#010203" };
@@ -101,6 +119,22 @@ describe("theme codes", () => {
   it("falls back to the default preset for an unknown preset id", () => {
     const decoded = decodeTheme(encodeTheme("does-not-exist", {}));
     expect(decoded?.presetId).toBe("default");
+  });
+
+  it("keeps codes valid across preset reordering", () => {
+    // "deepspace-vivid" was published at index 11; it now displays second but
+    // must still decode from its original index.
+    expect(decodeTheme("BDG1-AQsA")?.presetId).toBe("deepspace-vivid");
+    const decoded = decodeTheme(encodeTheme("deepspace-vivid", {}));
+    expect(decoded?.presetId).toBe("deepspace-vivid");
+  });
+
+  it("maps the retired light-vivid preset to light", () => {
+    // Index 10 in the original list was light-vivid; old codes resolve to the
+    // surviving light preset.
+    expect(decodeTheme("BDG1-AQoA")?.presetId).toBe("light");
+    expect(presetById("light-vivid")?.id).toBe("light");
+    expect(decodeTheme(encodeTheme("light-vivid", {}))?.presetId).toBe("light");
   });
 
   it("rejects malformed codes", () => {

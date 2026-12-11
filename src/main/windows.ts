@@ -3,11 +3,19 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { IPC, type WelcomeAction } from "../shared/ipc";
 import { isAllowedAppNavigation } from "../shared/navigation";
+import {
+  buildCssVars,
+  isLightColor,
+  normalizeHex,
+  resolveTheme,
+  type ThemeOverrides,
+} from "../shared/theme";
 import { logCrashDump } from "./crash";
 import { PROJECT_FILTERS } from "./files";
 import { mt } from "./i18n";
 import { lastDirDefault, rememberDir } from "./lastDirs";
 import log from "./logger";
+import { clearRecoverySnapshot } from "./recovery";
 import { appTitle, getSettings } from "./settings";
 import { loadWindowState, saveWindowState } from "./windowState";
 
@@ -213,8 +221,12 @@ export function requestQuit(w: BrowserWindow): void {
           if (mainWindow && !mainWindow.isDestroyed())
             mainWindow.webContents.send(IPC.quitRequest);
         } else if (response === 1) {
-          allowQuit = true;
-          app.quit();
+          // The user explicitly discarded the unsaved work, so the snapshot
+          // must not be offered again on the next launch.
+          void clearRecoverySnapshot().finally(() => {
+            allowQuit = true;
+            app.quit();
+          });
         }
       });
     return;
@@ -258,9 +270,34 @@ function scheduleWelcomeWindow(): void {
   }, 5000);
 }
 
+/**
+ * The theme + appearance values the welcome window needs for its first paint.
+ * Sent through the page query so the renderer can apply them synchronously,
+ * before the window is shown, instead of flashing the default dark palette.
+ */
+function welcomeThemeBootstrap(): {
+  vars: Record<string, string>;
+  light: boolean;
+} {
+  const s = getSettings();
+  const spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  return {
+    vars: {
+      ...buildCssVars(spec),
+      "--bdg-radius": `${s.uiRadius}px`,
+      "--bdg-panel-alpha": `${s.surfaceOpacity / 100}`,
+      "--bdg-font-scale": `${s.uiFontScale / 100}`,
+      "--bdg-shadow": `rgba(0, 0, 0, ${s.uiShadow / 100})`,
+    },
+    light: isLightColor(spec.bg),
+  };
+}
+
 function createWelcomeWindow(): void {
   if (welcomeCreated || welcomeWindow) return;
   welcomeCreated = true;
+  const s = getSettings();
+  const theme = welcomeThemeBootstrap();
   welcomeWindow = new BrowserWindow({
     width: 660,
     height: 520,
@@ -269,21 +306,45 @@ function createWelcomeWindow(): void {
     maximizable: false,
     fullscreenable: false,
     autoHideMenuBar: true,
-    backgroundColor: "#0d0d0e",
+    show: false,
+    backgroundColor: normalizeHex(theme.vars["--bdg-bg"] ?? "") ?? "#0d0d0e",
     title: appTitle(),
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
       sandbox: true,
       contextIsolation: true,
+      zoomFactor: Math.min(1.5, Math.max(0.75, s.uiZoom / 100)),
     },
   });
+  let showTimer: ReturnType<typeof setTimeout> | null = setTimeout(
+    showWelcome,
+    1500,
+  );
+  function showWelcome(): void {
+    if (showTimer) {
+      clearTimeout(showTimer);
+      showTimer = null;
+    }
+    if (welcomeWindow && !welcomeWindow.isDestroyed()) welcomeWindow.show();
+  }
+  welcomeWindow.once("ready-to-show", showWelcome);
   welcomeWindow.on("closed", () => {
+    if (showTimer) clearTimeout(showTimer);
     welcomeWindow = null;
   });
+  const query = {
+    theme: JSON.stringify(theme.vars),
+    light: theme.light ? "1" : "0",
+  };
   if (process.env.ELECTRON_RENDERER_URL) {
-    welcomeWindow.loadURL(rendererPageUrl("welcome.html"));
+    const url = new URL(rendererPageUrl("welcome.html"));
+    url.searchParams.set("theme", query.theme);
+    url.searchParams.set("light", query.light);
+    void welcomeWindow.loadURL(url.toString());
   } else {
-    welcomeWindow.loadFile(join(__dirname, "../renderer/welcome.html"));
+    void welcomeWindow.loadFile(join(__dirname, "../renderer/welcome.html"), {
+      query,
+    });
   }
 }
 

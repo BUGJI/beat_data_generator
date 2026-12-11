@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <title>Beat Data Generator</title>
@@ -8,29 +8,10 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';"
     />
     <style>
-      /* Standalone window: the app's design tokens are not loaded here, so the
-         neutral palette / 8px rhythm / radius ladder are mirrored by hand.
-         Keep these values in sync with src/renderer/src/styles/index.css. */
-      :root {
-        --bg: #0d0d0e;
-        --panel: #161617;
-        --raised: #1f1f21;
-        --text: #f5f5f5;
-        --text-dim: #a1a1aa;
-        --text-faint: #71717a;
-        --accent: #38bdf8;
-        --neutral: 161, 161, 170;
-        --radius: 8px;
-        --radius-lg: 12px;
-        --space-micro: 4px;
-        --space-tight: 8px;
-        --space: 16px;
-        --space-lg: 24px;
-        --font-sans:
-          "Inter Variable", "Noto Sans SC Variable", "MiSans",
-          "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Segoe UI",
-          system-ui, -apple-system, sans-serif;
-      }
+      /* Theme / spacing / radius tokens come from styles/theme-tokens.css (the
+         same first-paint defaults as the main window); welcome.ts overlays the
+         user's active theme on top. Only layout + typography for this standalone
+         window live here. */
       * {
         box-sizing: border-box;
       }
@@ -39,10 +20,15 @@
         height: 100%;
         margin: 0;
       }
+      html {
+        /* Shown before the theme is painted; the main process also sets the
+           BrowserWindow background to the resolved theme color. */
+        background: var(--bdg-bg, #0d0d0e);
+      }
       body {
-        font-family: var(--font-sans);
-        background: var(--bg);
-        color: var(--text);
+        font-family: var(--bdg-font-sans);
+        background: var(--bdg-bg, #0d0d0e);
+        color: var(--bdg-text, #f5f5f5);
         display: flex;
         flex-direction: column;
         -webkit-font-smoothing: antialiased;
@@ -51,57 +37,57 @@
       .brand {
         display: flex;
         align-items: center;
-        gap: var(--space-tight);
-        padding: var(--space) var(--space-lg) var(--space-tight);
+        gap: var(--bdg-space-tight);
+        padding: var(--bdg-space) var(--bdg-space-lg) var(--bdg-space-tight);
       }
       /* Brand mark: a plain accent dot, no gradient. */
       .dot {
         width: 12px;
         height: 12px;
         border-radius: 50%;
-        background: var(--accent);
+        background: var(--bdg-accent);
       }
       .name {
         font-weight: 600;
-        font-size: 16px;
+        font-size: calc(16px * var(--bdg-font-scale, 1));
       }
       .sub {
-        color: var(--text-dim);
-        font-size: 11px;
-        margin-left: var(--space-micro);
+        color: var(--bdg-text-dim);
+        font-size: calc(11px * var(--bdg-font-scale, 1));
+        margin-left: var(--bdg-space-micro);
       }
       .main {
         flex: 1;
         min-height: 0;
         display: flex;
-        gap: var(--space);
-        padding: var(--space) var(--space-lg) 0;
+        gap: var(--bdg-space);
+        padding: var(--bdg-space) var(--bdg-space-lg) 0;
       }
       .actions {
         width: 240px;
         flex: none;
         display: flex;
         flex-direction: column;
-        gap: var(--space-tight);
-        padding-top: var(--space-tight);
+        gap: var(--bdg-space-tight);
+        padding-top: var(--bdg-space-tight);
       }
       .actions-title {
-        font-size: 24px;
+        font-size: calc(24px * var(--bdg-font-scale, 1));
         font-weight: 600;
         letter-spacing: -0.01em;
-        color: var(--text);
-        padding: 0 0 var(--space-tight);
+        color: var(--bdg-text);
+        padding: 0 0 var(--bdg-space-tight);
       }
       .big {
         width: 100%;
         min-height: 40px;
         border: none;
         background: transparent;
-        color: var(--text);
-        border-radius: var(--radius);
-        padding: 0 var(--space);
+        color: var(--bdg-text);
+        border-radius: var(--bdg-radius);
+        padding: 0 var(--bdg-space);
         font-family: inherit;
-        font-size: 14px;
+        font-size: calc(14px * var(--bdg-font-scale, 1));
         font-weight: 500;
         cursor: pointer;
         transition:
@@ -110,22 +96,22 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: var(--space-tight);
+        gap: var(--bdg-space-tight);
       }
       .big:hover {
-        background: rgba(var(--neutral), 0.1);
+        background: rgb(var(--bdg-neutral) / 0.1);
       }
       /* Primary action: the only accent fill on the page. */
       .big.primary {
-        background: var(--accent);
-        color: var(--bg);
+        background: var(--bdg-accent);
+        color: var(--bdg-bg);
       }
       .big.primary:hover {
-        background: var(--accent);
+        background: var(--bdg-accent);
         filter: brightness(1.08);
       }
       .big:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--bdg-accent);
         outline-offset: 2px;
       }
       .recent-wrap {
@@ -133,55 +119,55 @@
         min-width: 0;
         display: flex;
         flex-direction: column;
-        padding-left: var(--space);
+        padding-left: var(--bdg-space);
       }
       .recent-title {
-        font-size: 12px;
-        color: var(--text-dim);
-        margin-bottom: var(--space-tight);
+        font-size: calc(12px * var(--bdg-font-scale, 1));
+        color: var(--bdg-text-dim);
+        margin-bottom: var(--bdg-space-tight);
       }
       .list {
         flex: 1;
         overflow: auto;
         display: flex;
         flex-direction: column;
-        gap: var(--space-micro);
+        gap: var(--bdg-space-micro);
       }
       /* Rows are surfaces, not outlined cells: no border, hover = lighter fill. */
       .item {
-        background: rgba(var(--neutral), 0.06);
-        border-radius: var(--radius);
-        padding: var(--space-tight) var(--space);
+        background: rgb(var(--bdg-neutral) / 0.06);
+        border-radius: var(--bdg-radius);
+        padding: var(--bdg-space-tight) var(--bdg-space);
         cursor: pointer;
         transition: background-color 0.12s ease;
       }
       .item:hover {
-        background: rgba(var(--neutral), 0.12);
+        background: rgb(var(--bdg-neutral) / 0.12);
       }
       .item:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--bdg-accent);
         outline-offset: 2px;
       }
       .item .fn {
-        font-size: 13px;
+        font-size: calc(13px * var(--bdg-font-scale, 1));
         font-weight: 600;
       }
       .item .fp {
-        font-size: 11px;
-        color: var(--text-dim);
+        font-size: calc(11px * var(--bdg-font-scale, 1));
+        color: var(--bdg-text-dim);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .empty {
-        color: var(--text-faint);
-        font-size: 12px;
-        padding: var(--space-tight) 0;
+        color: var(--bdg-text-faint);
+        font-size: calc(12px * var(--bdg-font-scale, 1));
+        padding: var(--bdg-space-tight) 0;
       }
       .foot {
-        padding: var(--space) var(--space-lg);
-        color: var(--text-faint);
-        font-size: 11px;
+        padding: var(--bdg-space) var(--bdg-space-lg);
+        color: var(--bdg-text-faint);
+        font-size: calc(11px * var(--bdg-font-scale, 1));
       }
     </style>
   </head>

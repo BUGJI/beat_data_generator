@@ -7,6 +7,7 @@ import {
   bpmOccupy,
   cappedSnapDiv,
   doSnap,
+  emptyLaneClickAction,
   fmtBar,
   fmtTick,
   laneKindAt,
@@ -46,6 +47,68 @@ describe("doSnap", () => {
   it("snaps to the subdivision when on and clamps negatives to 0", () => {
     expect(doSnap(1.37, true, 4)).toBeCloseTo(1.25, 6);
     expect(doSnap(-2, true, 4)).toBe(0);
+  });
+});
+
+describe("emptyLaneClickAction", () => {
+  const base = {
+    lane: "marker" as const,
+    locked: false,
+    quickPlace: false,
+    clickEmptyLaneSeeks: false,
+  };
+
+  it("places by default", () => {
+    expect(emptyLaneClickAction(base)).toBe("place");
+    expect(emptyLaneClickAction({ ...base, lane: "bpm" })).toBe("place");
+  });
+
+  it("always seeks on a locked lane", () => {
+    expect(emptyLaneClickAction({ ...base, locked: true })).toBe("seek");
+    expect(
+      emptyLaneClickAction({ ...base, locked: true, quickPlace: true }),
+    ).toBe("seek");
+    expect(emptyLaneClickAction({ ...base, lane: "bpm", locked: true })).toBe(
+      "seek",
+    );
+  });
+
+  it("lets quick place win on unlocked marker lanes", () => {
+    expect(emptyLaneClickAction({ ...base, quickPlace: true })).toBe("brush");
+    expect(
+      emptyLaneClickAction({
+        ...base,
+        quickPlace: true,
+        clickEmptyLaneSeeks: true,
+      }),
+    ).toBe("brush");
+  });
+
+  it("seeks when the opt-in setting is on", () => {
+    expect(emptyLaneClickAction({ ...base, clickEmptyLaneSeeks: true })).toBe(
+      "seek",
+    );
+    expect(
+      emptyLaneClickAction({
+        ...base,
+        lane: "bpm",
+        clickEmptyLaneSeeks: true,
+      }),
+    ).toBe("seek");
+  });
+
+  it("keeps quick place as the placement mode on the tempo lane", () => {
+    expect(
+      emptyLaneClickAction({ ...base, lane: "bpm", quickPlace: true }),
+    ).toBe("place");
+    expect(
+      emptyLaneClickAction({
+        ...base,
+        lane: "bpm",
+        quickPlace: true,
+        clickEmptyLaneSeeks: true,
+      }),
+    ).toBe("place");
   });
 });
 

@@ -14,6 +14,7 @@ import {
   FileText,
   Files,
   FolderOpen,
+  History,
   LayoutGrid,
   LibraryBig,
   Maximize,
@@ -40,6 +41,8 @@ import { pluginEntries, pluginName } from "../plugins/host";
 import {
   newProject,
   openProject,
+  reopenRecoveryOffer,
+  recoveryAvailable,
   saveProject,
   saveProjectQuick,
 } from "../services/projectIO";
@@ -196,6 +199,9 @@ function onCmd(cmd: string): void {
     case "open-project":
       void openProject();
       break;
+    case "recover-unsaved":
+      reopenRecoveryOffer();
+      break;
     case "open-audio":
       void openAudioDialog();
       break;
@@ -282,6 +288,9 @@ onMounted(() => {
       <UiDropdownItem value="open-project">
         <FolderOpen class="size-3.5" />{{ t("menu.openProject") }}
         <span class="kbd">Ctrl+O</span>
+      </UiDropdownItem>
+      <UiDropdownItem v-if="recoveryAvailable" value="recover-unsaved">
+        <History class="size-3.5" />{{ t("menu.recoverUnsaved") }}
       </UiDropdownItem>
       <UiDropdownItem value="open-audio">
         <FileDown class="size-3.5" />{{ t("menu.openAudio") }}

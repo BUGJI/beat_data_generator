@@ -51,6 +51,7 @@ export interface SettingsRowBindings {
   magnetNotes: RefLike<boolean>;
   selectAfterPlace: RefLike<boolean>;
   openCardAfterPlace: RefLike<boolean>;
+  clickEmptyLaneSeeks: RefLike<boolean>;
   quickPlaceByDefault: RefLike<boolean>;
   timeAlignByDefault: RefLike<boolean>;
   nudgeStep: RefLike<string>;
@@ -155,6 +156,7 @@ export function buildFieldGroups(
     magnetNotes,
     selectAfterPlace,
     openCardAfterPlace,
+    clickEmptyLaneSeeks,
     quickPlaceByDefault,
     timeAlignByDefault,
     nudgeStep,
@@ -318,6 +320,11 @@ export function buildFieldGroups(
             kind: "field",
             key: "openCardAfterPlace",
             control: sw(openCardAfterPlace),
+          },
+          {
+            kind: "field",
+            key: "clickEmptyLaneSeeks",
+            control: sw(clickEmptyLaneSeeks),
           },
           {
             kind: "field",

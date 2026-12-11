@@ -1,333 +1,49 @@
 import { COLORS, type CanvasColors } from "./metrics";
+import {
+  buildCssVars,
+  isLightColor,
+  normalizeHex,
+  rgba,
+  RETIRED_PRESET_ALIASES,
+  THEME_TOKEN_ORDER,
+  type ThemeOverrides,
+  type ThemeSpec,
+} from "@shared/theme";
 
 /**
- * Theme system.
- *
- * A theme is a small set of semantic tokens (`ThemeSpec`). Presets are complete
- * token sets; the user's custom edits are stored as a partial override on top of
- * the chosen preset. From the resolved spec we derive two things at once:
- *   - CSS custom properties on :root (DOM / scoped styles / Element Plus)
- *   - the canvas `COLORS` palette used by the timeline renderer
- *
- * All the translucent greys/accent tints used across the UI are expressed in CSS
- * as `rgb(var(--bdg-*-rgb) / <alpha>)`, so a preset only has to change the base
- * tokens and every derived shade follows automatically.
+ * Renderer-side theme helpers. The pure token spec now lives in
+ * `@shared/theme` (also used by the main process and the welcome window); this
+ * module re-exports it for existing imports and keeps the canvas palette and
+ * DOM repaint here.
  */
 
-export interface ThemeSpec {
-  // surfaces
-  bg: string;
-  panel: string;
-  raised: string;
-  sunken: string;
-  menu: string;
-  // text
-  text: string;
-  textDim: string;
-  /** neutral overlay base (borders, grid, faint tints). */
-  neutral: string;
-  // brand / semantic
-  accent: string;
-  accent2: string;
-  danger: string;
-  amber: string;
-  bpm: string;
-  // canvas specifics
-  laneBpmBg: string;
-  laneMarkerBg: string;
-  laneMarkerAlt: string;
-  markerDim: string;
-  bpmPointSelected: string;
-}
-
-export type ThemeOverrides = Partial<ThemeSpec>;
-
-export interface ThemePreset {
-  id: string;
-  /** i18n key suffix under `settings.theme.presets`. */
-  name: string;
-  spec: ThemeSpec;
-}
-
-const DEFAULT_SPEC: ThemeSpec = {
-  bg: "#0d0d0e",
-  panel: "#161617",
-  raised: "#1f1f21",
-  sunken: "#101011",
-  menu: "#222224",
-  text: "#f5f5f5",
-  textDim: "#a1a1aa",
-  neutral: "#a1a1aa",
-  accent: "#38bdf8",
-  accent2: "#34d399",
-  danger: "#fb7185",
-  amber: "#fbbf24",
-  bpm: "#f59e0b",
-  laneBpmBg: "#151516",
-  laneMarkerBg: "#181819",
-  laneMarkerAlt: "#1b1b1c",
-  markerDim: "#5f5f63",
-  bpmPointSelected: "#ffffff",
-};
-
-export const THEME_PRESETS: ThemePreset[] = [
-  { id: "default", name: "default", spec: DEFAULT_SPEC },
-  {
-    id: "midnight",
-    name: "midnight",
-    spec: {
-      bg: "#0a0a0b",
-      panel: "#121213",
-      raised: "#19191b",
-      sunken: "#0c0c0d",
-      menu: "#1e1e20",
-      text: "#f5f5f5",
-      textDim: "#a1a1aa",
-      neutral: "#a1a1aa",
-      accent: "#a78bfa",
-      accent2: "#7f8ea3",
-      danger: "#fb7185",
-      amber: "#fbbf24",
-      bpm: "#f59e0b",
-      laneBpmBg: "#111112",
-      laneMarkerBg: "#141415",
-      laneMarkerAlt: "#171718",
-      markerDim: "#55555a",
-      bpmPointSelected: "#ffffff",
-    },
-  },
-  {
-    id: "forest",
-    name: "forest",
-    spec: {
-      bg: "#0d0d0e",
-      panel: "#161617",
-      raised: "#1f1f21",
-      sunken: "#101011",
-      menu: "#222224",
-      text: "#f5f5f5",
-      textDim: "#a1a1aa",
-      neutral: "#a1a1aa",
-      accent: "#34d399",
-      accent2: "#8ba7a0",
-      danger: "#f87171",
-      amber: "#fbbf24",
-      bpm: "#f59e0b",
-      laneBpmBg: "#151516",
-      laneMarkerBg: "#181819",
-      laneMarkerAlt: "#1b1b1c",
-      markerDim: "#5f5f63",
-      bpmPointSelected: "#ffffff",
-    },
-  },
-  {
-    id: "amber",
-    name: "amber",
-    spec: {
-      bg: "#0d0d0e",
-      panel: "#161617",
-      raised: "#1f1f21",
-      sunken: "#101011",
-      menu: "#222224",
-      text: "#f5f5f5",
-      textDim: "#a1a1aa",
-      neutral: "#a1a1aa",
-      accent: "#fb923c",
-      accent2: "#a3917c",
-      danger: "#f87171",
-      amber: "#fbbf24",
-      bpm: "#f59e0b",
-      laneBpmBg: "#151516",
-      laneMarkerBg: "#181819",
-      laneMarkerAlt: "#1b1b1c",
-      markerDim: "#5f5f63",
-      bpmPointSelected: "#ffffff",
-    },
-  },
-  {
-    id: "graphite",
-    name: "graphite",
-    spec: {
-      bg: "#101010",
-      panel: "#191919",
-      raised: "#202020",
-      sunken: "#131313",
-      menu: "#232323",
-      text: "#e8e8e8",
-      textDim: "#a1a1aa",
-      neutral: "#a1a1aa",
-      accent: "#9ca3af",
-      accent2: "#7f8a98",
-      danger: "#f87171",
-      amber: "#fbbf24",
-      bpm: "#f59e0b",
-      laneBpmBg: "#171717",
-      laneMarkerBg: "#1b1b1b",
-      laneMarkerAlt: "#1f1f1f",
-      markerDim: "#6b6b6b",
-      bpmPointSelected: "#ffffff",
-    },
-  },
-  {
-    id: "light",
-    name: "light",
-    spec: {
-      bg: "#f4f4f4",
-      panel: "#ffffff",
-      raised: "#eeeeee",
-      sunken: "#e6e6e6",
-      menu: "#ffffff",
-      text: "#1f1f1f",
-      textDim: "#5c5c5c",
-      neutral: "#6b6b6b",
-      accent: "#2563eb",
-      accent2: "#5c6b7a",
-      danger: "#dc2626",
-      amber: "#b45309",
-      bpm: "#b45309",
-      laneBpmBg: "#f0f0f0",
-      laneMarkerBg: "#f6f6f6",
-      laneMarkerAlt: "#eeeeee",
-      markerDim: "#8a8a8a",
-      bpmPointSelected: "#1f1f1f",
-    },
-  },
-];
-
-export const THEME_TOKEN_ORDER: (keyof ThemeSpec)[] = [
-  "bg",
-  "panel",
-  "raised",
-  "sunken",
-  "menu",
-  "text",
-  "textDim",
-  "neutral",
-  "accent",
-  "accent2",
-  "danger",
-  "amber",
-  "bpm",
-  "laneBpmBg",
-  "laneMarkerBg",
-  "laneMarkerAlt",
-  "markerDim",
-  "bpmPointSelected",
-];
-
-function normalizeHex(hex: string): string | null {
-  const m = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(hex.trim());
-  if (!m) return null;
-  let h = m[1] as string;
-  if (h.length === 3)
-    h = h
-      .split("")
-      .map((c) => c + c)
-      .join("");
-  return `#${h.toLowerCase()}`;
-}
-
-export interface Rgb {
-  r: number;
-  g: number;
-  b: number;
-}
-
-/** Hex color → 0-255 components; falls back to the neutral slate when invalid. */
-export function hexToRgb(hex: string): Rgb {
-  const h = normalizeHex(hex);
-  const n = h ? parseInt(h.slice(1), 16) : 0x94a3b8;
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-}
-
-/** "148 163 184" — space separated RGB, for `rgb(var(--x) / a)`. */
-export function rgbTriple(hex: string): string {
-  const { r, g, b } = hexToRgb(hex);
-  return `${r} ${g} ${b}`;
-}
-
-function rgba(hex: string, alpha: number): string {
-  return `rgba(${rgbTriple(hex).replace(/ /g, ",")}, ${alpha})`;
-}
-
-/** Rough relative luminance test used to flip the Element Plus light/dark base. */
-export function isLightColor(hex: string): boolean {
-  const h = normalizeHex(hex);
-  if (!h) return false;
-  const n = parseInt(h.slice(1), 16);
-  const lum =
-    (0.2126 * ((n >> 16) & 255) +
-      0.7152 * ((n >> 8) & 255) +
-      0.0722 * (n & 255)) /
-    255;
-  return lum > 0.5;
-}
-
-export function presetById(id: string): ThemePreset | undefined {
-  return THEME_PRESETS.find((p) => p.id === id);
-}
-
-/** WCAG relative luminance of a hex color, 0 (black) → 1 (white). */
-function relativeLuminance(hex: string): number {
-  const h = normalizeHex(hex);
-  if (!h) return 0;
-  const n = parseInt(h.slice(1), 16);
-  const channel = (c: number): number => {
-    const x = c / 255;
-    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-  };
-  return (
-    0.2126 * channel((n >> 16) & 255) +
-    0.7152 * channel((n >> 8) & 255) +
-    0.0722 * channel(n & 255)
-  );
-}
-
-/** WCAG contrast ratio between two hex colors (1 → 21). */
-export function contrastRatio(a: string, b: string): number {
-  const la = relativeLuminance(a);
-  const lb = relativeLuminance(b);
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
-
-/** Below this ratio, text starts to be hard to read (WCAG AA normal text). */
-export const CONTRAST_WARN = 4.5;
-
-export interface ContrastIssue {
-  fg: keyof ThemeSpec;
-  bg: keyof ThemeSpec;
-  ratio: number;
-}
-
-/** Token pairs whose contrast matters for readability. */
-const CONTRAST_PAIRS: Array<[keyof ThemeSpec, keyof ThemeSpec]> = [
-  ["text", "bg"],
-  ["text", "panel"],
-  ["textDim", "panel"],
-  ["textDim", "bg"],
-  ["accent", "panel"],
-  ["accent2", "panel"],
-  ["danger", "panel"],
-  ["amber", "panel"],
-  ["bpm", "panel"],
-  ["bpmPointSelected", "laneBpmBg"],
-];
-
-/** Foreground/background pairs in `spec` that fall below `CONTRAST_WARN`. */
-export function themeContrastIssues(spec: ThemeSpec): ContrastIssue[] {
-  const issues: ContrastIssue[] = [];
-  for (const [fg, bg] of CONTRAST_PAIRS) {
-    const ratio = contrastRatio(spec[fg], spec[bg]);
-    if (ratio < CONTRAST_WARN) issues.push({ fg, bg, ratio });
-  }
-  return issues;
-}
+export * from "@shared/theme";
 
 // ---- shareable theme codes ----
 //
 // A theme is encoded as a tiny binary blob — version, preset index and a list
 // of (token index, RGB) — then base64url'd. That keeps a full custom theme to
 // a short, copy-pasteable string instead of dumping JSON.
+
+/**
+ * Preset ids in their original published order. Shareable theme codes store an
+ * index into this list, so it must only ever grow at the end. Display order in
+ * `THEME_PRESETS` is free to change.
+ */
+const THEME_CODE_PRESET_IDS = [
+  "default",
+  "midnight",
+  "forest",
+  "amber",
+  "graphite",
+  "light",
+  "midnight-vivid",
+  "forest-vivid",
+  "amber-vivid",
+  "graphite-vivid",
+  "light-vivid",
+  "deepspace-vivid",
+];
 
 const THEME_CODE_PREFIX = "BDG1-";
 const THEME_CODE_VERSION = 1;
@@ -363,7 +79,8 @@ export function encodeTheme(
   presetId: string,
   overrides: ThemeOverrides | undefined,
 ): string {
-  const presetIdx = THEME_PRESETS.findIndex((p) => p.id === presetId);
+  const codeId = RETIRED_PRESET_ALIASES[presetId] ?? presetId;
+  const presetIdx = THEME_CODE_PRESET_IDS.indexOf(codeId);
   const bytes: number[] = [
     THEME_CODE_VERSION,
     presetIdx < 0 ? THEME_PRESET_UNKNOWN : presetIdx,
@@ -393,8 +110,11 @@ export function decodeTheme(code: string): DecodedTheme | null {
     return null;
   }
   const presetIdx = bytes[1]!;
-  const presetId =
-    presetIdx < THEME_PRESETS.length ? THEME_PRESETS[presetIdx]!.id : "default";
+  const codeId =
+    presetIdx < THEME_CODE_PRESET_IDS.length
+      ? THEME_CODE_PRESET_IDS[presetIdx]!
+      : "default";
+  const presetId = RETIRED_PRESET_ALIASES[codeId] ?? codeId;
   const count = bytes[2]!;
   if (bytes.length < 3 + count * 4) return null;
   const overrides: ThemeOverrides = {};
@@ -408,22 +128,6 @@ export function decodeTheme(code: string): DecodedTheme | null {
     overrides[token] = hex;
   }
   return { presetId, overrides };
-}
-
-/** Resolve a preset + user overrides into a complete spec (overrides win). */
-export function resolveTheme(
-  presetId: string,
-  overrides: ThemeOverrides | undefined,
-): ThemeSpec {
-  const preset = presetById(presetId) ?? THEME_PRESETS[0]!;
-  const spec: ThemeSpec = { ...preset.spec };
-  if (overrides) {
-    for (const key of THEME_TOKEN_ORDER) {
-      const v = overrides[key];
-      if (typeof v === "string" && normalizeHex(v)) spec[key] = v;
-    }
-  }
-  return spec;
 }
 
 /** The canvas palette derived from a resolved spec. */
@@ -457,46 +161,6 @@ export function buildCanvasColors(spec: ThemeSpec): CanvasColors {
     laneLockedBg: rgba(spec.neutral, 0.1),
     loopFill: rgba(spec.amber, 0.09),
     loopEdge: rgba(spec.amber, 0.7),
-  };
-}
-
-/** CSS custom properties for a resolved spec (DOM + canvas). */
-export function buildCssVars(spec: ThemeSpec): Record<string, string> {
-  return {
-    "--bdg-bg": spec.bg,
-    // Panel surfaces honor the Appearance "surface opacity" preference: the
-    // alpha comes from `--bdg-panel-alpha` (set by applyUiPreferences), so the
-    // theme only has to supply the RGB triple.
-    "--bdg-bg-panel": "rgb(var(--bdg-panel-rgb) / var(--bdg-panel-alpha, 1))",
-    "--bdg-bg-raised": spec.raised,
-    "--bdg-bg-sunken": spec.sunken,
-    "--bdg-menu": spec.menu,
-    // Structural separators stay at 8% so panels read as surfaces; the
-    // stronger line is reserved for inputs / floating layers that need an edge.
-    "--bdg-border": rgba(spec.neutral, 0.08),
-    "--bdg-border-strong": rgba(spec.neutral, 0.16),
-    "--bdg-text": spec.text,
-    "--bdg-text-dim": spec.textDim,
-    "--bdg-text-faint": rgba(spec.neutral, 0.55),
-    "--bdg-accent": spec.accent,
-    "--bdg-accent-2": spec.accent2,
-    "--bdg-danger": spec.danger,
-    "--bdg-amber": spec.amber,
-    "--bdg-bpm": spec.bpm,
-    "--bdg-marker": spec.accent,
-    "--bdg-marker-selected": spec.amber,
-    "--bdg-playhead": spec.danger,
-    "--bdg-bg-rgb": rgbTriple(spec.bg),
-    "--bdg-panel-rgb": rgbTriple(spec.panel),
-    "--bdg-neutral": rgbTriple(spec.neutral),
-    "--bdg-accent-rgb": rgbTriple(spec.accent),
-    "--bdg-accent2-rgb": rgbTriple(spec.accent2),
-    "--bdg-danger-rgb": rgbTriple(spec.danger),
-    "--bdg-amber-rgb": rgbTriple(spec.amber),
-    "--bdg-bpm-rgb": rgbTriple(spec.bpm),
-    "--bdg-mask": rgba(spec.bg, 0.9),
-    // `--bdg-shadow` is owned by the Appearance preferences (shadow strength),
-    // not the theme, so it is intentionally not set here.
   };
 }
 

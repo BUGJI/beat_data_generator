@@ -17,6 +17,7 @@ import { toast } from "../../ui/toast";
 import {
   THEME_PRESETS,
   isLightColor,
+  presetById,
   resolveTheme,
   themeContrastIssues,
   type ThemeOverrides,
@@ -41,6 +42,11 @@ const themeSpec = computed<ThemeSpec>(() =>
 );
 const themeOverrides = computed<ThemeOverrides>(
   () => settings.settings.themeOverrides as ThemeOverrides,
+);
+// Persisted ids can point at a retired preset (e.g. light-vivid); highlight the
+// preset it aliases to instead of leaving the gallery with no selection.
+const activePresetId = computed(
+  () => presetById(settings.settings.themePreset)?.id ?? THEME_PRESETS[0]!.id,
 );
 const themeGroups: Array<{ key: string; tokens: (keyof ThemeSpec)[] }> = [
   { key: "surfaces", tokens: ["bg", "panel", "raised", "sunken", "menu"] },
@@ -135,7 +141,14 @@ function onImportTheme(): void {
 </script>
 
 <template>
-  <SettingsPage :title="t('settings.cats.theme')" wide has-aside>
+  <!-- The preset tab is its own gallery: the cards already preview every theme,
+       so the side-by-side preview (and its 320px column) is only worth it while
+       customizing colors. -->
+  <SettingsPage
+    :title="t('settings.cats.theme')"
+    wide
+    :has-aside="themeSub === 'custom'"
+  >
     <template #subnav>
       <SettingsSubnav
         :items="themeSubs"
@@ -145,13 +158,14 @@ function onImportTheme(): void {
       />
     </template>
     <template v-if="themeSub === 'preset'">
-      <div class="sub-head">{{ t("settings.theme.preset") }}</div>
       <div class="theme-presets">
         <button
           v-for="p in THEME_PRESETS"
           :key="p.id"
+          type="button"
           class="theme-preset"
-          :class="{ active: settings.settings.themePreset === p.id }"
+          :class="{ active: activePresetId === p.id }"
+          :aria-pressed="activePresetId === p.id"
           :data-search="t(`settings.theme.presets.${p.name}`)"
           @click="setThemePreset(p.id)"
         >
@@ -164,22 +178,12 @@ function onImportTheme(): void {
             <span class="theme-preset-name">{{
               t(`settings.theme.presets.${p.name}`)
             }}</span>
-            <span
-              class="theme-preset-badge"
-              :class="isLightPreset(p.spec) ? 'light' : 'dark'"
-            >
-              {{
-                isLightPreset(p.spec)
-                  ? t("settings.theme.modeLight")
-                  : t("settings.theme.modeDark")
-              }}
+            <span v-if="isLightPreset(p.spec)" class="theme-preset-badge">
+              {{ t("settings.theme.modeLight") }}
             </span>
-          </span>
-          <span
-            v-if="settings.settings.themePreset === p.id"
-            class="theme-preset-check"
-          >
-            <Check class="size-3" />
+            <span v-if="activePresetId === p.id" class="theme-preset-check">
+              <Check class="size-3" />
+            </span>
           </span>
         </button>
       </div>
@@ -317,32 +321,39 @@ function onImportTheme(): void {
 <style scoped>
 .theme-presets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: var(--bdg-space);
+  /* 4 columns at the full 940px canvas, 3 when the aside is stacked, 2 in the
+     docked drawer. */
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--bdg-space-lg);
 }
+/* Screenshot-style tile: the preview runs edge to edge and the name sits in a
+   footer strip, so there is no border-inside-a-border crowding. */
 .theme-preset {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--bdg-space-tight);
+  padding: 0;
+  overflow: hidden;
   text-align: left;
   background: var(--bdg-bg-raised);
   border: 1px solid var(--bdg-border);
   color: var(--bdg-text);
   border-radius: var(--bdg-radius-xl);
-  padding: var(--bdg-space);
   cursor: pointer;
   font-family: inherit;
   font-size: var(--bdg-fs-12);
   transition:
     border-color calc(0.16s * var(--bdg-motion-scale, 1)) ease,
-    background-color calc(0.16s * var(--bdg-motion-scale, 1)) ease;
+    background-color calc(0.16s * var(--bdg-motion-scale, 1)) ease,
+    box-shadow calc(0.16s * var(--bdg-motion-scale, 1)) ease;
 }
 .theme-preset:hover {
   border-color: var(--bdg-border-strong);
 }
 .theme-preset.active {
-  background: rgb(var(--bdg-accent-rgb) / 0.12);
+  background: rgb(var(--bdg-accent-rgb) / 0.08);
+  border-color: var(--bdg-accent);
+  box-shadow: 0 0 0 1px var(--bdg-accent);
 }
 .theme-preset-preview {
   pointer-events: none;
@@ -350,14 +361,19 @@ function onImportTheme(): void {
 .theme-preset-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--bdg-space-tight);
-  padding: 0 var(--bdg-space-micro);
+  padding: var(--bdg-space-tight) var(--bdg-space);
 }
 .theme-preset-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
-/* Mode badge: a filled chip, no outline; the label already says light / dark. */
+/* Only light presets carry a badge: on a dark-first gallery the dark tiles need
+   no label, while the two bright ones are the exception worth flagging. */
 .theme-preset-badge {
   flex: none;
   font-size: var(--bdg-fs-10);
@@ -367,14 +383,12 @@ function onImportTheme(): void {
   color: var(--bdg-text-dim);
 }
 .theme-preset-check {
-  position: absolute;
-  top: var(--bdg-space-tight);
-  right: var(--bdg-space-tight);
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: var(--bdg-ctl-2xs);
+  height: var(--bdg-ctl-2xs);
   border-radius: 50%;
   background: var(--bdg-accent);
   color: var(--bdg-bg);
