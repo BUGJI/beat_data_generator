@@ -11,8 +11,7 @@ export default {
       "따라가지 않음: 임계값을 지나면 자동으로 켜져요; 클릭하면 지금 바로 따라가요",
     stopTip: "정지됨: 켜 두면 다음 재생 시작부터 따라가요",
     fxTip: "포함할 효과를 체크하세요 (여러 개 가능)",
-    fxQuickTip:
-      "왼쪽 클릭: 체크한 효과를 한 번에 켜고 끄기; 오른쪽 클릭: 효과 체크",
+    fxQuickTip: "왼쪽 클릭: 효과 메뉴 열기; 사용할 효과 체크",
     fxLaneGlow: "레인 글로우",
     fxMarkerFlash: "마커 점등",
     quickTip:

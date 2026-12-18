@@ -163,6 +163,21 @@
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-faint);
 }
+/* BottomTabs-flavoured radio groups: give the glass bar a settled width.
+   Inline rows hug a 360px control; stacked rows get a wider (but capped) bar. */
+.settings-panel .field-row:not(.col) .radio-cell {
+  width: min(360px, 100%);
+  flex: none;
+}
+/* 单个开关只占自身宽度，别把左边的标题列挤成竖排 */
+.settings-panel .field-row:not(.col) .radio-cell.switch-cell {
+  width: auto;
+  align-items: flex-end;
+}
+.settings-panel .field-row.col .radio-cell {
+  width: 100%;
+  max-width: 460px;
+}
 
 .settings-panel .pct-row {
   display: flex;

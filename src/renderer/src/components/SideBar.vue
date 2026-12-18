@@ -44,7 +44,10 @@ import {
   typeKeyOf,
   localeText,
 } from "../plugins/registry";
+import GlisseMenu from "./ui/GlisseMenu.vue";
 import UiColorPicker from "./ui/UiColorPicker.vue";
+import UiDropdownItem from "./ui/UiDropdownItem.vue";
+import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 
 const { t } = useI18n();
 const project = useProjectStore();
@@ -81,10 +84,6 @@ const typedAddItems = computed(() =>
 );
 
 const addMenuOpen = ref(false);
-
-function toggleAddMenu(): void {
-  addMenuOpen.value = !addMenuOpen.value;
-}
 
 function onPickAdd(key: string): void {
   addMenuOpen.value = false;
@@ -243,24 +242,42 @@ onBeforeUnmount(() => {
     <div class="corner" :style="{ height: RULER_H + 'px' }">
       <div class="corner-row">
         <span class="corner-text">{{ t("sidebar.tracks") }}</span>
-        <span class="corner-btns">
+        <span class="corner-btns" role="group">
           <button
-            class="add-btn note-btn"
+            type="button"
+            class="add-btn note-btn liquid-glass"
             :title="t('sidebar.addNote')"
             @click="onAddNote"
           >
             <StickyNote class="size-3.5" />
           </button>
+          <GlisseMenu v-model:open="addMenuOpen" @select="onPickAdd">
+            <template #trigger>
+              <button
+                type="button"
+                class="add-btn liquid-glass"
+                :class="{ on: addMenuOpen, 'liquid-tinted': addMenuOpen }"
+                :aria-pressed="addMenuOpen"
+                :title="addBtnText"
+              >
+                <Plus class="size-3.5" />
+              </button>
+            </template>
+            <UiDropdownItem value="">{{
+              t("sidebar.addBeatTrack")
+            }}</UiDropdownItem>
+            <UiDropdownSeparator v-if="typedAddItems.length" />
+            <UiDropdownItem
+              v-for="item in typedAddItems"
+              :key="item.key"
+              :value="item.key"
+            >
+              {{ item.label }}
+            </UiDropdownItem>
+          </GlisseMenu>
           <button
-            class="add-btn"
-            :class="{ on: addMenuOpen }"
-            :title="addBtnText"
-            @click="toggleAddMenu"
-          >
-            <Plus class="size-3.5" />
-          </button>
-          <button
-            class="add-btn collapse-btn"
+            type="button"
+            class="add-btn collapse-btn liquid-glass"
             :title="
               ui.sidebarCollapsed
                 ? t('sidebar.expandTracks')
@@ -278,20 +295,6 @@ onBeforeUnmount(() => {
             <ChevronLeft v-else class="size-3.5" />
           </button>
         </span>
-      </div>
-      <div v-if="addMenuOpen" class="add-menu">
-        <button class="add-item" @click="onPickAdd('')">
-          {{ t("sidebar.addBeatTrack") }}
-        </button>
-        <div v-if="typedAddItems.length" class="add-sep" />
-        <button
-          v-for="item in typedAddItems"
-          :key="item.key"
-          class="add-item"
-          @click="onPickAdd(item.key)"
-        >
-          {{ item.label }}
-        </button>
       </div>
     </div>
 
@@ -316,9 +319,11 @@ onBeforeUnmount(() => {
           </span>
           <span class="h-count num">{{ project.bpmPoints.length }}</span>
           <button
+            type="button"
             class="mini icon"
             :class="{ on: project.bpmLocked }"
             :title="t('sidebar.lockTip')"
+            :aria-pressed="!!project.bpmLocked"
             @click="setBpmLocked(!project.bpmLocked)"
           >
             <Lock class="size-3" />
@@ -379,8 +384,9 @@ onBeforeUnmount(() => {
               <span v-if="row.last">{{ row.last }}</span>
             </span>
           </span>
-          <span class="h-actions">
+          <span class="h-actions" role="group">
             <button
+              type="button"
               class="mini icon"
               :class="{ on: row.track.locked }"
               :title="t('sidebar.lockTip')"
@@ -392,6 +398,7 @@ onBeforeUnmount(() => {
               <Lock class="size-3" />
             </button>
             <button
+              type="button"
               class="mini icon"
               :class="{ hide: row.track.hidden }"
               :title="t('sidebar.hideTip')"
@@ -404,6 +411,7 @@ onBeforeUnmount(() => {
               <Eye v-else class="size-3" />
             </button>
             <button
+              type="button"
               class="mini danger"
               :disabled="project.tracks.length <= 1"
               :title="t('a11y.removeTrack')"
@@ -460,16 +468,17 @@ onBeforeUnmount(() => {
   justify-content: space-between;
 }
 .corner-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bdg-space-micro);
+  /* 胶囊外壳/间距由 .lg-toolbar-group 提供（Glisse toolbar 1:1）。 */
+  flex: none;
+}
+.corner-btns .lg-toolbar-item > svg {
+  width: 16px;
+  height: 16px;
 }
 .collapse-btn {
-  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text-dim);
 }
 .collapse-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.22);
   color: var(--bdg-text);
 }
 .corner-text {
@@ -479,25 +488,13 @@ onBeforeUnmount(() => {
   letter-spacing: 0.08em;
 }
 .add-btn {
-  border: none;
-  background: rgb(var(--bdg-accent-rgb) / 0.14);
   color: var(--bdg-accent);
-  width: 24px;
-  height: 24px;
-  border-radius: var(--bdg-radius, 8px);
-  font-size: var(--bdg-fs-14);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  line-height: 1;
 }
 .add-btn:hover {
-  background: rgb(var(--bdg-accent-rgb) / 0.24);
+  color: var(--bdg-accent);
 }
 .add-btn.on {
-  background: rgb(var(--bdg-accent-rgb) / 0.28);
+  color: var(--bdg-accent);
 }
 .add-menu {
   position: absolute;
@@ -576,8 +573,6 @@ onBeforeUnmount(() => {
 .head:hover {
   background: rgb(var(--bdg-neutral) / 0.05);
 }
-/* Active row: a surface tint only — no inset outline, so the row reads as a
-   filled band instead of a boxed cell. */
 .head.active {
   background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
@@ -633,7 +628,7 @@ onBeforeUnmount(() => {
   gap: 1px;
   justify-content: center;
   /* The lane height is a fixed constant; clip instead of bleeding into the
-     neighbouring track when the Appearance text scale is cranked up. */
+  neighbouring track when the Appearance text scale is cranked up. */
   overflow: hidden;
 }
 .t-name,
@@ -676,63 +671,33 @@ onBeforeUnmount(() => {
   color: var(--bdg-text-dim);
 }
 .h-actions {
+  /* 轨道头操作区：紧凑工具栏胶囊（.lg-toolbar-group.is-compact）。 */
   flex: none;
-  display: flex;
-  gap: var(--bdg-space-micro);
 }
-.mini {
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: transparent;
+.h-actions .lg-toolbar-item {
   color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius-sm);
-  font-size: var(--bdg-fs-9);
-  cursor: pointer;
-  padding: 0;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
-.mini.icon {
-  font-size: var(--bdg-fs-11);
-}
-.mini:hover:not(:disabled) {
-  background: rgb(var(--bdg-neutral) / 0.16);
+.h-actions .lg-toolbar-item:hover:not(:disabled) {
   color: var(--bdg-text);
 }
-.mini.on:not(:disabled) {
+.h-actions .lg-toolbar-item.on:not(:disabled) {
   color: var(--bdg-amber);
-  background: rgb(var(--bdg-amber-rgb) / 0.12);
+  background-color: rgb(var(--bdg-amber-rgb) / 0.18);
 }
-.mini.hide:not(:disabled) {
+.h-actions .lg-toolbar-item.is-hidden:not(:disabled) {
   opacity: 0.45;
 }
-.mini.danger:hover:not(:disabled) {
+.h-actions .lg-toolbar-item.danger:hover:not(:disabled) {
   color: var(--bdg-danger);
-  background: rgb(var(--bdg-danger-rgb) / 0.14);
-}
-.mini:disabled {
-  opacity: var(--bdg-disabled-opacity);
-  cursor: default;
 }
 .row-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  animation: row-glow-fade calc(0.1s * var(--bdg-menu-motion-scale, 1)) ease-out
-    forwards;
+  animation: row-glow-fade-7470a437 calc(0.1s * var(--bdg-menu-motion-scale, 1))
+    ease-out forwards;
   border-radius: 0;
-}
-@keyframes row-glow-fade {
-  from {
-    opacity: 0.38;
-  }
-  to {
-    opacity: 0;
-  }
 }
 .empty-tracks {
   position: absolute;
@@ -743,12 +708,10 @@ onBeforeUnmount(() => {
   color: var(--bdg-text-dim);
   font-size: var(--bdg-fs-12);
 }
-/* Collapsed rail: width is reclaimed for the timeline, but every track keeps a
-   colour swatch and its active tint so navigation still works. */
 .sidebar.collapsed {
   width: 56px;
   /* The add-track menu is wider than the rail; the rows container still clips
-     the virtualised track list on its own. */
+  the virtualised track list on its own. */
   overflow: visible;
 }
 .sidebar.collapsed .corner {
@@ -770,8 +733,7 @@ onBeforeUnmount(() => {
 .sidebar.collapsed .t-body,
 .sidebar.collapsed .h-actions,
 .sidebar.collapsed .h-count,
-.sidebar.collapsed .h-icon,
-.sidebar.collapsed .mini {
+.sidebar.collapsed .h-icon {
   display: none;
 }
 .sidebar.collapsed .bpm-row {
@@ -780,8 +742,6 @@ onBeforeUnmount(() => {
 .sidebar.collapsed .bpm-row .h-icon {
   display: flex;
 }
-/* The swatch still shows the track colour, but clicks fall through to the row
-   so the collapsed rail selects tracks instead of opening the colour picker. */
 .sidebar.collapsed .color-pick {
   width: 24px;
   height: 24px;
@@ -795,10 +755,17 @@ onBeforeUnmount(() => {
 .sidebar.collapsed .empty-tracks {
   display: none;
 }
-/* The per-row glow is purely decorative; skip it when motion is reduced. */
 @media (prefers-reduced-motion: reduce) {
   .row-glow {
     animation: none;
+  }
+}
+@keyframes row-glow-fade {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 0;
   }
 }
 </style>

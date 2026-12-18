@@ -24,11 +24,12 @@ function onClick(b: (typeof barButtons)[number]): void {
 
 <template>
   <span v-if="barButtons.length" class="quick-divider" />
+  <!-- bare 工具栏 item：进 .pb-quick 的 .lg-toolbar 玻璃组，玻璃由组提供 -->
   <button
     v-for="b in barButtons"
     :key="`${b.pluginId}:${b.uid}`"
     type="button"
-    class="icon-btn"
+    class="icon-btn lg-toolbar-item bare-icon"
     :class="{
       on: b.active,
       'has-text': !b.def.icon,
@@ -49,43 +50,37 @@ function onClick(b: (typeof barButtons)[number]): void {
 
 <style scoped>
 .icon-btn {
-  width: var(--bdg-ctl-md);
-  height: var(--bdg-ctl-md);
-  border-radius: var(--bdg-radius, 8px);
+  width: auto;
+  min-width: 36px;
+  height: 28px;
+  border-radius: 14px;
   border: none;
-  background: rgb(var(--bdg-neutral) / 0.08);
+  /* 组内 item（参考 toolbar）：底色由所在 .lg-toolbar-group 玻璃组提供。 */
+  background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 0 6px;
+  gap: 4px;
   font-family: inherit;
   transition:
     background-color 0.12s ease,
     color 0.12s ease;
 }
 .icon-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
 }
-/* Engaged state: accent tint fill only — no outline, no glow. */
 .icon-btn.on {
   color: var(--bdg-accent);
-  background: rgb(var(--bdg-accent-rgb) / 0.16);
+  background: transparent;
 }
-.icon-btn.on:hover {
-  background: rgb(var(--bdg-accent-rgb) / 0.22);
-  color: var(--bdg-accent);
-}
-/* Text-only plugin buttons grow with their label instead of overflowing the
-   fixed-width icon square. */
 .icon-btn.has-text {
   width: auto;
   min-width: var(--bdg-ctl-md);
   padding: 0 var(--bdg-space-tight);
 }
-/* Icon buttons with a visible label grow and keep icon + text on one line. */
 .icon-btn.has-label {
   width: auto;
   min-width: var(--bdg-ctl-md);

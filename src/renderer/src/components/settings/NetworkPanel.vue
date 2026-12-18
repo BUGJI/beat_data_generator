@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { Ban, Monitor, Terminal } from "@lucide/vue";
 import { useSettingsStore } from "../../stores/settings";
 import { patchSettings } from "../../services/settingsPersistence";
 import {
@@ -20,9 +21,9 @@ const { t } = useI18n();
 const settings = useSettingsStore();
 
 const proxyOptions = computed(() => [
-  { value: "system", label: t("settings.network.proxySystem") },
-  { value: "env", label: t("settings.network.proxyEnv") },
-  { value: "off", label: t("settings.network.proxyOff") },
+  { value: "system", label: t("settings.network.proxySystem"), icon: Monitor },
+  { value: "env", label: t("settings.network.proxyEnv"), icon: Terminal },
+  { value: "off", label: t("settings.network.proxyOff"), icon: Ban },
 ]);
 
 function onProxyMode(v: string): void {
@@ -140,6 +141,8 @@ async function testProxies(): Promise<void> {
       <UiSwitch
         :model-value="settings.settings.githubProxy"
         :aria-label="t('settings.network.ghProxy')"
+        size="lg"
+        class="liquid-switch"
         @update:model-value="onGithubProxy"
       />
     </div>
