@@ -53,25 +53,47 @@ interface Item {
 /* 全局指针按下计数：只要有任何一次 pointerdown 还没抬起，就一律不回写。
  * 比逐元素判断可靠，也不依赖动画帧时间。 */
 let pointerDowns = 0;
+/** 空闲时跳过 WebGL 重绘：输入/滚动/DOM 变化/弹簧收尾期间保持 60fps。 */
+const ACTIVE_AFTER_INPUT_MS = 2200;
+let activeUntil = 0;
+function markActive(ms = ACTIVE_AFTER_INPUT_MS): void {
+  const until = performance.now() + ms;
+  if (until > activeUntil) activeUntil = until;
+}
+const GLASS_DEBUG = import.meta.env.DEV;
+
 function trackGlobalPointer(): void {
   const down = () => {
     pointerDowns++;
+    markActive(4000);
   };
   const up = () => {
     pointerDowns = Math.max(0, pointerDowns - 1);
+    markActive();
   };
+  const move = () => markActive(1200);
+  const key = () => markActive();
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("pointercancel", up, true);
+  window.addEventListener("pointermove", move, true);
+  window.addEventListener("keydown", key, true);
+  window.addEventListener("wheel", move, true);
+  window.addEventListener("focusin", key, true);
   // 兜底：拖到窗口外松手、或窗口失焦时 pointerup 可能收不到，计数会卡住
   const reset = () => {
     pointerDowns = 0;
+    markActive();
   };
   window.addEventListener("blur", reset, true);
   globalCleanup.push(() => {
     window.removeEventListener("pointerdown", down, true);
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", up, true);
+    window.removeEventListener("pointermove", move, true);
+    window.removeEventListener("keydown", key, true);
+    window.removeEventListener("wheel", move, true);
+    window.removeEventListener("focusin", key, true);
     window.removeEventListener("blur", reset, true);
   });
 }
@@ -1405,7 +1427,7 @@ let syncQueued = false;
  * 都发生在浏览器绘制之前，同步重算后画布与 DOM 在同一帧上屏，玻璃才真正贴住
  * 控件（原来布局每 6 帧才算一次，滚轮一滚玻璃就滞后、跑偏）。 */
 function renderNow(): void {
-  if (!engine || disposed || rendering) return;
+  if (!engine || disposed || rendering || document.hidden) return;
   rendering = true;
   try {
     ensureSettingsLayer();
@@ -1455,13 +1477,16 @@ function renderNow(): void {
         settingsCanvasEl.style.display = "none";
       }
     }
-    const w = window as any;
-    w.__glassFrames = (w.__glassFrames || 0) + 1;
-    w.__glassEls = els.length;
-    w.__glassElKinds = els.map((e: any) => e.type).join(",");
+    if (GLASS_DEBUG) {
+      const w = window as any;
+      w.__glassFrames = (w.__glassFrames || 0) + 1;
+      w.__glassEls = els.length;
+      w.__glassElKinds = els.map((e: any) => e.type).join(",");
+    }
   } catch (e) {
     console.error("[glass] frame", e);
-    (window as any).__glassFrameErr = String((e as any)?.stack || e);
+    if (GLASS_DEBUG)
+      (window as any).__glassFrameErr = String((e as any)?.stack || e);
   } finally {
     rendering = false;
   }
@@ -1469,6 +1494,7 @@ function renderNow(): void {
 
 /* 同一任务内的多次触发（连续的 scroll / mutation 回调）合并成一次微任务渲染。 */
 function queueSync(): void {
+  markActive();
   if (syncQueued) return;
   syncQueued = true;
   queueMicrotask(() => {
@@ -1479,7 +1505,9 @@ function queueSync(): void {
 
 function frame(): void {
   raf = requestAnimationFrame(frame);
-  renderNow();
+  if (disposed || !engine || document.hidden) return;
+  // 没有输入、滚动、DOM 变化或按压时不再每帧重跑 DOM 测量 + 多引擎 WebGL。
+  if (pointerDowns > 0 || performance.now() < activeUntil) renderNow();
 }
 
 /* --------------------------------------------------------------- 生命周期 */
@@ -1624,6 +1652,7 @@ async function boot(): Promise<void> {
   const P = (window as any).Physics;
   if (!GE || !C || !P) {
     console.error("[glass] 原版引擎未挂载到 window");
+    document.documentElement.classList.add("bdg-glass-failed");
     return;
   }
 
@@ -1649,8 +1678,10 @@ async function boot(): Promise<void> {
     }
   } catch (e) {
     console.error("[glass] WebGL2 不可用", e);
+    document.documentElement.classList.add("bdg-glass-failed");
     return;
   }
+  document.documentElement.classList.remove("bdg-glass-failed");
 
   const laneCtx = (host: HTMLElement, eng: any, top: any) => ({
     host,
@@ -1768,6 +1799,14 @@ async function boot(): Promise<void> {
   window.addEventListener("resize", onWinResize);
   globalCleanup.push(() => window.removeEventListener("resize", onWinResize));
 
+  const onVisibility = () => {
+    if (!document.hidden) queueSync();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  globalCleanup.push(() =>
+    document.removeEventListener("visibilitychange", onVisibility),
+  );
+
   /* 任何滚动容器（属性浮卡、设置抽屉、导出弹窗、列表…）滚动时，玻璃壳在固定
    * 画布上的位置必须立刻跟着原生控件走。scroll 不冒泡，所以用捕获阶段监听
    * window，一次性覆盖所有滚动容器；回调里立刻同步重算布局并重渲染。 */
@@ -1777,6 +1816,7 @@ async function boot(): Promise<void> {
     window.removeEventListener("scroll", onAnyScroll, true),
   );
 
+  markActive(3000);
   raf = requestAnimationFrame(frame);
 
   trackGlobalPointer();
@@ -1785,112 +1825,116 @@ async function boot(): Promise<void> {
   // 先立刻试一次（多数情况下 DOM 已就绪），装不上由帧循环兜底
   install();
 
-  (window as any).__glass = {
-    engine,
-    engineTop,
-    ctx,
-    install,
-    count: () => items.length,
-    why: () => (window as any).__glassWhy,
-    dbg: () =>
-      items.map((it) => ({
-        kind: it.kind,
-        lastAria: it.lastAria,
-        value: it.comp?.drag ? it.comp.drag.value : null,
-        target: it.comp?.drag ? it.comp.drag.targetValue : null,
-        scaleX: it.comp?.drag ? it.comp.drag.scaleX : null,
-      })),
-    pointerDowns: () => pointerDowns,
-    /* 诊断用：弹窗 raised 通道的最终元素表 + 菜单引擎（层纹理表在引擎里）。 */
-    raised: () => collectRaised(),
-    menu: () => engineMenu,
-    /* 诊断用：raised 组件自己的标签贴图 canvas（看它到底画了什么）。 */
-    raisedTex: () =>
-      items
-        .filter((it) => it.lane === "raised" && (it.comp as any)?._texCanvas)
-        .map((it) => ({
-          cls: it.native.className.toString().slice(0, 40),
-          normal: {
-            w: (it.comp as any)._texCanvas.width,
-            h: (it.comp as any)._texCanvas.height,
-            url: (it.comp as any)._texCanvas.toDataURL(),
-          },
-          big: {
-            w: (it.comp as any)._texCanvasBig.width,
-            h: (it.comp as any)._texCanvasBig.height,
-            url: (it.comp as any)._texCanvasBig.toDataURL(),
-          },
+  if (GLASS_DEBUG)
+    (window as any).__glass = {
+      engine,
+      engineTop,
+      ctx,
+      install,
+      count: () => items.length,
+      why: () => (window as any).__glassWhy,
+      dbg: () =>
+        items.map((it) => ({
+          kind: it.kind,
+          lastAria: it.lastAria,
+          value: it.comp?.drag ? it.comp.drag.value : null,
+          target: it.comp?.drag ? it.comp.drag.targetValue : null,
+          scaleX: it.comp?.drag ? it.comp.drag.scaleX : null,
         })),
-    /* 浮层玻璃注入（Glisse 菜单用）：每帧覆盖 spec，alpha<=0 自动跳过。 */
-    pushPanel: (key: string, spec: any) => panelGlass.set(key, spec),
-    removePanel: (key: string) => panelGlass.delete(key),
-    gestures: () =>
-      items.map((it) => ({
-        kind: it.kind,
-        isDown: it.kind === "button" ? !!it.comp?._isDown : undefined,
-        off:
-          it.kind === "button"
-            ? it.comp?.highlight?.offset?.map((v: number) => +v.toFixed(1))
-            : undefined,
-        press: it.comp?.drag
-          ? +it.comp.drag.pressProgress.toFixed(3)
-          : it.kind === "button"
-            ? +(it.comp?.highlight?.pressProgress ?? 0).toFixed(3)
-            : undefined,
-        tf: it.comp?.el ? it.comp.el.style.transform : "",
-      })),
-    // 诊断用：手动推进若干帧（headless 下 rAF 不会持续触发）
-    tick: (n = 1) => {
-      for (let i = 0; i < n; i++) renderNow();
-      return (window as any).__glassEls;
-    },
-    /* 诊断用：把整块画布内容导出成 dataURL。
-     * headless 的合成器抓不到 WebGL 画布，只能自己 readPixels 再翻转 y 还原。 */
-    dump: () => {
-      const gl = engine.gl;
-      const w = engine.w;
-      const h = engine.h;
-      syncFromNative();
-      engine.render(collect(), {
-        wallpaperSize: [window.innerWidth, window.innerHeight],
-      });
-      const buf = new Uint8Array(w * h * 4);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      const g2 = c.getContext("2d");
-      if (!g2) return "";
-      const img = g2.createImageData(w, h);
-      const row = w * 4;
-      for (let y = 0; y < h; y++) {
-        img.data.set(buf.subarray((h - 1 - y) * row, (h - y) * row), y * row);
-      }
-      g2.putImageData(img, 0, 0);
-      return c.toDataURL("image/png");
-    },
-    probe: (x: number, y: number) => {
-      const gl = engine.gl;
-      const dpr = engine.dpr || 1;
-      const px = new Uint8Array(4);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.readPixels(
-        Math.round(x * dpr),
-        Math.round((window.innerHeight - y) * dpr),
-        1,
-        1,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        px,
-      );
-      return [px[0], px[1], px[2], px[3]];
-    },
-  };
+      pointerDowns: () => pointerDowns,
+      /* 诊断用：弹窗 raised 通道的最终元素表 + 菜单引擎（层纹理表在引擎里）。 */
+      raised: () => collectRaised(),
+      menu: () => engineMenu,
+      /* 诊断用：raised 组件自己的标签贴图 canvas（看它到底画了什么）。 */
+      raisedTex: () =>
+        items
+          .filter((it) => it.lane === "raised" && (it.comp as any)?._texCanvas)
+          .map((it) => ({
+            cls: it.native.className.toString().slice(0, 40),
+            normal: {
+              w: (it.comp as any)._texCanvas.width,
+              h: (it.comp as any)._texCanvas.height,
+              url: (it.comp as any)._texCanvas.toDataURL(),
+            },
+            big: {
+              w: (it.comp as any)._texCanvasBig.width,
+              h: (it.comp as any)._texCanvasBig.height,
+              url: (it.comp as any)._texCanvasBig.toDataURL(),
+            },
+          })),
+      /* 浮层玻璃注入（Glisse 菜单用）：每帧覆盖 spec，alpha<=0 自动跳过。 */
+      pushPanel: (key: string, spec: any) => panelGlass.set(key, spec),
+      removePanel: (key: string) => panelGlass.delete(key),
+      gestures: () =>
+        items.map((it) => ({
+          kind: it.kind,
+          isDown: it.kind === "button" ? !!it.comp?._isDown : undefined,
+          off:
+            it.kind === "button"
+              ? it.comp?.highlight?.offset?.map((v: number) => +v.toFixed(1))
+              : undefined,
+          press: it.comp?.drag
+            ? +it.comp.drag.pressProgress.toFixed(3)
+            : it.kind === "button"
+              ? +(it.comp?.highlight?.pressProgress ?? 0).toFixed(3)
+              : undefined,
+          tf: it.comp?.el ? it.comp.el.style.transform : "",
+        })),
+      // 诊断用：手动推进若干帧（headless 下 rAF 不会持续触发）
+      tick: (n = 1) => {
+        for (let i = 0; i < n; i++) renderNow();
+        return (window as any).__glassEls;
+      },
+      /* 诊断用：把整块画布内容导出成 dataURL。
+       * headless 的合成器抓不到 WebGL 画布，只能自己 readPixels 再翻转 y 还原。 */
+      dump: () => {
+        const gl = engine.gl;
+        const w = engine.w;
+        const h = engine.h;
+        syncFromNative();
+        engine.render(collect(), {
+          wallpaperSize: [window.innerWidth, window.innerHeight],
+        });
+        const buf = new Uint8Array(w * h * 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const g2 = c.getContext("2d");
+        if (!g2) return "";
+        const img = g2.createImageData(w, h);
+        const row = w * 4;
+        for (let y = 0; y < h; y++) {
+          img.data.set(buf.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+        }
+        g2.putImageData(img, 0, 0);
+        return c.toDataURL("image/png");
+      },
+      probe: (x: number, y: number) => {
+        const gl = engine.gl;
+        const dpr = engine.dpr || 1;
+        const px = new Uint8Array(4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(
+          Math.round(x * dpr),
+          Math.round((window.innerHeight - y) * dpr),
+          1,
+          1,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          px,
+        );
+        return [px[0], px[1], px[2], px[3]];
+      },
+    };
 }
 
 onMounted(() => {
-  void boot();
+  void boot().catch((err) => {
+    console.error("[glass] boot failed", err);
+    document.documentElement.classList.add("bdg-glass-failed");
+  });
 });
 
 onBeforeUnmount(() => {

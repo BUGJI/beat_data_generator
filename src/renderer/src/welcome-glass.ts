@@ -122,14 +122,27 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
   let ctx: any = null;
   let items: Item[] = [];
   const disposed = false;
+  /** Idle pages skip WebGL work: only render while interacting / settling. */
+  const ACTIVE_AFTER_INPUT_MS = 1800;
+  let activeUntil = 0;
+  let pointerDowns = 0;
+  let lastScanAt = 0;
+  let needsRender = true;
+  const markActive = (ms = ACTIVE_AFTER_INPUT_MS): void => {
+    const until = performance.now() + ms;
+    if (until > activeUntil) activeUntil = until;
+  };
 
   const paintWallpaper = (): void => {
     if (!engine) return;
     engine.loadWallpaper(buildWallpaper(window.innerWidth, window.innerHeight));
+    needsRender = true;
+    markActive();
   };
 
-  const rescan = (): void => {
-    if (!engine) return;
+  /** Returns true when the interactive controls had to be rebuilt. */
+  const rescan = (): boolean => {
+    if (!engine) return false;
     const natives = Array.from(
       document.querySelectorAll<HTMLElement>(".liquid-glass"),
     );
@@ -138,7 +151,7 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
       natives.length !== items.length ||
       natives.some((n, i) => items[i]?.native !== n) ||
       items.some((it) => !it.native.isConnected);
-    if (!stale) return;
+    if (!stale) return false;
     for (const it of items) {
       try {
         it.comp?.el?.remove();
@@ -186,12 +199,26 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
         lastH: Math.round(r.height),
       });
     }
+    return true;
   };
 
   const frame = (): void => {
     if (disposed) return;
     requestAnimationFrame(frame);
-    if (!engine) return;
+    if (!engine || document.hidden) return;
+    const now = performance.now();
+    // Cheap periodic rescan catches DOM swaps that did not go through the
+    // observer; only pay for layout work when something is actually active.
+    if (now - lastScanAt >= 500) {
+      lastScanAt = now;
+      if (rescan()) {
+        needsRender = true;
+        markActive(800);
+      }
+    }
+    if (needsRender === false && pointerDowns === 0 && now >= activeUntil)
+      return;
+    needsRender = false;
     try {
       for (const it of items) it.native.style.transform = "";
       for (const it of items) {
@@ -212,10 +239,6 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
       for (const it of items) {
         if (it.comp.buildRender) els.push(...it.comp.buildRender());
       }
-      // 先画玻璃（z 9/10），行与按钮各自独立
-      const w = window as any;
-      w.__wgTick = (w.__wgTick || 0) + 1;
-      if (w.__wgTick % 12 === 0) rescan();
       for (const it of items) {
         const t = it.comp.el.style.transform;
         if (it.native.style.transform !== t) it.native.style.transform = t;
@@ -252,6 +275,40 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
     };
     resize();
     window.addEventListener("resize", resize);
+    const activate = (): void => markActive();
+    const down = (): void => {
+      pointerDowns++;
+      markActive(4000);
+    };
+    const up = (): void => {
+      pointerDowns = Math.max(0, pointerDowns - 1);
+      markActive();
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    window.addEventListener("pointermove", activate, true);
+    window.addEventListener("keydown", activate, true);
+    window.addEventListener("focusin", activate, true);
+    window.addEventListener("wheel", activate, true);
+    window.addEventListener(
+      "blur",
+      () => {
+        pointerDowns = 0;
+        markActive();
+      },
+      true,
+    );
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        needsRender = true;
+        markActive();
+      }
+    });
+    new MutationObserver(() => {
+      needsRender = true;
+      markActive();
+    }).observe(document.body, { childList: true, subtree: true });
     ctx = {
       host,
       engine,
@@ -262,6 +319,8 @@ export function initWelcomeGlass(): { refreshTheme: () => void } {
     // 画布占据底层（z -1）；body 自己的底色会盖住负 z 画布 —— 交给画布壁画
     document.body.style.background = "transparent";
     rescan();
+    markActive(2500);
+    needsRender = true;
     requestAnimationFrame(frame);
   };
 

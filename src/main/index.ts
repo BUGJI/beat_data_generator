@@ -27,12 +27,17 @@ import {
 installCrashReporter();
 
 /**
- * 双显卡笔记本上 Electron 默认会选「省电」的核显，而 BDG 的液态玻璃是全屏
- * WebGL（base + top 两块画布每帧重绘），核显上实测只有 14~21fps，菜单形变
- * 这类 600ms 动画只剩十来个采样点，观感就是卡。声明用高性能独显，实测
- * iGPU(AMD 610M) 73ms/帧 → RTX 4070 4.2ms/帧。必须在 ready 之前设置。
+ * 双显卡笔记本上 Electron 默认选省电核显，但液态玻璃是持续 WebGL 合成。
+ * 强制高性能独显会显著增加耗电，因此改成显式 opt-in：
+ *   BDG_HIGH_PERFORMANCE_GPU=1 或启动参数 --high-performance-gpu
+ * 必须在 ready 之前设置。
  */
-app.commandLine.appendSwitch("force_high_performance_gpu");
+if (
+  process.env.BDG_HIGH_PERFORMANCE_GPU === "1" ||
+  process.argv.includes("--high-performance-gpu")
+) {
+  app.commandLine.appendSwitch("force_high_performance_gpu");
+}
 
 app.whenReady().then(() => {
   loadSettings();
