@@ -216,6 +216,7 @@ import componentsUrl from "./liquid-glass/components.js?url";
       })
       .catch((e) => {
         setupPending = false;
+        document.documentElement.classList.add("bdg-glass-failed");
         window.__classicToggleErr = String(e?.stack || e);
       });
   }
