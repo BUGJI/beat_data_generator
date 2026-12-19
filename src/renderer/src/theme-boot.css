@@ -23,6 +23,16 @@
   opacity: 0 !important;
   pointer-events: none !important;
 }
+/* If the glass engine failed to start, keep the native switch usable so the
+   user can always escape back to the classic renderer. */
+html.bdg-glass-failed .lg-exp-switch {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+html.bdg-glass-failed .lg-exp-switch[aria-checked="true"] {
+  background: rgb(var(--bdg-accent-rgb, 0 136 255) / 0.85) !important;
+}
 
 /* Standalone classic engine overlay host styles */
 .lg-exp-classic-host .lg-toggle {

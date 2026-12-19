@@ -63,6 +63,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         class="panel"
         role="dialog"
         aria-modal="true"
+        data-recovery-prompt
         :aria-label="t('dialogs.recoveryTitle')"
       >
         <header class="head">
@@ -106,6 +107,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             ref="restoreBtn"
             variant="solid"
             size="sm"
+            data-recovery-action="restore"
             :loading="busy"
             @click="restore"
           >
