@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Activity,
-  ChevronDown,
   ChevronRight,
   Circle,
   CircleDot,
@@ -14,12 +13,12 @@ import {
   FileText,
   Files,
   FolderOpen,
-  History,
   LayoutGrid,
   LibraryBig,
   Maximize,
   Pencil,
   Redo2,
+  RotateCcwClock,
   Scissors,
   Settings,
   SquareDashedMousePointer,
@@ -58,10 +57,9 @@ import { useViewStore, zoomBy, fitZoom } from "../stores/view";
 import { MAX_PX_PER_SEC, MIN_PX_PER_SEC } from "../metrics";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
-import UiButton from "./ui/UiButton.vue";
+import GlisseMenu from "./ui/GlisseMenu.vue";
 import UiDropdownItem from "./ui/UiDropdownItem.vue";
 import UiDropdownLabel from "./ui/UiDropdownLabel.vue";
-import UiDropdownMenu from "./ui/UiDropdownMenu.vue";
 import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 import UiTooltip from "./ui/UiTooltip.vue";
 
@@ -272,14 +270,13 @@ onMounted(() => {
 
 <template>
   <header class="topbar">
-    <UiDropdownMenu
+    <GlisseMenu
       @select="onCmd"
       @update:open="(v: boolean) => v && loadRecents()"
     >
       <template #trigger>
         <button class="menu-btn">
           <FilePlus class="size-3.5" />{{ t("menu.file") }}
-          <ChevronDown class="caret" />
         </button>
       </template>
       <UiDropdownItem value="new">
@@ -290,7 +287,7 @@ onMounted(() => {
         <span class="kbd">Ctrl+O</span>
       </UiDropdownItem>
       <UiDropdownItem v-if="recoveryAvailable" value="recover-unsaved">
-        <History class="size-3.5" />{{ t("menu.recoverUnsaved") }}
+        <RotateCcwClock class="size-3.5" />{{ t("menu.recoverUnsaved") }}
       </UiDropdownItem>
       <UiDropdownItem value="open-audio">
         <FileDown class="size-3.5" />{{ t("menu.openAudio") }}
@@ -328,16 +325,15 @@ onMounted(() => {
           <span class="plug-label">{{ localeText(im.def.label) }}</span>
         </UiDropdownItem>
       </template>
-    </UiDropdownMenu>
+    </GlisseMenu>
 
-    <UiDropdownMenu
+    <GlisseMenu
       @select="onCmd"
       @update:open="(v: boolean) => v && historyNonce++"
     >
       <template #trigger>
         <button class="menu-btn">
           <Pencil class="size-3.5" />{{ t("menu.edit") }}
-          <ChevronDown class="caret" />
         </button>
       </template>
       <UiDropdownItem value="undo" :disabled="undoDisabled">
@@ -361,25 +357,23 @@ onMounted(() => {
         <Files class="size-3.5" />{{ t("menu.paste") }}
         <span class="kbd">Ctrl+V</span>
       </UiDropdownItem>
-    </UiDropdownMenu>
+    </GlisseMenu>
 
-    <UiDropdownMenu @select="onCmd">
+    <GlisseMenu @select="onCmd">
       <template #trigger>
         <button class="menu-btn">
           <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
-          <ChevronDown class="caret" />
         </button>
       </template>
       <UiDropdownItem value="select-all">
         <SquareDashedMousePointer class="size-3.5" />{{ t("menu.selectAll") }}
       </UiDropdownItem>
-    </UiDropdownMenu>
+    </GlisseMenu>
 
-    <UiDropdownMenu v-if="pluginMenu.length" @select="onPluginCmd">
+    <GlisseMenu v-if="pluginMenu.length" @select="onPluginCmd">
       <template #trigger>
         <button class="menu-btn">
           <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
-          <ChevronDown class="caret" />
         </button>
       </template>
       <template v-for="g in pluginMenu" :key="g.pluginId">
@@ -399,13 +393,12 @@ onMounted(() => {
           <span class="plug-label">{{ ch.label }}</span>
         </UiDropdownItem>
       </template>
-    </UiDropdownMenu>
+    </GlisseMenu>
 
-    <UiDropdownMenu @select="onCmd">
+    <GlisseMenu @select="onCmd">
       <template #trigger>
         <button class="menu-btn">
           <Download class="size-3.5" />{{ t("menu.exportMenu") }}
-          <ChevronDown class="caret" />
         </button>
       </template>
       <UiDropdownItem value="export">
@@ -426,7 +419,7 @@ onMounted(() => {
           <span class="plug-label">{{ localeText(ex.def.label) }}</span>
         </UiDropdownItem>
       </template>
-    </UiDropdownMenu>
+    </GlisseMenu>
 
     <span
       v-if="project.dirty"
@@ -439,47 +432,65 @@ onMounted(() => {
 
     <div class="grow" />
 
-    <div class="zoom-group">
+    <div class="zoom-group" role="group">
+      <button
+        type="button"
+        class="zoom-glass liquid-glass liquid-passive"
+        aria-hidden="true"
+        tabindex="-1"
+      />
       <UiTooltip :content="t('menu.zoomOut')">
-        <UiButton
-          size="sm"
+        <button
+          type="button"
+          class="zoom-btn"
           :disabled="zoomOutDisabled"
           @click="zoomBy(1 / 1.3)"
         >
-          <ZoomOut class="size-4" />
-        </UiButton>
+          <ZoomOut />
+        </button>
       </UiTooltip>
       <UiTooltip :content="t('menu.zoomIn')">
-        <UiButton size="sm" :disabled="zoomInDisabled" @click="zoomBy(1.3)">
-          <ZoomIn class="size-4" />
-        </UiButton>
+        <button
+          type="button"
+          class="zoom-btn"
+          :disabled="zoomInDisabled"
+          @click="zoomBy(1.3)"
+        >
+          <ZoomIn />
+        </button>
       </UiTooltip>
       <UiTooltip :content="t('menu.zoomFit')">
-        <UiButton size="sm" @click="onFit">
-          <Maximize class="size-4" />
-        </UiButton>
+        <button type="button" class="zoom-btn" @click="onFit">
+          <Maximize />
+        </button>
       </UiTooltip>
     </div>
 
-    <UiTooltip
-      v-if="settings.settings.audioPanel"
-      :content="t('settings.cats.audio')"
-    >
-      <UiButton
-        class="ana-btn"
-        size="sm"
-        :variant="ui.analysisOpen ? 'soft' : 'ghost'"
-        @click="ui.analysisOpen = !ui.analysisOpen"
-      >
-        <Activity class="size-4" />
-      </UiButton>
-    </UiTooltip>
+    <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
+      <UiTooltip :content="t('settings.cats.audio')">
+        <button
+          type="button"
+          class="ana-btn liquid-glass liquid-passive"
+          :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
+          :aria-pressed="ui.analysisOpen"
+          @click="ui.analysisOpen = !ui.analysisOpen"
+        >
+          <Activity />
+        </button>
+      </UiTooltip>
+    </div>
 
-    <UiTooltip :content="t('settings.title')">
-      <UiButton class="help-btn" size="sm" @click="setSettingsOpen(true)">
-        <Settings class="size-4" />
-      </UiButton>
-    </UiTooltip>
+    <div class="tb-plain" role="group">
+      <UiTooltip :content="t('settings.title')">
+        <button
+          type="button"
+          class="help-btn liquid-glass liquid-passive"
+          @click="setSettingsOpen(true)"
+        >
+          <Settings />
+        </button>
+      </UiTooltip>
+    </div>
   </header>
 </template>
 
@@ -494,7 +505,6 @@ onMounted(() => {
   border-bottom: 1px solid var(--bdg-border);
   flex: none;
 }
-/* Visible text, not just a colour dot, so the state does not rely on hue. */
 .top-dirty {
   flex: none;
   display: inline-flex;
@@ -518,37 +528,56 @@ onMounted(() => {
 .menu-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--bdg-space-micro);
-  background: transparent;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px 0 12px;
+  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text);
-  border: none;
-  border-radius: var(--bdg-radius, 8px);
-  padding: var(--bdg-space-tight);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.06);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  backdrop-filter: blur(12px) saturate(1.4);
   font-size: var(--bdg-fs-12-5);
+  font-weight: 600;
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
+  will-change: transform;
+  transition:
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 140ms ease;
+}
+.menu-btn > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--bdg-accent);
 }
 .menu-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgb(var(--bdg-neutral) / 0.2);
 }
-.caret {
-  width: 10px;
-  height: 10px;
-  opacity: 0.7;
+.menu-btn:active {
+  transform: scale(0.94);
+  background: rgb(var(--bdg-neutral) / 0.26);
+}
+.menu-btn[data-state="open"] {
+  background: rgb(var(--bdg-accent-rgb) / 0.18);
+  box-shadow: inset 0 0 0 0.5px rgb(var(--bdg-accent-rgb) / 0.5);
 }
 .grow {
   flex: 1;
 }
 .zoom-group {
-  display: flex;
-  align-items: center;
-  background: rgb(var(--bdg-neutral) / 0.06);
-  border-radius: var(--bdg-radius, 8px);
-  padding: 0 var(--bdg-space-micro);
+  gap: 2px;
 }
-.help-btn {
-  margin-left: var(--bdg-space-micro);
+.help-btn,
+.ana-btn {
+  margin-left: 0;
+}
+.ana-btn.on {
+  color: var(--bdg-accent);
 }
 .plug-check {
   display: inline-flex;

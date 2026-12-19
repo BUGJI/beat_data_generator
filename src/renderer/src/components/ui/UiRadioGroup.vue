@@ -1,29 +1,42 @@
 <script setup lang="ts">
-import { RadioGroupItem, RadioGroupRoot } from "reka-ui";
+import type { Component } from "vue";
 
 export interface RadioOption {
   value: string;
   label: string;
+  icon?: Component;
 }
 
-defineProps<{ options: RadioOption[]; disabled?: boolean }>();
+const props = defineProps<{ options: RadioOption[]; disabled?: boolean }>();
 
 const model = defineModel<string>({ required: true });
 </script>
 
 <template>
-  <RadioGroupRoot
-    v-model="model"
-    :disabled="disabled"
-    class="inline-flex flex-wrap gap-0.5 rounded-ui border border-line bg-sunken p-0.5"
+  <!-- liquid-tabs + liquid-tab-native：LiquidGlassLayer 的 BottomTabs 通道接管，
+       thumb 滑块/玻璃由 WebGL 绘制（参考 BottomTabs 页 1:1）。
+       原生按钮直接承载 role=radio，data-label 供引擎绘制标签层。 -->
+  <div
+    class="liquid-tabs"
+    role="radiogroup"
+    :aria-disabled="props.disabled || undefined"
   >
-    <RadioGroupItem
+    <button
       v-for="o in options"
       :key="o.value"
-      :value="o.value"
-      class="relative cursor-pointer rounded-[4px] px-2.5 py-1 text-xs text-fg-dim transition-colors outline-none select-none data-[state=checked]:bg-accent data-[state=checked]:text-surface"
+      type="button"
+      class="liquid-tab-native"
+      role="radio"
+      :aria-checked="model === o.value ? 'true' : 'false'"
+      :data-value="o.value"
+      :data-label="o.label"
+      :disabled="disabled"
+      @click="model = o.value"
     >
-      <span class="relative z-10">{{ o.label }}</span>
-    </RadioGroupItem>
-  </RadioGroupRoot>
+      <span v-if="o.icon" class="liquid-tab-native-icon">
+        <component :is="o.icon" />
+      </span>
+      <span class="liquid-tab-native-label">{{ o.label }}</span>
+    </button>
+  </div>
 </template>

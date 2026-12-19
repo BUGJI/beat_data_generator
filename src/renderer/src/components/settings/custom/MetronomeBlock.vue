@@ -131,6 +131,8 @@ onMounted(refreshMetronomeFiles);
         <UiSwitch
           :model-value="metronomeFollowMaster"
           :aria-label="t('settings.audio.metronomeFollowMaster')"
+          size="lg"
+          class="liquid-switch"
           @update:model-value="(v: boolean) => (metronomeFollowMaster = v)"
         />
         <span>{{ t("settings.audio.metronomeFollowMaster") }}</span>

@@ -13,6 +13,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
 import { welcomeText } from "./i18n/welcomeMessages";
+import { initWelcomeGlass } from "./welcome-glass";
 
 function basename(p: string): string {
   return p.split(/[\\/]/).pop() || p;
@@ -85,7 +86,7 @@ function render(items: RecentProject[]): void {
   }
   for (const item of items) {
     const row = document.createElement("div");
-    row.className = "item";
+    row.className = "item liquid-glass";
     // The rows are click targets only; make them real buttons for keyboard and
     // screen-reader users too.
     row.tabIndex = 0;
@@ -120,6 +121,9 @@ const DEFAULT_APP_NAME = "Beat Data Generator";
 applyThemeSeed();
 applyLocale(activeLocale);
 
+// 液态玻璃接管（Transparent Liquid Button）：按钮 + 最近工程行由原版引擎绘制
+const welcomeGlass = initWelcomeGlass();
+
 void window.api.getRecents().then(render);
 
 void window.api.getSettings().then((s) => {
@@ -129,4 +133,5 @@ void window.api.getSettings().then((s) => {
   const el = document.querySelector<HTMLElement>(".brand .name");
   if (el) el.textContent = name;
   document.title = name;
+  welcomeGlass.refreshTheme();
 });

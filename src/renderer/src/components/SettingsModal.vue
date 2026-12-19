@@ -42,6 +42,8 @@ import { useSettingsRowsStore } from "./settings/useSettingsRows";
 import { useSettingsLayout } from "./settings/useSettingsLayout";
 import { useSettingsSearch } from "./settings/useSettingsSearch";
 import { animationsEnabled } from "../services/motion";
+// @ts-ignore -- menu-morph 是纯 JS 模块（引擎侧负责补类型声明）
+import { spring } from "../liquid-glass/menu-morph";
 import type { CatKey } from "./settings/types";
 import UiButton from "./ui/UiButton.vue";
 
@@ -261,6 +263,119 @@ const {
 
 const searching = computed(() => search.value.trim().length > 0);
 
+let searchSpring: ReturnType<typeof spring> | null = null;
+let searchAt = 0;
+let searchGone: number | null = null;
+let searchObserver: MutationObserver | null = null;
+let searchScrollHandler: (() => void) | null = null;
+let searchScrollEl: HTMLElement | null = null;
+let searchPlateLit = false;
+
+function syncSearchPlate(el: HTMLElement): void {
+  const list = el.querySelector<HTMLElement>(".sr-list");
+  const plate = el.querySelector<HTMLElement>(".sr-plate");
+  if (!list || !plate) return;
+  const row = list.querySelector<HTMLElement>(".search-result.active");
+  if (!row) {
+    plate.style.opacity = "0";
+    searchPlateLit = false;
+    return;
+  }
+  const first = !searchPlateLit;
+  plate.style.height = `${row.offsetHeight}px`;
+  if (first) plate.style.transition = "none";
+  plate.style.transform = `translateY(${row.offsetTop}px)`;
+  plate.style.opacity = "1";
+  if (first) {
+    void plate.offsetWidth;
+    plate.style.transition = "";
+  }
+  searchPlateLit = true;
+}
+
+function teardownSearchObservers(): void {
+  if (searchObserver) {
+    searchObserver.disconnect();
+    searchObserver = null;
+  }
+  if (searchScrollEl && searchScrollHandler) {
+    searchScrollEl.removeEventListener("scroll", searchScrollHandler);
+  }
+  searchScrollEl = null;
+  searchScrollHandler = null;
+}
+
+function paintSearchResults(el: HTMLElement, value: number): void {
+  searchAt = value;
+  const t = Math.min(1, Math.max(0, value));
+  const fade =
+    searchGone === null
+      ? 1
+      : Math.min(1, Math.max(0, (value - searchGone) / 0.2));
+  const settled = value === 1;
+  const scale = settled ? "" : `scale(${0.5 + 0.5 * t})`;
+  const surface = el.querySelector<HTMLElement>(".sr-surface");
+  const list = el.querySelector<HTMLElement>(".sr-list");
+  if (surface) {
+    surface.style.transform = scale;
+    surface.style.opacity = String(Math.min(1, t / 0.5) * fade);
+  }
+  if (list) {
+    list.style.transform = scale;
+    list.style.opacity = String(
+      Math.max(0, Math.min(1, (t - 0.2) / 0.6)) * fade * fade,
+    );
+    list.style.filter = t === 1 ? "" : `blur(${4 * (1 - t)}px)`;
+  }
+}
+
+function animateSearchEnter(el: Element, done: () => void): void {
+  const root = el as HTMLElement;
+  teardownSearchObservers();
+  if (searchSpring) searchSpring.stop();
+  searchGone = null;
+  searchPlateLit = false;
+  root.style.pointerEvents = "";
+  paintSearchResults(root, 0);
+  const list = root.querySelector<HTMLElement>(".sr-list");
+  if (list) {
+    searchObserver = new MutationObserver(() => syncSearchPlate(root));
+    searchObserver.observe(list, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+      childList: true,
+    });
+    searchScrollEl = list;
+    searchScrollHandler = () => syncSearchPlate(root);
+    list.addEventListener("scroll", searchScrollHandler, { passive: true });
+    syncSearchPlate(root);
+  }
+  searchSpring = spring(0, 1296, 72, (v: number) =>
+    paintSearchResults(root, v),
+  );
+  searchSpring.set(1, false, 8);
+  done();
+}
+
+function animateSearchLeave(el: Element, done: () => void): void {
+  const root = el as HTMLElement;
+  if (searchSpring) searchSpring.stop();
+  root.style.pointerEvents = "none";
+  const goneAt = searchAt - 0.2;
+  searchGone = goneAt;
+  searchSpring = spring(searchAt, 1296, 72, (v: number) => {
+    paintSearchResults(root, v);
+    const fade = Math.min(1, Math.max(0, (v - goneAt) / 0.2));
+    if (fade < 0.03) {
+      if (searchSpring) searchSpring.stop();
+      teardownSearchObservers();
+      done();
+    }
+  });
+  searchSpring.set(goneAt, false, 0);
+}
+
 /** Clear the query and keep focus in the search box (the clear button vanishes). */
 function clearSearch(): void {
   search.value = "";
@@ -336,40 +451,10 @@ function onPanelKeydown(e: KeyboardEvent): void {
           />
           <header class="head">
             <span class="title">{{ t("settings.title") }}</span>
-            <div class="search" role="search">
-              <Search class="search-icon size-3.5" />
-              <input
-                ref="searchEl"
-                v-model="search"
-                class="search-input"
-                role="combobox"
-                aria-autocomplete="list"
-                :aria-expanded="searching"
-                :aria-controls="
-                  searching ? 'settings-search-results' : undefined
-                "
-                :aria-activedescendant="
-                  searching && searchResults.length
-                    ? `settings-hit-${activeIndex}`
-                    : undefined
-                "
-                :placeholder="t('settings.searchPlaceholder')"
-                :aria-label="t('settings.searchPlaceholder')"
-                @keydown="onSearchKeydown"
-              />
-              <button
-                v-if="search"
-                class="search-clear"
-                :title="t('settings.searchClear')"
-                :aria-label="t('settings.searchClear')"
-                @click="clearSearch()"
-              >
-                <X class="size-3.5" />
-              </button>
-            </div>
             <div class="head-actions">
               <button
-                class="icon-btn"
+                class="icon-btn liquid-glass liquid-icon-btn"
+                data-liquid-icon="sidebar"
                 :title="
                   layout === 'drawer'
                     ? t('settings.expand')
@@ -386,7 +471,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 <Maximize v-else class="size-3.5" />
               </button>
               <button
-                class="close-x"
+                class="close-x liquid-glass liquid-icon-btn"
+                data-liquid-icon="close"
                 :aria-label="t('settings.close')"
                 @click="setSettingsOpen(false)"
               >
@@ -396,63 +482,79 @@ function onPanelKeydown(e: KeyboardEvent): void {
           </header>
 
           <div class="body">
-            <div
-              v-if="searching"
-              id="settings-search-results"
-              class="search-results"
-              role="listbox"
-              :aria-label="t('settings.searchResults')"
+            <Transition
+              :css="false"
+              @enter="animateSearchEnter"
+              @leave="animateSearchLeave"
             >
-              <template v-for="group in searchGroups" :key="group.cat">
-                <div class="sr-group" role="presentation">
-                  <span>{{ group.label }}</span>
-                  <span class="sr-count">{{ group.hits.length }}</span>
-                </div>
-                <button
-                  v-for="{ hit, index } in group.hits"
-                  :id="`settings-hit-${index}`"
-                  :key="`${hit.cat}.${hit.key}`"
-                  type="button"
-                  role="option"
-                  class="search-result"
-                  :class="{ active: index === activeIndex }"
-                  :aria-selected="index === activeIndex"
-                  @click="goToSetting(hit)"
-                  @mouseenter="activeIndex = index"
-                >
-                  <span class="sr-head">
-                    <span class="sr-label">
-                      <template
-                        v-for="(p, pi) in highlightParts(
-                          hit.label,
-                          searchQuery,
-                        )"
-                        :key="pi"
-                      >
-                        <mark v-if="p.hit">{{ p.text }}</mark>
-                        <template v-else>{{ p.text }}</template>
-                      </template>
-                    </span>
-                    <span class="sr-cat">{{ catLabel(hit.cat) }}</span>
-                  </span>
-                  <span v-if="!hit.available" class="sr-unavailable">
-                    {{ t("settings.searchUnavailable") }}
-                  </span>
-                  <span v-if="hit.desc" class="sr-desc">
-                    <template
-                      v-for="(p, pi) in highlightParts(hit.desc, searchQuery)"
-                      :key="pi"
+              <div
+                v-if="searching"
+                id="settings-search-results"
+                class="search-results"
+                role="listbox"
+                :aria-label="t('settings.searchResults')"
+              >
+                <span
+                  class="sr-surface lg-menu-surface lg-glass"
+                  aria-hidden="true"
+                />
+                <div class="sr-list">
+                  <span class="sr-plate" aria-hidden="true" />
+                  <template v-for="group in searchGroups" :key="group.cat">
+                    <div class="sr-group" role="presentation">
+                      <span>{{ group.label }}</span>
+                      <span class="sr-count">{{ group.hits.length }}</span>
+                    </div>
+                    <button
+                      v-for="{ hit, index } in group.hits"
+                      :id="`settings-hit-${index}`"
+                      :key="`${hit.cat}.${hit.key}`"
+                      type="button"
+                      role="option"
+                      class="search-result"
+                      :class="{ active: index === activeIndex }"
+                      :aria-selected="index === activeIndex"
+                      @click="goToSetting(hit)"
+                      @mouseenter="activeIndex = index"
                     >
-                      <mark v-if="p.hit">{{ p.text }}</mark>
-                      <template v-else>{{ p.text }}</template>
-                    </template>
-                  </span>
-                </button>
-              </template>
-              <div v-if="searchResults.length === 0" class="search-empty">
-                {{ t("settings.searchNoResults") }}
+                      <span class="sr-head">
+                        <span class="sr-label">
+                          <template
+                            v-for="(p, pi) in highlightParts(
+                              hit.label,
+                              searchQuery,
+                            )"
+                            :key="pi"
+                          >
+                            <mark v-if="p.hit">{{ p.text }}</mark>
+                            <template v-else>{{ p.text }}</template>
+                          </template>
+                        </span>
+                        <span class="sr-cat">{{ catLabel(hit.cat) }}</span>
+                      </span>
+                      <span v-if="!hit.available" class="sr-unavailable">
+                        {{ t("settings.searchUnavailable") }}
+                      </span>
+                      <span v-if="hit.desc" class="sr-desc">
+                        <template
+                          v-for="(p, pi) in highlightParts(
+                            hit.desc,
+                            searchQuery,
+                          )"
+                          :key="pi"
+                        >
+                          <mark v-if="p.hit">{{ p.text }}</mark>
+                          <template v-else>{{ p.text }}</template>
+                        </template>
+                      </span>
+                    </button>
+                  </template>
+                  <div v-if="searchResults.length === 0" class="search-empty">
+                    {{ t("settings.searchNoResults") }}
+                  </div>
+                </div>
               </div>
-            </div>
+            </Transition>
 
             <nav
               ref="navEl"
@@ -462,33 +564,68 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 'can-right': navCanRight,
               }"
               :aria-label="t('settings.navLabel')"
-              :inert="searching"
-              :aria-hidden="searching || undefined"
               @scroll.passive="updateNavScroll"
             >
-              <template v-for="group in navGroups" :key="group.titleKey">
-                <div class="nav-group-title">{{ t(group.titleKey) }}</div>
+              <div class="nav-search search" role="search">
+                <Search class="search-icon size-3.5" />
+                <input
+                  ref="searchEl"
+                  v-model="search"
+                  class="search-input"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  :aria-expanded="searching"
+                  :aria-controls="
+                    searching ? 'settings-search-results' : undefined
+                  "
+                  :aria-activedescendant="
+                    searching && searchResults.length
+                      ? `settings-hit-${activeIndex}`
+                      : undefined
+                  "
+                  :placeholder="t('settings.searchPlaceholder')"
+                  :aria-label="t('settings.searchPlaceholder')"
+                  @keydown="onSearchKeydown"
+                />
                 <button
-                  v-for="c in group.items"
-                  :key="c.key"
-                  class="nav-item"
-                  :class="{ active: cat === c.key }"
-                  :aria-current="cat === c.key ? 'page' : undefined"
-                  @click="cat = c.key"
+                  v-if="search"
+                  class="search-clear"
+                  :title="t('settings.searchClear')"
+                  :aria-label="t('settings.searchClear')"
+                  @click="clearSearch()"
                 >
-                  <span class="nav-icon">
-                    <component :is="c.icon" class="size-3.5" />
-                  </span>
-                  <span class="nav-label">{{ catLabel(c.key) }}</span>
+                  <X class="size-3.5" />
                 </button>
-              </template>
-              <button
-                v-if="simpleMode"
-                class="nav-note"
-                @click="simpleMode = false"
+              </div>
+              <div
+                class="nav-scroll"
+                :inert="searching"
+                :aria-hidden="searching || undefined"
               >
-                {{ t("settings.simpleModeHint") }}
-              </button>
+                <template v-for="group in navGroups" :key="group.titleKey">
+                  <div class="nav-group-title">{{ t(group.titleKey) }}</div>
+                  <button
+                    v-for="c in group.items"
+                    :key="c.key"
+                    class="nav-item"
+                    :class="{ active: cat === c.key }"
+                    :aria-current="cat === c.key ? 'page' : undefined"
+                    @click="cat = c.key"
+                  >
+                    <span class="nav-icon">
+                      <component :is="c.icon" class="size-3.5" />
+                    </span>
+                    <span class="nav-label">{{ catLabel(c.key) }}</span>
+                  </button>
+                </template>
+                <button
+                  v-if="simpleMode"
+                  class="nav-note"
+                  @click="simpleMode = false"
+                >
+                  {{ t("settings.simpleModeHint") }}
+                </button>
+              </div>
             </nav>
 
             <main
@@ -625,7 +762,10 @@ function onPanelKeydown(e: KeyboardEvent): void {
 .panel {
   position: relative;
   z-index: 1;
-  background: var(--bdg-bg-panel);
+  /* Glisse Sidebar 面板材质：深色半透明 + 背后折射模糊（rgba(47,46,45,.62) 在
+   * 浅色壁纸上的观感；这里压在深色主界面上用更深的同款透明度）。 */
+  background: rgba(24, 24, 24, 0.78);
+  backdrop-filter: blur(28px) saturate(140%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -634,8 +774,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
 .panel.full {
   width: min(1200px, 96vw);
   height: min(860px, 94vh);
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
   box-shadow: 0 18px 60px var(--bdg-shadow);
 }
 .panel.drawer {
@@ -665,12 +805,26 @@ function onPanelKeydown(e: KeyboardEvent): void {
   flex: none;
   display: flex;
   align-items: center;
-  padding: var(--bdg-space);
-  border-bottom: 1px solid var(--bdg-border);
+  gap: 8px;
+  /* Glisse sidebar header：10px 内边距，品牌行 + 搜索行同高 */
+  padding: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .title {
-  font-weight: 600;
+  /* Glisse wordmark：粗体白字 + 右侧灰色小版本号 */
   flex: none;
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand-version {
+  flex: none;
+  margin-left: -2px;
+  transform: translateY(2px);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #a1a1a6;
 }
 .search {
   position: relative;
@@ -678,28 +832,31 @@ function onPanelKeydown(e: KeyboardEvent): void {
   align-items: center;
   flex: 1;
   max-width: 340px;
-  margin: 0 var(--bdg-space);
+  margin-left: auto;
 }
-.search-icon {
-  position: absolute;
-  left: var(--bdg-space-tight);
-  color: var(--bdg-text-dim);
-  pointer-events: none;
-}
+/* Glisse lg-input：40 高、20 圆角胶囊、rgba(40,40,40,.62) 底、无边框 */
 .search-input {
   width: 100%;
-  height: var(--bdg-ctl-lg);
-  padding: 0 32px 0 32px;
-  border-radius: var(--bdg-radius, 8px);
-  border: 1px solid var(--bdg-border);
-  background: var(--bdg-bg-sunken);
-  color: var(--bdg-text);
-  font-size: var(--bdg-fs-13);
+  height: 40px;
+  padding: 0 44px 0 40px;
+  border-radius: 20px;
+  border: none;
+  background: rgba(40, 40, 40, 0.62);
+  color: #fff;
+  font-size: 14px;
   font-family: inherit;
   outline: none;
 }
+.search-icon {
+  position: absolute;
+  left: 14px;
+  width: 16px;
+  height: 16px;
+  color: rgba(255, 255, 255, 0.66);
+  pointer-events: none;
+}
 .search-input:focus {
-  border-color: var(--bdg-border-strong);
+  background: rgba(48, 48, 48, 0.72);
 }
 /* The dialog removes the native outline globally; give the keyboard focus a
    visible ring so the search field is clearly the active control. */
@@ -708,7 +865,25 @@ function onPanelKeydown(e: KeyboardEvent): void {
   outline-offset: 1px;
 }
 .search-input::placeholder {
-  color: var(--bdg-text-faint);
+  color: rgba(235, 235, 245, 0.4);
+}
+/* Glisse 搜索框右侧的 "/" 键提示：20x20、白 9% 底、6 圆角 */
+.search-kbd {
+  position: absolute;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(235, 235, 245, 0.6);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  pointer-events: none;
 }
 .search-clear {
   position: absolute;
@@ -835,39 +1010,26 @@ function onPanelKeydown(e: KeyboardEvent): void {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--bdg-space-tight);
+  gap: 8px;
 }
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--bdg-ctl-sm);
-  height: var(--bdg-ctl-sm);
-  border: none;
-  background: none;
-  color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 8px);
-  cursor: pointer;
-}
-.icon-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
-  color: var(--bdg-text);
-}
+/* Glisse sidebar trigger：34x34 圆角方块按钮，白 8% 底 */
+.icon-btn,
 .close-x {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--bdg-ctl-sm);
-  height: var(--bdg-ctl-sm);
-  background: none;
+  width: 34px;
+  height: 34px;
   border: none;
-  color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 8px);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
   cursor: pointer;
 }
+.icon-btn:hover,
 .close-x:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
-  color: var(--bdg-text);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
 .body {
   position: relative;
@@ -878,59 +1040,73 @@ function onPanelKeydown(e: KeyboardEvent): void {
 }
 .nav {
   flex: none;
-  width: 176px;
+  /* Glisse sidebar：280 宽面板，内容左右 10px 内边距 */
+  width: 280px;
   min-height: 0;
   overflow-y: auto;
-  border-right: 1px solid var(--bdg-border);
-  padding: var(--bdg-space-tight);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 14px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: var(--bdg-space-micro);
 }
+/* Glisse 分组标签：11px/600，半透明浅灰，常规大小写、无字距 */
 .nav-group-title {
-  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space-micro);
-  font-size: var(--bdg-fs-11);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bdg-text-faint);
+  height: 24px;
+  line-height: 24px;
+  padding: 0 8px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(235, 235, 245, 0.6);
 }
-.nav-group-title:first-child {
-  padding-top: var(--bdg-space-micro);
+.nav-group-title:not(:first-child) {
+  margin-top: 14px;
 }
 .nav-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Glisse 菜单行：30 高、8 圆角、4x8 内边距、图标与文字 8px 间距 */
 .nav-item {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: var(--bdg-space-tight);
+  gap: 8px;
+  height: 30px;
   border: none;
   background: transparent;
-  color: var(--bdg-text);
-  padding: var(--bdg-space-tight) var(--bdg-space);
-  border-radius: var(--bdg-radius, 8px);
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 8px;
   cursor: pointer;
-  font-size: var(--bdg-fs-13);
+  font-size: 13px;
+  font-weight: 500;
   text-align: left;
   font-family: inherit;
 }
 .nav-item:hover {
-  background: rgb(var(--bdg-neutral) / 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
 .nav-item.active {
-  background: rgb(var(--bdg-accent-rgb) / 0.16);
-  color: var(--bdg-accent);
-  font-weight: 600;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
+/* Glisse 行图标：18x18，品牌蓝 #0091ff */
 .nav-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  opacity: 0.9;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #0091ff;
+}
+.nav-icon :deep(svg) {
+  width: 18px;
+  height: 18px;
 }
 .nav-note {
   margin-top: auto;

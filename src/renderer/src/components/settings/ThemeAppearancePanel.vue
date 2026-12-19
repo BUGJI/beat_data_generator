@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
+import { LayoutGrid, Maximize2, Minimize2 } from "@lucide/vue";
 import { useSettingsStore } from "../../stores/settings";
 import { backgroundImageUrl } from "../../services/settingsEffects";
 import {
@@ -47,9 +48,21 @@ const backgroundFit = computed<string>({
   set: (v: string) => void patchSettings({ backgroundFit: v as BackgroundFit }),
 });
 const backgroundFitOptions = computed(() => [
-  { value: "cover", label: t("settings.display.appearance.fitCover") },
-  { value: "contain", label: t("settings.display.appearance.fitContain") },
-  { value: "tile", label: t("settings.display.appearance.fitTile") },
+  {
+    value: "cover",
+    label: t("settings.display.appearance.fitCover"),
+    icon: Maximize2,
+  },
+  {
+    value: "contain",
+    label: t("settings.display.appearance.fitContain"),
+    icon: Minimize2,
+  },
+  {
+    value: "tile",
+    label: t("settings.display.appearance.fitTile"),
+    icon: LayoutGrid,
+  },
 ]);
 const backgroundBlur = computed({
   get: () => settings.settings.backgroundBlur,
@@ -193,6 +206,8 @@ const uiShadow = computed({
     <UiSwitch
       :model-value="uiBlur"
       :aria-label="t('settings.display.appearance.uiBlur')"
+      size="lg"
+      class="liquid-switch"
       @update:model-value="(v: boolean) => (uiBlur = v)"
     />
   </div>

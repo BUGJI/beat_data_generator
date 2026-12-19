@@ -196,7 +196,12 @@ onBeforeUnmount(() => {
         />
       </div>
       <div class="rate-ctl" :title="t('transport.pitchTooltip')">
-        <UiSwitch v-model="pitchFollow" :label="t('transport.pitchFollow')" />
+        <UiSwitch
+          v-model="pitchFollow"
+          :label="t('transport.pitchFollow')"
+          size="lg"
+          class="liquid-switch"
+        />
         <span class="rate-label">{{ t("transport.pitchFollow") }}</span>
       </div>
       <span
@@ -211,7 +216,7 @@ onBeforeUnmount(() => {
     <div class="tr-controls">
       <UiTooltip :content="t('transport.backStart')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :disabled="!hasAudio"
           :aria-label="t('transport.backStart')"
           @click="seekTo(0)"
@@ -224,7 +229,7 @@ onBeforeUnmount(() => {
         side="top"
       >
         <button
-          class="btn-big"
+          class="btn-big liquid-tinted"
           :class="{ playing }"
           :disabled="!hasAudio"
           :aria-label="playing ? t('transport.pause') : t('transport.play')"
@@ -236,7 +241,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="t('transport.stop')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :disabled="!hasAudio"
           :aria-label="t('transport.stop')"
           @click="stop()"
@@ -246,7 +251,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="loopTip" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :class="{ on: loopOn }"
           :disabled="!hasAudio"
           :aria-label="t('transport.loop')"
@@ -258,7 +263,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="t('transport.gridClickTip')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :class="{ on: gridClickOn }"
           :disabled="!hasAudio"
           :aria-label="t('transport.gridClick')"
@@ -306,7 +311,7 @@ onBeforeUnmount(() => {
 
     <div class="tr-right">
       <button
-        class="btn-icon mute-btn"
+        class="btn-icon mute-btn liquid-glass"
         :aria-label="t('transport.mute')"
         :title="muted ? t('transport.unmute') : t('transport.mute')"
         @click="toggleMute()"
@@ -332,7 +337,7 @@ onBeforeUnmount(() => {
   flex: none;
   height: var(--bdg-transport-h);
   /* Equal side columns keep the transport controls centred on the window
-     regardless of how wide the rate / volume groups are. */
+  regardless of how wide the rate / volume groups are. */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: stretch;
@@ -424,13 +429,16 @@ onBeforeUnmount(() => {
 .btn-icon {
   width: var(--bdg-ctl-md);
   height: var(--bdg-ctl-md);
+  /* 胶囊/圆形（与原版 LiquidButton 及 Glisse toolbar item 一致）；
+  之前是 8px 方角，玻璃壳照抄后整排走带按钮变成圆角方块。 */
+  border-radius: 999px;
 }
 .btn-icon:hover:not(:disabled) {
-  background: rgb(var(--bdg-neutral) / 0.12);
+  color: var(--bdg-text);
 }
 .btn-icon.on:not(:disabled) {
   color: var(--bdg-accent);
-  background: rgb(var(--bdg-accent-rgb) / 0.16);
+  background: transparent;
 }
 .reset-rate {
   cursor: pointer;
@@ -466,17 +474,15 @@ onBeforeUnmount(() => {
   width: var(--bdg-ctl-sm);
   height: var(--bdg-ctl-sm);
 }
-/* Primary action: one flat accent fill, no gradient and no glow. The playing
-   state swaps the icon and adds a ring instead of switching hue. */
 .btn-big {
   width: var(--bdg-ctl-xl);
   height: var(--bdg-ctl-xl);
   border-radius: 50%;
-  background: var(--bdg-accent);
-  color: rgb(var(--bdg-bg-rgb));
+  background: transparent;
+  color: #fff;
 }
 .btn-big:hover:not(:disabled) {
-  filter: brightness(1.08);
+  color: #fff;
 }
 .btn-big.playing {
   box-shadow:
@@ -519,6 +525,12 @@ button:disabled {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
+  /* 玻璃滑块的 thumb 是 40×24，值在最左时 tx 被钳在 -10px（按下再放大 1.5× →
+  左半截能伸到轨道外 20px），正好压在「音量」最后半个字上。把标签往左挪 4px
+  （只吃掉与静音按钮 8px 间距的一半，不碰圆形玻璃底），右侧补 16px 余量：
+  轨道起点离文字 24px，滑到最左、thumb 放大到 60px 时还留 4px，松手（40px）留 14px。 */
+  margin-left: -4px;
+  margin-right: 16px;
 }
 .vol-slider {
   flex: 1;
@@ -535,9 +547,6 @@ button:disabled {
     width: 80px;
   }
 }
-
-/* Dropping the text labels keeps the rate cluster on one line; the number
-   input, switch and buttons keep their tooltips and accessible names. */
 @media (max-width: 1100px) {
   .transport {
     gap: var(--bdg-space-tight);
@@ -551,7 +560,6 @@ button:disabled {
   .rate-label {
     display: none;
   }
-  /* Keep the one-click 1× reset; it is narrow and often used. */
   .reset-rate {
     display: inline-block;
   }
@@ -568,9 +576,6 @@ button:disabled {
     width: min(200px, 26vw);
   }
 }
-
-/* Below this the single row would clip, so stack the volume under the
-   transport instead of shrinking every control. */
 @media (max-width: 950px) {
   .transport {
     height: auto;
@@ -604,7 +609,6 @@ button:disabled {
     width: 100px;
   }
 }
-
 @media (max-width: 760px) {
   .tr-time .sep,
   .tr-time .total {

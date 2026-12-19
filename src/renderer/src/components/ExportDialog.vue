@@ -8,7 +8,13 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { X } from "@lucide/vue";
+import {
+  Clapperboard,
+  FileText,
+  ListChecks,
+  SquareCheckBig,
+  X,
+} from "@lucide/vue";
 import { useUiStore } from "../stores/ui";
 import {
   duplicateCount,
@@ -42,17 +48,23 @@ const available = computed(() =>
 const duplicates = computed(() => duplicateCount(scope.value, decimals.value));
 
 const formatOptions = computed(() => [
-  { value: "timestamps", label: t("exportDialog.timestamps") },
-  { value: "edl", label: t("exportDialog.edl") },
+  {
+    value: "timestamps",
+    label: t("exportDialog.timestamps"),
+    icon: FileText,
+  },
+  { value: "edl", label: t("exportDialog.edl"), icon: Clapperboard },
 ]);
 
 const scopeOptions = computed(() => [
   {
     value: "all",
     label: t("exportDialog.scopeAll", { n: stats.value.exportable }),
+    icon: ListChecks,
   },
   {
     value: "selection",
+    icon: SquareCheckBig,
     label: canSelection.value
       ? t("exportDialog.scopeSelection", { n: stats.value.selectedExportable })
       : t("exportDialog.noSelection"),
@@ -116,7 +128,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         <header class="head">
           <span class="title">{{ t("exportDialog.title") }}</span>
           <button
-            class="close-x"
+            class="close-x liquid-glass liquid-card-circle"
+            data-liquid-icon="close"
             :title="t('a11y.close')"
             :aria-label="t('a11y.close')"
             @click="close"
@@ -128,11 +141,19 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         <div class="body">
           <div class="row">
             <span class="label">{{ t("exportDialog.format") }}</span>
-            <UiRadioGroup v-model="ui.exportKind" :options="formatOptions" />
+            <UiRadioGroup
+              v-model="ui.exportKind"
+              :options="formatOptions"
+              class="row-tabs"
+            />
           </div>
           <div class="row">
             <span class="label">{{ t("exportDialog.scope") }}</span>
-            <UiRadioGroup v-model="scope" :options="scopeOptions" />
+            <UiRadioGroup
+              v-model="scope"
+              :options="scopeOptions"
+              class="row-tabs"
+            />
           </div>
 
           <div class="summary">
@@ -177,6 +198,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             <UiSwitch
               v-model="mergeDuplicates"
               :label="t('exportDialog.mergeDuplicates')"
+              size="lg"
+              class="liquid-switch"
             />
           </div>
           <div
@@ -270,12 +293,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   height: var(--bdg-ctl-sm);
   border: none;
   border-radius: var(--bdg-radius, 8px);
+  /* 底色交给 .liquid-css-glass（CSS 玻璃）；这里只负责图标颜色。
+  * 弹窗是 .mask 里的 z 60 堆叠上下文，WebGL 画布（z 149）会整块盖过来，
+  * 所以弹窗内的控件一律走 CSS 玻璃。 */
   background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
 }
 .close-x:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text);
 }
 .body {
@@ -291,6 +316,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   justify-content: space-between;
   gap: var(--bdg-space-tight);
 }
+.row-tabs {
+  width: 330px;
+  max-width: 100%;
+  flex: none;
+}
 .label {
   flex: none;
   font-size: var(--bdg-fs-12);
@@ -302,7 +332,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   gap: var(--bdg-space-micro);
   min-width: 0;
 }
-/* Summary sits on a sunken surface; the panel already provides the frame. */
 .summary {
   display: flex;
   flex-direction: column;

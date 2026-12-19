@@ -37,8 +37,7 @@ import { useBeatFlash } from "./project/useBeatFlash";
 import { useProjectStats } from "./project/useProjectStats";
 import UiButton from "./ui/UiButton.vue";
 import UiCombobox from "./ui/UiCombobox.vue";
-import UiDropdownItem from "./ui/UiDropdownItem.vue";
-import UiDropdownMenu from "./ui/UiDropdownMenu.vue";
+import GlisseMenu from "./ui/GlisseMenu.vue";
 import UiIconButton from "./ui/UiIconButton.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import PluginBarButtons from "./PluginBarButtons.vue";
@@ -83,39 +82,44 @@ const quickLabel = (key: string): string | undefined =>
   quickLabels.value ? t(key) : undefined;
 
 function onFxSelect(value: string): void {
-  // Checking only fixes the set; the left-click master switch turns it on/off.
-  toggleBeatFxSelected(value as BeatFxId);
+  const fx = value as BeatFxId;
+  toggleBeatFxSelected(fx);
+  // Checking an effect from the menu should take effect immediately even if
+  // the session master switch had been turned off by the quick button.
+  if (beatFxSelected(fx) && !settings.settings.beatFxMaster) {
+    void patchSettings({ beatFxMaster: true });
+  }
 }
 
-/** Left-click master switch for every checked effect. */
+/** Left-click always opens/toggles the effect selection menu. */
 function toggleMasterFx(): void {
-  if (fxMenuOpen.value) {
-    fxMenuOpen.value = false;
-    return;
-  }
-  // Nothing checked yet: open the list instead of toggling a dead switch.
-  if (!fxSelectedAny.value) {
-    fxMenuOpen.value = true;
-    return;
-  }
-  void patchSettings({ beatFxMaster: !settings.settings.beatFxMaster });
+  fxMenuOpen.value = !fxMenuOpen.value;
 }
 
 /**
- * Left-click toggles every checked effect; right-click opens the checkbox
- * list. reka-ui's trigger listens for `onClick`, so the toggle is handled in
- * the capture phase and stopped before the trigger can open the menu.
- * Enter/Space are handled directly for the same reason; ArrowDown still opens
- * the menu.
+ * The quick-bar effect button (and the menu it opens) shares one GlisseMenu.
+ * Capture-phase handling in the wrapper opens/closes the menu on left click
+ * without letting the trigger swallow it; clicks inside the morphing menu
+ * card are ignored so menu items can toggle effects and keep the menu open.
  */
 function onFxClick(e: MouseEvent): void {
   if (e.button !== 0) return;
+  if (
+    e.target instanceof Element &&
+    e.target.closest(".lg-menu-card, .lg-menu-host, [role=menu]")
+  )
+    return;
   e.stopPropagation();
   toggleMasterFx();
 }
 
 function onFxKeydown(e: KeyboardEvent): void {
   if (e.key !== "Enter" && e.key !== " ") return;
+  if (
+    e.target instanceof Element &&
+    e.target.closest(".lg-menu-card, .lg-menu-host, [role=menu]")
+  )
+    return;
   e.stopPropagation();
   e.preventDefault();
   toggleMasterFx();
@@ -257,11 +261,12 @@ async function onDetectBpm(): Promise<void> {
           v-if="!hasAudio"
           variant="solid"
           size="sm"
+          class="liquid-tinted"
           @click="openAudioDialog()"
         >
           {{ t("sidebar.chooseSong") }}
         </UiButton>
-        <UiButton v-else size="sm" @click="relinkAudio()">
+        <UiButton v-else size="sm" class="liquid-tinted" @click="relinkAudio()">
           {{ t("sidebar.relink") }}
         </UiButton>
       </div>
@@ -279,27 +284,31 @@ async function onDetectBpm(): Promise<void> {
               :precision="freeInput ? undefined : 1"
               class="bpm-input"
             />
-            <UiButton
-              size="sm"
-              class="detect-btn"
-              :title="t('sidebar.detectBpmTip')"
-              :loading="detecting"
-              :disabled="detecting || analysis.analyzing"
-              @click="onDetectBpm"
-            >
-              {{ t("sidebar.detectBpm") }}
-            </UiButton>
-            <UiButton
-              size="sm"
-              class="tap-btn"
-              :title="t('sidebar.tapTempoTip')"
-              @click="onTapTempo"
-            >
-              {{ t("sidebar.tapTempo") }}
-              <span v-if="tapTempoState.count > 1" class="tap-count num">
-                {{ tapTempoState.count }}
-              </span>
-            </UiButton>
+            <div class="tb-plain">
+              <UiButton
+                size="sm"
+                :liquid="false"
+                class="detect-btn"
+                :title="t('sidebar.detectBpmTip')"
+                :loading="detecting"
+                :disabled="detecting || analysis.analyzing"
+                @click="onDetectBpm"
+              >
+                {{ t("sidebar.detectBpm") }}
+              </UiButton>
+              <UiButton
+                size="sm"
+                :liquid="false"
+                class="tap-btn"
+                :title="t('sidebar.tapTempoTip')"
+                @click="onTapTempo"
+              >
+                {{ t("sidebar.tapTempo") }}
+                <span v-if="tapTempoState.count > 1" class="tap-count num">
+                  {{ tapTempoState.count }}
+                </span>
+              </UiButton>
+            </div>
           </div>
         </label>
         <label class="field">
@@ -416,92 +425,107 @@ async function onDetectBpm(): Promise<void> {
           :style="overlapStyle"
           :title="t('follow.overlapTip')"
         />
-        <UiIconButton
-          :title="followTip"
-          :active="followOn"
-          :pressed="followOn"
-          :label="quickLabel('follow.lblFollow')"
-          @click="clickFollow()"
-        >
-          <ArrowRight :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <UiIconButton
-          :title="t('sidebar.snapToGrid')"
-          :active="view.snapEnabled"
-          :pressed="view.snapEnabled"
-          :label="quickLabel('follow.lblSnap')"
-          @click="toggleSnap()"
-        >
-          <Grid2x2 :size="15" />
-        </UiIconButton>
-        <UiIconButton
-          :title="t('follow.magnetTip')"
-          :active="view.magnetEnabled"
-          :pressed="view.magnetEnabled"
-          :disabled="!view.snapEnabled"
-          :label="quickLabel('follow.lblMagnet')"
-          @click="view.magnetEnabled = !view.magnetEnabled"
-        >
-          <Magnet :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <UiIconButton
-          :title="t('follow.quickTip')"
-          :active="ui.quickPlace"
-          :pressed="ui.quickPlace"
-          :label="quickLabel('follow.lblPlace')"
-          @click="ui.quickPlace = !ui.quickPlace"
-        >
-          <ListChecks :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <span
-          class="fx-quick"
-          @click.capture="onFxClick"
-          @keydown.capture="onFxKeydown"
-          @contextmenu.prevent="fxMenuOpen = true"
-        >
-          <UiDropdownMenu v-model:open="fxMenuOpen" @select="onFxSelect">
-            <template #trigger>
-              <UiIconButton
-                :title="fxTitle"
-                :active="fxActive"
-                :pressed="fxActive"
-                :label="quickLabel('follow.lblFx')"
+        <div class="pb-group" role="group">
+          <UiIconButton
+            :title="followTip"
+            :active="followOn"
+            :pressed="followOn"
+            bare
+            :label="quickLabel('follow.lblFollow')"
+            @click="clickFollow()"
+          >
+            <ArrowRight :size="15" />
+          </UiIconButton>
+          <span class="quick-divider" />
+          <UiIconButton
+            :title="t('sidebar.snapToGrid')"
+            :active="view.snapEnabled"
+            :pressed="view.snapEnabled"
+            bare
+            :label="quickLabel('follow.lblSnap')"
+            @click="toggleSnap()"
+          >
+            <Grid2x2 :size="15" />
+          </UiIconButton>
+          <UiIconButton
+            :title="t('follow.magnetTip')"
+            :active="view.magnetEnabled"
+            :pressed="view.magnetEnabled"
+            bare
+            :disabled="!view.snapEnabled"
+            :label="quickLabel('follow.lblMagnet')"
+            @click="view.magnetEnabled = !view.magnetEnabled"
+          >
+            <Magnet :size="15" />
+          </UiIconButton>
+        </div>
+        <div class="pb-group" role="group">
+          <UiIconButton
+            :title="t('follow.quickTip')"
+            :active="ui.quickPlace"
+            :pressed="ui.quickPlace"
+            bare
+            :label="quickLabel('follow.lblPlace')"
+            @click="ui.quickPlace = !ui.quickPlace"
+          >
+            <ListChecks :size="15" />
+          </UiIconButton>
+          <span
+            class="fx-quick"
+            @click.capture="onFxClick"
+            @keydown.capture="onFxKeydown"
+            @contextmenu.prevent="fxMenuOpen = true"
+          >
+            <GlisseMenu v-model:open="fxMenuOpen" @select="onFxSelect">
+              <template #trigger>
+                <UiIconButton
+                  :title="fxTitle"
+                  :active="fxActive"
+                  :pressed="fxActive"
+                  bare
+                  class="fx-btn"
+                  :label="quickLabel('follow.lblFx')"
+                >
+                  <Sparkles :size="15" />
+                </UiIconButton>
+              </template>
+              <button
+                v-for="fx in BEAT_FX_IDS"
+                :key="fx"
+                type="button"
+                role="menuitem"
+                class="fx-item"
+                :class="{ on: beatFxSelected(fx) }"
+                :aria-checked="beatFxSelected(fx)"
+                :title="t('follow.fxTip')"
+                @click.prevent.stop="onFxSelect(fx)"
               >
-                <Sparkles :size="15" />
-              </UiIconButton>
-            </template>
-            <UiDropdownItem
-              v-for="fx in BEAT_FX_IDS"
-              :key="fx"
-              :value="fx"
-              keep-open
-              :title="t('follow.fxTip')"
-            >
-              <Check v-if="beatFxSelected(fx)" :size="14" />
-              <span v-else class="w-[14px]" />
-              <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
-            </UiDropdownItem>
-          </UiDropdownMenu>
-        </span>
-        <UiIconButton
-          :title="t('follow.timeAlignTip')"
-          :active="ui.timeAlign"
-          :pressed="ui.timeAlign"
-          :label="quickLabel('follow.lblTimeAlign')"
-          @click="toggleTimeAlign()"
-        >
-          <Clock :size="15" />
-        </UiIconButton>
-        <UiIconButton
-          :title="t('follow.alignTip')"
-          :label="quickLabel('follow.lblAlign')"
-          @click="onAlignMarkers"
-        >
-          <AlignJustify :size="15" />
-        </UiIconButton>
+                <Check v-if="beatFxSelected(fx)" :size="14" />
+                <span v-else class="w-[14px]" />
+                <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
+              </button>
+            </GlisseMenu>
+          </span>
+          <span class="quick-divider" />
+          <UiIconButton
+            :title="t('follow.timeAlignTip')"
+            :active="ui.timeAlign"
+            :pressed="ui.timeAlign"
+            bare
+            :label="quickLabel('follow.lblTimeAlign')"
+            @click="toggleTimeAlign()"
+          >
+            <Clock :size="15" />
+          </UiIconButton>
+          <UiIconButton
+            :title="t('follow.alignTip')"
+            bare
+            :label="quickLabel('follow.lblAlign')"
+            @click="onAlignMarkers"
+          >
+            <AlignJustify :size="15" />
+          </UiIconButton>
+        </div>
         <PluginBarButtons />
       </div>
     </div>
@@ -633,16 +657,20 @@ async function onDetectBpm(): Promise<void> {
 .pb-quick {
   display: flex;
   align-items: center;
-  gap: var(--bdg-space-tight);
-  padding-top: var(--bdg-space-tight);
-  border-top: 1px solid var(--bdg-border);
+  gap: 8px;
 }
-/* Labels widen every button, so let the row wrap instead of overflowing. */
+.pb-group {
+  gap: 2px;
+  max-width: 100%;
+}
+.pb-quick .fx-quick {
+  display: inline-flex;
+  align-items: center;
+}
 .pb-quick.with-labels {
   flex-wrap: wrap;
   row-gap: var(--bdg-space-micro);
 }
-/* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
 .beat-ind {
   flex: none;
   width: 16px;
@@ -655,13 +683,11 @@ async function onDetectBpm(): Promise<void> {
 }
 .quick-divider {
   width: 1px;
-  height: 16px;
-  background: var(--bdg-border);
-  margin: 0 var(--bdg-space-micro);
+  height: 14px;
+  background: rgb(255 255 255 / 0.14);
+  margin: 0 2px;
   flex: none;
 }
-/* Readout chips: "core" always folds the secondary ones; "auto" folds them on
-   narrow windows, where the quick row already wraps. */
 .pb-chips.chips-core .chip-extra {
   display: none;
 }
@@ -679,8 +705,6 @@ async function onDetectBpm(): Promise<void> {
   color: var(--bdg-text);
   font-weight: 600;
 }
-/* Narrow windows: tighten gaps, then let the quick row wrap instead of
-   squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
 @media (max-width: 1280px) {
   .pb-chips {
     gap: var(--bdg-space-tight);
