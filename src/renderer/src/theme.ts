@@ -5,6 +5,7 @@ import {
   normalizeHex,
   rgba,
   RETIRED_PRESET_ALIASES,
+  THEME_PRESETS,
   THEME_TOKEN_ORDER,
   type ThemeOverrides,
   type ThemeSpec,
@@ -164,14 +165,47 @@ export function buildCanvasColors(spec: ThemeSpec): CanvasColors {
   };
 }
 
+/** Dark base used when the liquid-glass skin is paired with a light preset. */
+const GLASS_DARK_SURFACES = THEME_PRESETS.find((p) => p.id === "default")!.spec;
+
+/**
+ * Liquid-glass chrome is dark-only (fixed dark wallpapers/highlights/WebGL
+ * tint). A light preset would paint dark text tokens over that dark chrome and
+ * leave panels unreadable, so keep the user's accent/semantic colors but pin
+ * the surface/text tokens to the dark base while glass mode is active.
+ */
+export function glassThemeSpec(spec: ThemeSpec): ThemeSpec {
+  if (!isLightColor(spec.bg)) return spec;
+  const base = GLASS_DARK_SURFACES;
+  return {
+    ...spec,
+    bg: base.bg,
+    panel: base.panel,
+    raised: base.raised,
+    sunken: base.sunken,
+    menu: base.menu,
+    text: base.text,
+    textDim: base.textDim,
+    neutral: base.neutral,
+    laneBpmBg: base.laneBpmBg,
+    laneMarkerBg: base.laneMarkerBg,
+    laneMarkerAlt: base.laneMarkerAlt,
+    markerDim: base.markerDim,
+    bpmPointSelected: base.bpmPointSelected,
+  };
+}
+
 /** Apply a resolved spec to the document + canvas palette. Session-persistent
  *  overrides are NOT stored here; this only paints the current theme. */
 export function applyTheme(spec: ThemeSpec): void {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(buildCssVars(spec))) {
+  const glass = root.getAttribute("data-bdg-theme") === "glass";
+  const effective = glass ? glassThemeSpec(spec) : spec;
+  for (const [name, value] of Object.entries(buildCssVars(effective))) {
     root.style.setProperty(name, value);
   }
   // Light themes use Element Plus's light base; dark themes keep the dark base.
-  root.classList.toggle("dark", !isLightColor(spec.bg));
-  Object.assign(COLORS, buildCanvasColors(spec));
+  // Glass always keeps dark chrome regardless of the selected preset.
+  root.classList.toggle("dark", glass || !isLightColor(effective.bg));
+  Object.assign(COLORS, buildCanvasColors(effective));
 }

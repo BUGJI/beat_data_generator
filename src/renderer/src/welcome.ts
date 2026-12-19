@@ -86,7 +86,7 @@ function render(items: RecentProject[]): void {
   }
   for (const item of items) {
     const row = document.createElement("div");
-    row.className = "item liquid-glass";
+    row.className = glassMode ? "item liquid-glass" : "item";
     // The rows are click targets only; make them real buttons for keyboard and
     // screen-reader users too.
     row.tabIndex = 0;
@@ -118,11 +118,25 @@ document.getElementById("btn-open")!.addEventListener("click", () => {
 
 const DEFAULT_APP_NAME = "Beat Data Generator";
 
+let welcomeGlass: { refreshTheme: () => void } | null = null;
+let glassMode = true;
+try {
+  glassMode = localStorage.getItem("bdg.theme.mode") !== "classic";
+} catch {
+  /* storage may be unavailable; default to glass */
+}
+
 applyThemeSeed();
 applyLocale(activeLocale);
 
 // 液态玻璃接管（Transparent Liquid Button）：按钮 + 最近工程行由原版引擎绘制
-const welcomeGlass = initWelcomeGlass();
+if (glassMode) {
+  welcomeGlass = initWelcomeGlass();
+} else {
+  for (const el of document.querySelectorAll(".liquid-glass")) {
+    el.classList.remove("liquid-glass");
+  }
+}
 
 void window.api.getRecents().then(render);
 
@@ -133,5 +147,5 @@ void window.api.getSettings().then((s) => {
   const el = document.querySelector<HTMLElement>(".brand .name");
   if (el) el.textContent = name;
   document.title = name;
-  welcomeGlass.refreshTheme();
+  welcomeGlass?.refreshTheme();
 });
