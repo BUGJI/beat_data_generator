@@ -13,7 +13,13 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
 import { welcomeText } from "./i18n/welcomeMessages";
-import { initWelcomeGlass } from "./welcome-glass";
+import { initWelcomeGlass, type WelcomeGlassController } from "./welcome-glass";
+import {
+  detectWebGL2,
+  THEME_MODE_KEY,
+  readStoredThemeMode,
+  resolveUsableThemeMode,
+} from "./theme-boot-core";
 
 function basename(p: string): string {
   return p.split(/[\\/]/).pop() || p;
@@ -118,13 +124,15 @@ document.getElementById("btn-open")!.addEventListener("click", () => {
 
 const DEFAULT_APP_NAME = "Beat Data Generator";
 
-let welcomeGlass: { refreshTheme: () => void } | null = null;
-let glassMode = true;
-try {
-  glassMode = localStorage.getItem("bdg.theme.mode") !== "classic";
-} catch {
-  /* storage may be unavailable; default to glass */
-}
+let welcomeGlass: WelcomeGlassController | null = null;
+const glassMode =
+  resolveUsableThemeMode(readStoredThemeMode(), detectWebGL2()) === "glass";
+
+// The welcome window can stay open while the main window toggles the theme.
+// Follow the persisted mode so both windows agree on glass vs classic.
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key === THEME_MODE_KEY) location.reload();
+});
 
 applyThemeSeed();
 applyLocale(activeLocale);

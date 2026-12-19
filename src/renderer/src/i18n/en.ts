@@ -241,6 +241,18 @@ export default {
   },
   settings: {
     title: "Settings",
+    experimental: {
+      section: "Experimental",
+      liquidGlass: "Liquid Glass",
+      enableTip: "Enable the Liquid Glass theme",
+      disableTip: "Turn off Liquid Glass and restore the classic theme",
+      saveFailed:
+        "Could not save a recovery snapshot of the current project, so the theme was not switched.",
+      webglUnavailable:
+        "WebGL2 is not available in this environment, so the Liquid Glass theme cannot be enabled.",
+      recoveryPending:
+        "A recovery prompt is waiting for your choice. Handle it before switching themes.",
+    },
     done: "Done",
     close: "Close",
     simpleModeHint: "Show all settings",

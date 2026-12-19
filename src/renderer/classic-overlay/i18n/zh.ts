@@ -230,6 +230,15 @@ export default {
   },
   settings: {
     title: "设置",
+    experimental: {
+      section: "实验性功能",
+      liquidGlass: "液态玻璃",
+      enableTip: "开启液态玻璃主题",
+      disableTip: "关闭液态玻璃主题，恢复原版主题",
+      saveFailed: "无法保存当前工程的恢复快照，已取消主题切换。",
+      webglUnavailable: "当前环境不支持 WebGL2，无法启用液态玻璃主题。",
+      recoveryPending: "还有待处理的恢复提示，请先处理后再切换主题。",
+    },
     done: "完成",
     close: "关闭",
     simpleModeHint: "显示全部设置",

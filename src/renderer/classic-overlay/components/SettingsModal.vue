@@ -41,6 +41,8 @@ import AboutBlock from "./settings/custom/AboutBlock.vue";
 import { useSettingsRowsStore } from "./settings/useSettingsRows";
 import { useSettingsLayout } from "./settings/useSettingsLayout";
 import { useSettingsSearch } from "./settings/useSettingsSearch";
+import { useVerticalSettingsNav } from "./settings/useVerticalSettingsNav";
+import ExperimentalThemeRow from "./settings/ExperimentalThemeRow.vue";
 import { animationsEnabled } from "../services/motion";
 import type { CatKey } from "./settings/types";
 import UiButton from "./ui/UiButton.vue";
@@ -159,6 +161,7 @@ const contentEl = ref<HTMLElement | null>(null);
 const searchEl = ref<HTMLInputElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
 const navEl = ref<HTMLElement | null>(null);
+const verticalNav = useVerticalSettingsNav(navEl);
 let lastFocused: HTMLElement | null = null;
 
 // Narrow panels turn the category list into a horizontal strip. Track whether
@@ -489,6 +492,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
               >
                 {{ t("settings.simpleModeHint") }}
               </button>
+              <ExperimentalThemeRow v-if="verticalNav" :in-sidebar="true" />
             </nav>
 
             <main
@@ -528,6 +532,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
               >
                 <AboutBlock />
               </SettingsPage>
+              <ExperimentalThemeRow v-if="!verticalNav" />
             </main>
           </div>
 

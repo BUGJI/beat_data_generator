@@ -241,6 +241,18 @@ export default {
   },
   settings: {
     title: "설정",
+    experimental: {
+      section: "실험적 기능",
+      liquidGlass: "리퀴드 글라스",
+      enableTip: "리퀴드 글라스 테마 켜기",
+      disableTip: "리퀴드 글라스를 끄고 클래식 테마로 되돌리기",
+      saveFailed:
+        "현재 프로젝트의 복구 스냅샷을 저장할 수 없어 테마를 전환하지 않았습니다.",
+      webglUnavailable:
+        "이 환경에서는 WebGL2를 사용할 수 없어 리퀴드 글라스 테마를 켤 수 없습니다.",
+      recoveryPending:
+        "처리 대기 중인 복구 안내가 있습니다. 먼저 처리한 뒤 테마를 전환하세요.",
+    },
     done: "완료",
     close: "닫기",
     simpleModeHint: "모든 설정 표시",

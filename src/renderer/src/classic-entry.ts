@@ -1,3 +1,3 @@
-import "./theme-boot.js";
-import "./theme-classic-toggle.js";
+import "./theme-runtime";
+import "./theme-classic-toggle";
 import "./main";

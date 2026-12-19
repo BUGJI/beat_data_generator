@@ -13,7 +13,7 @@ import "./styles/tailwind.css";
 import "./styles/index.css";
 import "./styles/settings.css";
 import "./styles/propCard.css";
-import "./theme-boot.js";
+import "./theme-runtime";
 import { initEditorRuntime } from "./services/bootstrap";
 
 // Surface uncaught renderer errors in the console so they reach the main-process

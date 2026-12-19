@@ -400,6 +400,11 @@ export function createWindow(): void {
   const rendererDir = join(__dirname, "../renderer");
   const appPageUrl =
     devUrl ?? pathToFileURL(join(rendererDir, "index.html")).href;
+  /* The Vite dev server serves the selector page at both `/` and
+     `/index.html`; theme switches navigate to `./index.html`. */
+  const appPageUrls = devUrl
+    ? [devUrl, new URL("index.html", devUrl).href]
+    : [appPageUrl];
   /* The theme selector page and the two renderer variants are the only
      in-app documents the window may navigate between. */
   const variantUrls = devUrl
@@ -408,7 +413,7 @@ export function createWindow(): void {
         pathToFileURL(join(rendererDir, "glass.html")).href,
         pathToFileURL(join(rendererDir, "classic.html")).href,
       ];
-  const allowedAppUrls = [appPageUrl, ...variantUrls];
+  const allowedAppUrls = [...appPageUrls, ...variantUrls];
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (isAllowedAppNavigation(url, allowedAppUrls)) return;
     event.preventDefault();

@@ -79,7 +79,7 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
-    "start": "electron-vite preview",
+    "start": "npm run build && electron-vite preview --skipBuild",
     "build": "electron-vite build && vite build --config vite.classic.config.ts",
     "analyze": "cross-env ANALYZE=1 electron-vite build",
     "dist:win": "npm run build && electron-builder --win",

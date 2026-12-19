@@ -11,14 +11,19 @@ CSS 都不模拟。 * 2. 事件 100% 走原生 DOM，Vue 的 v-model / 点击逻
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import "./glass-base.css";
 
-// @ts-ignore —— Vite 的 ?url 后缀，原样输出资源 URL，不经模块转换
 import shadersUrl from "./gl-shaders.js?url";
-// @ts-ignore
 import engineUrl from "./glass-engine.js?url";
-// @ts-ignore
 import physicsUrl from "./physics.js?url";
-// @ts-ignore
 import componentsUrl from "./components.js?url";
+import {
+  buildGlassWallpaper as buildWallpaper,
+  cssRgb,
+  loadGlassRuntime,
+  parseCssColor,
+  type GlassComponents,
+  type GlassContext,
+  type GlassEngineInstance,
+} from "./runtime";
 
 interface Item {
   kind: "toggle" | "slider" | "button" | "tabs";
@@ -59,6 +64,7 @@ let activeUntil = 0;
 function markActive(ms = ACTIVE_AFTER_INPUT_MS): void {
   const until = performance.now() + ms;
   if (until > activeUntil) activeUntil = until;
+  scheduleFrame();
 }
 const GLASS_DEBUG = import.meta.env.DEV;
 
@@ -118,22 +124,22 @@ const hostRaisedEl = ref<HTMLDivElement | null>(null);
  * 每个 spec 形状：{ rect:[x,y,w,h]（视口坐标）, radii:[4], alpha, surface } */
 const panelGlass = new Map<string, any>();
 
-let engine: any = null;
-let engineTop: any = null;
-let engineMenu: any = null;
-let C: any = null;
-let ctx: any = null;
+let engine: GlassEngineInstance | null = null;
+let engineTop: GlassEngineInstance | null = null;
+let engineMenu: GlassEngineInstance | null = null;
+let C: GlassComponents | null = null;
+let ctx: GlassContext | null = null;
 /* 三个通道共用同一套引擎，只是 host / engine 组合不同：
  *  ctx     底层 + 顶层画布（普通按钮/开关/滑块）
  *  ctxTabs 底层 + 顶层画布、宿主抬到 z 35（TimelinePropCard 里的底部标签）
  *  ctxRaised 菜单叠加画布 engineMenu、宿主 z 148（弹窗里的标签/开关） */
-let ctxTabs: any = null;
-let ctxRaised: any = null;
+let ctxTabs: GlassContext | null = null;
+let ctxRaised: GlassContext | null = null;
 /* 设置面板内的控件单独走「面板本地」引擎：画布/宿主挂在 .settings-panel
  * 里面，继承面板的 transform / opacity / 裁切，避免全屏固定层在面板动画时
  * 漂移或盖住面板。 */
-let engineSettings: any = null;
-let ctxSettings: any = null;
+let engineSettings: GlassEngineInstance | null = null;
+let ctxSettings: GlassContext | null = null;
 let settingsPanelEl: HTMLElement | null = null;
 let settingsCanvasEl: HTMLCanvasElement | null = null;
 let settingsHostEl: HTMLDivElement | null = null;
@@ -150,100 +156,6 @@ let disposed = false;
 const globalCleanup: Array<() => void> = [];
 
 /* ------------------------------------------------------------------ 工具 */
-
-function loadScript(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.async = false;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("script load failed: " + src));
-    document.head.appendChild(s);
-  });
-}
-
-function cssRgb(
-  name: string,
-  fallback: [number, number, number],
-): [number, number, number] {
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  if (!raw) return fallback;
-  const p = raw.split(/[\s,]+/).map((v) => parseFloat(v));
-  if (p.length < 3 || p.some((v) => Number.isNaN(v))) return fallback;
-  // 变量可能是 "19 19 22" 或 "#131316"
-  if (p.length === 3 && p.every((v) => v >= 0 && v <= 255)) {
-    return [p[0] / 255, p[1] / 255, p[2] / 255];
-  }
-  return fallback;
-}
-
-function parseCssColor(input: string): [number, number, number, number] {
-  const s = input.trim();
-  if (!s) return [0, 0, 0, 0];
-  const m = s.match(/rgba?\(([^)]+)\)/);
-  if (m) {
-    const p = m[1]
-      .split(/[\s,/]+/)
-      .filter(Boolean)
-      .map(parseFloat);
-    return [
-      (p[0] || 0) / 255,
-      (p[1] || 0) / 255,
-      (p[2] || 0) / 255,
-      p[3] === undefined ? 1 : p[3],
-    ];
-  }
-  const h = s.match(/^#([0-9a-f]{3,8})$/i);
-  if (h) {
-    let v = h[1];
-    if (v.length === 3)
-      v = v
-        .split("")
-        .map((c) => c + c)
-        .join("");
-    const n = parseInt(v, 16);
-    if (v.length === 6)
-      return [
-        ((n >> 16) & 255) / 255,
-        ((n >> 8) & 255) / 255,
-        (n & 255) / 255,
-        1,
-      ];
-    if (v.length === 8) {
-      return [
-        ((n >> 24) & 255) / 255,
-        ((n >> 16) & 255) / 255,
-        ((n >> 8) & 255) / 255,
-        (n & 255) / 255,
-      ];
-    }
-  }
-  return [0, 0, 0, 0];
-}
-
-/* 墙纸：深色渐变 + 两团极淡冷光。纯色墙纸折射后与周围无差别，看不出液态；
- * 有明暗起伏才让 lens 的边缘挤压与色散真正可见。整体仍是深色，不破坏 DAW 观感。 */
-function buildWallpaper(w: number, h: number): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(1, Math.round(w))}" height="${Math.max(1, Math.round(h))}">
-<defs>
-<linearGradient id="g" x1="0" y1="0" x2="0.65" y2="1">
-<stop offset="0" stop-color="#1b2230"/><stop offset="0.42" stop-color="#12161d"/><stop offset="1" stop-color="#0a0c10"/>
-</linearGradient>
-<radialGradient id="a" cx="0.18" cy="0.12" r="0.55">
-<stop offset="0" stop-color="#2f4a6b" stop-opacity="0.55"/><stop offset="1" stop-color="#2f4a6b" stop-opacity="0"/>
-</radialGradient>
-<radialGradient id="b" cx="0.86" cy="0.92" r="0.5">
-<stop offset="0" stop-color="#3a2f52" stop-opacity="0.45"/><stop offset="1" stop-color="#3a2f52" stop-opacity="0"/>
-</radialGradient>
-</defs>
-<rect width="100%" height="100%" fill="url(#g)"/>
-<rect width="100%" height="100%" fill="url(#a)"/>
-<rect width="100%" height="100%" fill="url(#b)"/>
-</svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-}
 
 /* 需要由 canvas 接管底色的面板：DOM 背景必须透明，否则会盖在玻璃上面。
  * 顺序 = 绘制顺序，先画的不透明底，后画的叠上去。 */
@@ -365,7 +277,7 @@ function install(): void {
     installInner();
   } catch (e) {
     console.error("[glass] install failed", e);
-    (window as any).__glassLastError = String((e as any)?.stack || e);
+    window.__glassLastError = String((e as any)?.stack || e);
   }
 }
 
@@ -532,6 +444,8 @@ function installInner(): void {
     const radiusRaw = parseFloat(getComputedStyle(native).borderTopLeftRadius);
     const useCtx =
       lane === "raised" ? ctxRaised : lane === "panel" ? ctxSettings : ctx;
+    const LiquidButton = C?.LiquidButton;
+    if (!useCtx || !LiquidButton) continue;
     const hostRect = useCtx.host.getBoundingClientRect();
     /* 弹窗文字按钮：文字交给 LiquidButton 的 WebGL label 贴图（参考页做法），
      * 颜色/字号读原生 computed；圆角按参考默认胶囊（min(w,h)/2）。 */
@@ -549,7 +463,7 @@ function installInner(): void {
       textColorHex = "#" + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
       fontSize = parseFloat(cs.fontSize) || 13;
     }
-    const comp = new C.LiquidButton(useCtx, {
+    const comp = new LiquidButton(useCtx, {
       label: inMask ? labelText : "",
       icon: liquidIcon || null,
       iconSize:
@@ -648,9 +562,11 @@ function installInner(): void {
           : "tabs";
     const useCtx =
       lane === "raised" ? ctxRaised : lane === "panel" ? ctxSettings : ctxTabs;
+    const LiquidToggle = C?.LiquidToggle;
+    if (!useCtx || !LiquidToggle) continue;
     const hostRect = useCtx.host.getBoundingClientRect();
     // 原版 Toggle 固定 64×28（track 64、thumb 40×24、padding 2、dragWidth 20）
-    const comp = new C.LiquidToggle(useCtx, {
+    const comp = new LiquidToggle(useCtx, {
       selected: on,
       width: 64,
       z: 11,
@@ -712,8 +628,10 @@ function installInner(): void {
           : "tabs";
     const useCtx =
       lane === "raised" ? ctxRaised : lane === "panel" ? ctxSettings : ctxTabs;
+    const LiquidSlider = C?.LiquidSlider;
+    if (!useCtx || !LiquidSlider) continue;
     const hostRect = useCtx.host.getBoundingClientRect();
-    const comp = new C.LiquidSlider(useCtx, {
+    const comp = new LiquidSlider(useCtx, {
       min,
       max,
       value: val,
@@ -792,8 +710,10 @@ function installInner(): void {
           : "tabs";
     const useCtx =
       lane === "raised" ? ctxRaised : lane === "panel" ? ctxSettings : ctxTabs;
+    const LiquidBottomTabs = C?.LiquidBottomTabs;
+    if (!useCtx || !LiquidBottomTabs) continue;
     const hostRect = useCtx.host.getBoundingClientRect();
-    const comp = new C.LiquidBottomTabs(useCtx, {
+    const comp = new LiquidBottomTabs(useCtx, {
       count: labels.length,
       selected: sel,
       z: 12,
@@ -1504,10 +1424,20 @@ function queueSync(): void {
 }
 
 function frame(): void {
-  raf = requestAnimationFrame(frame);
+  raf = 0;
   if (disposed || !engine || document.hidden) return;
   // 没有输入、滚动、DOM 变化或按压时不再每帧重跑 DOM 测量 + 多引擎 WebGL。
-  if (pointerDowns > 0 || performance.now() < activeUntil) renderNow();
+  if (pointerDowns > 0 || performance.now() < activeUntil) {
+    renderNow();
+    scheduleFrame();
+  }
+}
+
+/** Schedule a frame only while interaction / settle animation is active. */
+function scheduleFrame(): void {
+  if (disposed || raf || !engine || document.hidden) return;
+  if (pointerDowns === 0 && performance.now() >= activeUntil) return;
+  raf = requestAnimationFrame(frame);
 }
 
 /* --------------------------------------------------------------- 生命周期 */
@@ -1550,8 +1480,7 @@ function ensureSettingsLayer(): any {
     }
     settingsPanelEl = panel;
   }
-  const GE =
-    (window as any).GlassEngine && (window as any).GlassEngine.GlassEngine;
+  const GE = window.GlassEngine?.GlassEngine;
   if (!GE) return null;
   let canvas = settingsCanvasEl;
   let host = settingsHostEl;
@@ -1642,14 +1571,11 @@ function watchDom(): void {
 }
 
 async function boot(): Promise<void> {
-  await loadScript(shadersUrl);
-  await loadScript(engineUrl);
-  await loadScript(physicsUrl);
-  await loadScript(componentsUrl);
+  await loadGlassRuntime([shadersUrl, engineUrl, physicsUrl, componentsUrl]);
 
-  const GE = (window as any).GlassEngine;
-  C = (window as any).Components;
-  const P = (window as any).Physics;
+  const GE = window.GlassEngine;
+  C = window.Components ?? null;
+  const P = window.Physics;
   if (!GE || !C || !P) {
     console.error("[glass] 原版引擎未挂载到 window");
     document.documentElement.classList.add("bdg-glass-failed");
@@ -1728,7 +1654,7 @@ async function boot(): Promise<void> {
       ctxTabs.engine = engine;
       ctxTabs.engineTop = engineTop;
     }
-    if (ctxRaised) ctxRaised.engine = engineMenu;
+    if (ctxRaised) ctxRaised.engine = engineMenu!;
     for (const it of items) {
       const c = it.comp;
       if (!c) continue;
@@ -1787,7 +1713,7 @@ async function boot(): Promise<void> {
   ro = new ResizeObserver(() => {
     resize();
     const wp = buildWallpaper(window.innerWidth, window.innerHeight);
-    engine.loadWallpaper(wp);
+    engine?.loadWallpaper(wp);
     engineTop?.loadWallpaper(wp);
     engineMenu?.loadWallpaper(wp);
   });
@@ -1817,7 +1743,6 @@ async function boot(): Promise<void> {
   );
 
   markActive(3000);
-  raf = requestAnimationFrame(frame);
 
   trackGlobalPointer();
   watchDom();
@@ -1888,6 +1813,7 @@ async function boot(): Promise<void> {
       /* 诊断用：把整块画布内容导出成 dataURL。
        * headless 的合成器抓不到 WebGL 画布，只能自己 readPixels 再翻转 y 还原。 */
       dump: () => {
+        if (!engine) return "";
         const gl = engine.gl;
         const w = engine.w;
         const h = engine.h;
@@ -1912,6 +1838,7 @@ async function boot(): Promise<void> {
         return c.toDataURL("image/png");
       },
       probe: (x: number, y: number) => {
+        if (!engine) return [0, 0, 0, 0];
         const gl = engine.gl;
         const dpr = engine.dpr || 1;
         const px = new Uint8Array(4);
@@ -1940,6 +1867,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true;
   cancelAnimationFrame(raf);
+  raf = 0;
   window.clearTimeout(installTimer);
   ro?.disconnect();
   mo?.disconnect();
