@@ -21,6 +21,7 @@ export interface GlassEngineInstance {
   resize(width: number, height: number, dpr: number): void;
   loadWallpaper(url: string): void;
   render(elements: readonly unknown[], options?: GlassRenderOptions): void;
+  dispose?: () => void;
 }
 
 export interface GlassContext {
@@ -30,6 +31,8 @@ export interface GlassContext {
   dpr: number;
   isLight: () => boolean;
   haptic: () => void;
+  /** Current theme accent as normalized [r, g, b] (0..1). */
+  accent?: () => RGB;
 }
 
 export interface GlassComponentInstance {
@@ -141,18 +144,46 @@ export function parseCssColor(input: string): RGBA {
   return [0, 0, 0, 0];
 }
 
+function normalizeFallback(fallback: RGB): RGB {
+  // Callers pass 0..255 channel triples; tolerate already-normalized values too.
+  const big = fallback[0] > 1 || fallback[1] > 1 || fallback[2] > 1;
+  return big
+    ? [fallback[0] / 255, fallback[1] / 255, fallback[2] / 255]
+    : fallback;
+}
+
 export function cssRgb(name: string, fallback: RGB): RGB {
   const raw = getComputedStyle(document.documentElement)
     .getPropertyValue(name)
     .trim();
-  if (!raw) return fallback;
+  if (!raw) return normalizeFallback(fallback);
   const p = raw.split(/[\s,]+/).map((v) => parseFloat(v));
-  if (p.length < 3 || p.some((v) => Number.isNaN(v))) return fallback;
+  if (p.length < 3 || p.some((v) => Number.isNaN(v)))
+    return normalizeFallback(fallback);
   // Accept both space-separated channels ("19 19 22") and hex tokens.
   if (p.length === 3 && p.every((v) => v >= 0 && v <= 255)) {
     return [p[0] / 255, p[1] / 255, p[2] / 255];
   }
-  return fallback;
+  return normalizeFallback(fallback);
+}
+
+let accentRawCache: string | null = null;
+let accentRgbCache: RGB = [0, 136 / 255, 1];
+
+/** Cached `--bdg-accent-rgb` as normalized channels; re-parsed only when the CSS token changes. */
+export function accentRgb(): RGB {
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--bdg-accent-rgb")
+    .trim();
+  if (raw === accentRawCache) return accentRgbCache;
+  accentRawCache = raw;
+  const p = raw.split(/[\s,]+/).map((v) => parseFloat(v));
+  if (p.length >= 3 && p.every((v) => Number.isFinite(v))) {
+    accentRgbCache = [p[0] / 255, p[1] / 255, p[2] / 255];
+  } else {
+    accentRgbCache = [0, 136 / 255, 1];
+  }
+  return accentRgbCache;
 }
 
 export function readPanelColor(
@@ -168,7 +199,12 @@ export function readPanelColor(
     .filter(Boolean)
     .map(parseFloat);
   if (p.length < 3) return fallback;
-  return [p[0] / 255, p[1] / 255, p[2] / 255, 1];
+  return [
+    p[0] / 255,
+    p[1] / 255,
+    p[2] / 255,
+    p.length > 3 && Number.isFinite(p[3]) ? p[3] : 1,
+  ];
 }
 
 function hexFromRgb(c: RGB): string {

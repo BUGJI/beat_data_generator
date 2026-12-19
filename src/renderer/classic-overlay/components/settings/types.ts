@@ -15,6 +15,7 @@ export type CatKey =
   | "shortcuts"
   | "plugins"
   | "network"
+  | "experimental"
   | "advanced"
   | "about";
 
@@ -28,6 +29,7 @@ export const CAT_ORDER: readonly CatKey[] = [
   "shortcuts",
   "plugins",
   "network",
+  "experimental",
   "advanced",
   "about",
 ];

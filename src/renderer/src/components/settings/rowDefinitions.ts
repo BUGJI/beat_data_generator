@@ -700,6 +700,21 @@ export function buildFieldGroups(
         ],
       },
     ],
+    // New, not-yet-stable features land here first (default off). Simple mode
+    // must never hide this category, so a user who enabled an experiment can
+    // always get back to turn it off.
+    experimental: [
+      {
+        key: "features",
+        rows: [
+          {
+            kind: "custom",
+            id: "experimental.liquidGlass",
+            searchKey: "liquidGlass",
+          },
+        ],
+      },
+    ],
     advanced: [
       {
         key: "developer",

@@ -164,6 +164,7 @@ window.GlassEngine = (() => {
   const IDENTITY_ROWS = [
     1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0,
   ];
+  const HIGHLIGHT_STYLE_MAP = { none: 0, plain: 1, default: 2, ambient: 3 };
 
   // colorControls(brightness, contrast, saturation) —— 照搬 ColorFilter.kt
   function colorControls(brightness, contrast, saturation) {
@@ -205,6 +206,8 @@ window.GlassEngine = (() => {
   function vibrancy() {
     return colorControls(0, 1, 1.5);
   }
+
+  const IDENTITY_COLOR_MATRIX = colorMatrixFromRows(IDENTITY_ROWS);
 
   function hexToRgba(hex, alpha) {
     if (hex === undefined || hex === null)
@@ -275,6 +278,14 @@ window.GlassEngine = (() => {
       this._lumCanvas = document.createElement("canvas");
       this._lumCanvas.width = 5;
       this._lumCanvas.height = 5;
+    }
+
+    dispose() {
+      try {
+        this.gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      } catch (_) {
+        /* context may already be lost */
+      }
     }
 
     _makeWhiteTexture() {
@@ -502,12 +513,61 @@ window.GlassEngine = (() => {
       return { vx: vx, vy: this.h - vyTop - vh, vw: vw, vh: vh };
     }
 
+    /* 玻璃采样可能越出自身 viewport 的最大距离（CSS→设备像素）：
+     * 折射 lens 位移 + 色散偏移 + 模糊核半径，外加少量安全余量。 */
+    _sampleMargin(el, d) {
+      const lens = el.lens || {};
+      const tr = el.transform || {};
+      const sx = tr.sx === undefined ? 1 : tr.sx;
+      const sy = tr.sy === undefined ? 1 : tr.sy;
+      const unit = lens.localUnits
+        ? Math.sqrt(Math.max(Math.abs(sx * sy), 0.25))
+        : 1;
+      // 着色器里 toLocal 除去 uScale、toScreen 再乘回来，所以折射位移在屏幕
+      // 坐标上还要乘一次缩放（按压缩放 1.5~1.6× 时最明显）。
+      const scale = Math.max(Math.abs(sx), Math.abs(sy), 0.001);
+      const chroma = lens.chroma === true ? 1 : lens.chroma || 0;
+      const lensPx = Math.abs(lens.amount || 0) * unit * (1 + chroma) * scale;
+      const blurPx = 2 * (el.blur || 0);
+      return Math.ceil((lensPx + blurPx + 8) * d);
+    }
+
+    _expandViewport(vp, margin) {
+      const x0 = Math.max(0, vp.vx - margin);
+      const y0 = Math.max(0, vp.vy - margin);
+      const x1 = Math.min(this.w, vp.vx + vp.vw + margin);
+      const y1 = Math.min(this.h, vp.vy + vp.vh + margin);
+      return { vx: x0, vy: y0, vw: x1 - x0, vh: y1 - y0 };
+    }
+
+    /* 把 sceneA 的指定区域复制到 sceneB 充当本元素的折射/背景快照。 */
+    _copyRegionToSceneB(srcTex, region) {
+      const gl = this.gl;
+      const bp = this.programs.blit;
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneB.fbo);
+      gl.viewport(region.vx, region.vy, region.vw, region.vh);
+      gl.useProgram(bp.program);
+      this._setTex(bp, "uTex", srcTex, 0);
+      gl.uniform2f(bp.u.uScreen, this.w, this.h);
+      this._drawFullscreen();
+    }
+
     /* 把 el.backdropLayers 逐层合成到独立 FBO，返回折射源纹理。
-     * 原版 Toggle 是 combinedBackdrop(backdrop, trackBackdrop ×0.75)。 */
+     * 原版 Toggle 是 combinedBackdrop(backdrop, trackBackdrop ×0.75)。
+     * 合成只需要覆盖元素 viewport + 采样外扩范围；之前整屏绘制对 40×24 的
+     * thumb 也要跑 2~3 次全屏全屏 pass，是每帧最大的无效开销之一。 */
     _composeBackdrop(el, src, d) {
       const gl = this.gl;
       const bp = this.programs.blit;
       const FBOS = [this.thumbBackdropFBO, this.thumbBackdropB];
+      const vp = this._viewportFor(el, d);
+      if (!vp) return src.tex;
+      let margin = this._sampleMargin(el, d);
+      for (const lay of el.backdropLayers) {
+        margin += this._sampleMargin(lay, d);
+      }
+      const clip = this._expandViewport(vp, margin);
       let cur = src;
       let idx = 0;
       const savedScene = this.sceneA;
@@ -515,7 +575,7 @@ window.GlassEngine = (() => {
       for (const lay of el.backdropLayers) {
         const dst = FBOS[idx++ % 2];
         this._bindFBO(dst);
-        gl.viewport(0, 0, this.w, this.h);
+        gl.viewport(clip.vx, clip.vy, clip.vw, clip.vh);
         gl.useProgram(bp.program);
         this._setTex(bp, "uTex", cur.tex, 0);
         gl.uniform2f(bp.u.uScreen, this.w, this.h);
@@ -523,7 +583,7 @@ window.GlassEngine = (() => {
         // 层读 cur 写 dst：_setCommon 的 uContent 走 this.sceneA
         this.sceneA = cur;
         this._bindFBO(dst);
-        gl.viewport(0, 0, this.w, this.h);
+        gl.viewport(clip.vx, clip.vy, clip.vw, clip.vh);
         if (lay.type === "glass") this._drawGlass(lay, d);
         else if (lay.type === "layer") this._drawLayer(lay, d);
         else if (lay.type === "solid") this._drawSolid(lay, d);
@@ -557,17 +617,17 @@ window.GlassEngine = (() => {
      * 为什么必须这样做：底层画布的 sceneA 是不透明的，玻璃元素在形状之外会写
      * backdrop.a=1，于是每个元素都留下一个 viewport 大小的实心矩形。底层画布
      * 被 DOM 盖住看不见，但顶层一旦把它显出来，就变成「玻璃周围一圈黑框」。 */
-    _renderOverlay(elements, d) {
+    _renderOverlay(elements, d, baseTex) {
       const gl = this.gl;
       const bp = this.programs.blit;
       const savedA = this.sceneA;
       const savedB = this.sceneB;
 
-      // 1) 折射底 -> sceneB（读 sceneA 写 sceneB，SOLID_FRAG 要采样 uContent）
+      // 1) 折射底 -> sceneB（直接从墙纸 FBO 复制，不再先多拷一遍到 sceneA）
       this._bindFBO(this.sceneB);
       gl.disable(gl.BLEND);
       gl.useProgram(bp.program);
-      this._setTex(bp, "uTex", savedA.tex, 0);
+      this._setTex(bp, "uTex", baseTex || savedA.tex, 0);
       gl.uniform2f(bp.u.uScreen, this.w, this.h);
       this._drawFullscreen();
       gl.enable(gl.BLEND);
@@ -737,19 +797,19 @@ window.GlassEngine = (() => {
       // 实测整帧等于没画。原版是 drawWithContent{ drawContent(); drawRect(dimColor) }，
       // 即「所有子节点画完后整屏压一层暗色」，所以放到第 4 步（元素全部合成之后）再叠。
 
+      const bp = this.programs.blit;
+      // 叠加模式（顶层画布）：用 wallpaperFBO 直接作为折射底，省掉一次整屏复制
+      if (options.overlay) {
+        this._renderOverlay(elements, d, this.wallpaperFBO.tex);
+        return;
+      }
+
       // 2. 复制到 sceneA
       this._bindFBO(this.sceneA);
-      const bp = this.programs.blit;
       gl.useProgram(bp.program);
       this._setTex(bp, "uTex", this.wallpaperFBO.tex, 0);
       gl.uniform2f(bp.u.uScreen, this.w, this.h);
       this._drawFullscreen();
-
-      // 叠加模式（顶层画布）：从这里开始走另一条管线
-      if (options.overlay) {
-        this._renderOverlay(elements, d);
-        return;
-      }
 
       // 3. 逐元素渲染
       for (const el of elements) {
@@ -763,87 +823,39 @@ window.GlassEngine = (() => {
         //     原版是 combinedBackdrop(backdrop, trackBackdrop ×0.75)，底色就是屏幕，
         //     再叠一层缩放后的 track 色块）
         if (el.backdrop && el.backdropLayers && this.thumbBackdropFBO) {
-          const FBOS = [this.thumbBackdropFBO, this.thumbBackdropB];
-          let src = el.backdrop === "scene" ? this.sceneA : this.wallpaperFBO;
-          let idx = 0;
-          const savedScene = this.sceneA;
-          gl.disable(gl.BLEND);
-          for (const lay of el.backdropLayers) {
-            const dst = FBOS[idx++ % 2];
-            // 先把 src 铺到 dst，作为层 shader 的透传底
-            this._bindFBO(dst);
-            gl.viewport(0, 0, this.w, this.h);
-            gl.useProgram(bp.program);
-            this._setTex(bp, "uTex", src.tex, 0);
-            gl.uniform2f(bp.u.uScreen, this.w, this.h);
-            this._drawFullscreen();
-            // 层读 src 写 dst：_setCommon 的 uContent 走 this.sceneA
-            this.sceneA = src;
-            this._bindFBO(dst);
-            gl.viewport(0, 0, this.w, this.h);
-            if (lay.type === "glass") this._drawGlass(lay, d);
-            else if (lay.type === "layer") this._drawLayer(lay, d);
-            else if (lay.type === "solid") this._drawSolid(lay, d);
-            src = dst;
-          }
-          this.sceneA = savedScene;
+          const src = el.backdrop === "scene" ? this.sceneA : this.wallpaperFBO;
           // 挂在元素上而不是实例字段：同一帧可能有多个 thumb（Toggle 页有两个开关），
           // 用实例字段会被后一个覆盖，前一个 thumb 就折射到别人的图层。
-          el._refrTex = src.tex;
-          this._bindFBO(this.sceneB); // 恢复，下面会重新复制 sceneA
+          el._refrTex = this._composeBackdrop(el, src, d);
         }
-
-        const r = el.rect; // css px
-        // 带 transform 的元素（Playground / Adaptive 拖动）：形状会按
-        // scale-about-center + rotate + translate 画到别处，视口必须覆盖
-        // 「变换后的包围盒」，否则平移出去的玻璃被 viewport 裁掉。
-        const bb = transformedBounds(r, el.transform);
-        if (bb[2] - bb[0] <= 0 || bb[3] - bb[1] <= 0) continue;
-
-        // 先把 sceneA 完整复制到 sceneB，保证元素矩形之外不是残留数据
-        gl.disable(gl.BLEND);
-        this._bindFBO(this.sceneB);
-        gl.useProgram(bp.program);
-        this._setTex(bp, "uTex", this.sceneA.tex, 0);
-        gl.uniform2f(bp.u.uScreen, this.w, this.h);
-        this._drawFullscreen();
 
         // viewport 限制到元素矩形（gl.viewport 原点在左下角，需翻转 y）
         // 关键：padding 必须覆盖阴影的模糊范围，否则阴影会在 viewport 边缘被硬切，
-        // 形成一圈「像被裁剪过」的黑框（用户反馈的问题 1）。
-        // 原版 Shadow 默认 radius=24dp，模糊后可见范围约 2*radius。
-        let padCss = el.pad || 0;
-        if (el.type === "glass" && el.shadow !== null) {
-          const sh = el.shadow === undefined ? DEFAULT_SHADOW : el.shadow;
-          if (sh) {
-            const sr = sh.radius === undefined ? 24 : sh.radius;
-            padCss = Math.max(padCss, sr * 2 + 6);
-          }
-        }
-        const pad = Math.ceil(padCss * d);
-        const vx = Math.max(0, Math.floor(bb[0] * d) - pad);
-        const vyTop = Math.max(0, Math.floor(bb[1] * d) - pad);
-        const vx1 = Math.min(this.w, Math.ceil(bb[2] * d) + pad);
-        const vy1 = Math.min(this.h, Math.ceil(bb[3] * d) + pad);
-        const vw = vx1 - vx;
-        const vh = vy1 - vyTop;
-        if (vw <= 0 || vh <= 0) continue;
-        const vy = this.h - vyTop - vh; // 左上 -> 左下原点
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneB.fbo);
-        gl.viewport(vx, vy, vw, vh);
+        // 形成一圈「像被裁剪过」的黑框。带 transform 的元素视口必须覆盖变换后的包围盒。
+        const vp = this._viewportFor(el, d);
+        if (!vp) continue;
+
+        // 不再每个元素都把整屏 sceneA 复制到 sceneB 再 ping-pong：
+        // 只把该元素 viewport + 采样外扩范围复制到 sceneB 当作只读快照，
+        // 元素直接原地画进 sceneA（着色器输出已经与 backdrop 混合，alpha=1 时
+        // 等价于替换）。后续元素读到的 sceneA 仍包含前一个元素的结果，链式折射不变。
+        const region = this._expandViewport(vp, this._sampleMargin(el, d));
+        const targetScene = this.sceneA;
+        this._copyRegionToSceneB(targetScene.tex, region);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, targetScene.fbo);
+        gl.viewport(vp.vx, vp.vy, vp.vw, vp.vh);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-
-        if (el.type === "glass") this._drawGlass(el, d);
-        else if (el.type === "touch") this._drawTouch(el, d);
-        else if (el.type === "solid") this._drawSolid(el, d);
-        else if (el.type === "alphamask") this._drawAlphaMask(el, d);
-        else if (el.type === "layer") this._drawLayer(el, d);
-
-        // swap
-        const t = this.sceneA;
-        this.sceneA = this.sceneB;
-        this.sceneB = t;
+        this.sceneA = this.sceneB; // 让 _setCommon / 玻璃采样读到快照
+        try {
+          if (el.type === "glass") this._drawGlass(el, d);
+          else if (el.type === "touch") this._drawTouch(el, d);
+          else if (el.type === "solid") this._drawSolid(el, d);
+          else if (el.type === "alphamask") this._drawAlphaMask(el, d);
+          else if (el.type === "layer") this._drawLayer(el, d);
+        } finally {
+          this.sceneA = targetScene;
+        }
       }
 
       // 4. sceneA（+ 可选整屏 dim）-> 屏幕
@@ -946,7 +958,7 @@ window.GlassEngine = (() => {
       gl.uniform1f(u.uChroma, lens.chroma === true ? 1 : lens.chroma || 0);
 
       gl.uniform1f(u.uBlurRadius, (el.blur || 0) * d);
-      const cm = el.colorMatrix || colorMatrixFromRows(IDENTITY_ROWS);
+      const cm = el.colorMatrix || IDENTITY_COLOR_MATRIX;
       gl.uniformMatrix4fv(u.uColorMat, false, cm.mat);
       gl.uniform3f(u.uColorBias, cm.bias[0], cm.bias[1], cm.bias[2]);
 
@@ -988,10 +1000,13 @@ window.GlassEngine = (() => {
       // 高光：默认 Highlight.Default
       const hi =
         el.highlight === undefined ? DEFAULT_HIGHLIGHT : el.highlight || null;
-      const styleMap = { none: 0, plain: 1, default: 2, ambient: 3 };
       gl.uniform1i(
         u.uHighlightStyle,
-        hi ? (styleMap[hi.style] === undefined ? 2 : styleMap[hi.style]) : 0,
+        hi
+          ? HIGHLIGHT_STYLE_MAP[hi.style] === undefined
+            ? 2
+            : HIGHLIGHT_STYLE_MAP[hi.style]
+          : 0,
       );
       if (hi) {
         // 原版 shader 侧颜色 alpha 恒为 1（setColorUniform("color", color.copy(alpha=1f))），

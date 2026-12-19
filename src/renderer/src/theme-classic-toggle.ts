@@ -12,7 +12,7 @@ import {
 } from "./liquid-glass/runtime";
 
 const GLASS_SCRIPT_URLS = [shadersUrl, engineUrl, physicsUrl, componentsUrl];
-const ACTIVE_AFTER_INPUT_MS = 1600;
+const ACTIVE_AFTER_INPUT_MS = 1200;
 
 function isClassicMode(): boolean {
   return window.__BDG_THEME__ === "classic";
@@ -32,12 +32,21 @@ function initClassicToggle(): void {
   let failed = false;
   let activeUntil = 0;
   let pointerDowns = 0;
+  let wallpaperW = 0;
+  let wallpaperH = 0;
   let observer: MutationObserver | null = null;
   const cleanups: Array<() => void> = [];
+  const compAnimating = (): boolean => {
+    if (!comp) return false;
+    const c = comp as GlassComponentInstance & {
+      isAnimating?: () => boolean;
+    };
+    return c.isAnimating?.() === true;
+  };
 
   const scheduleFrame = (): void => {
     if (failed || !comp || !nativeEl || raf || document.hidden) return;
-    if (pointerDowns === 0 && performance.now() >= activeUntil) return;
+    if (performance.now() >= activeUntil && !compAnimating()) return;
     raf = requestAnimationFrame(frame);
   };
 
@@ -52,9 +61,15 @@ function initClassicToggle(): void {
 
   function resizeEngine(): void {
     if (!engine) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    engine.resize(window.innerWidth, window.innerHeight, dpr);
-    engine.loadWallpaper(buildWallpaper(window.innerWidth, window.innerHeight));
+    engine.resize(w, h, dpr);
+    if (w !== wallpaperW || h !== wallpaperH) {
+      wallpaperW = w;
+      wallpaperH = h;
+      engine.loadWallpaper(buildWallpaper(w, h));
+    }
     markActive();
   }
 
@@ -112,11 +127,7 @@ function initClassicToggle(): void {
       return;
     }
     const r = nativeEl.getBoundingClientRect();
-    if (
-      r.width < 4 ||
-      r.height < 4 ||
-      !document.querySelector(".settings-panel")
-    ) {
+    if (r.width < 4 || r.height < 4 || !nativeEl.closest(".settings-panel")) {
       hideOverlay();
       return;
     }
@@ -133,7 +144,7 @@ function initClassicToggle(): void {
     } catch (e) {
       window.__classicToggleErr = String((e as { stack?: string })?.stack || e);
     }
-    if (pointerDowns > 0 || performance.now() < activeUntil) scheduleFrame();
+    if (performance.now() < activeUntil || compAnimating()) scheduleFrame();
   }
 
   function setup(sw: HTMLElement): void {
@@ -150,7 +161,9 @@ function initClassicToggle(): void {
       engine,
       engineTop: null,
       dpr: 1,
-      isLight: () => !document.documentElement.classList.contains("dark"),
+      // 墙纸是固定的深色玻璃背景；经典浅色预设下也必须走暗色分支，
+      // 否则会画出浅色 Toggle 叠在深色墙纸上。
+      isLight: () => false,
       haptic: () => {},
     };
     comp = new ctor(ctx, {
@@ -163,12 +176,12 @@ function initClassicToggle(): void {
         const cur =
           nativeEl && nativeEl.getAttribute("aria-checked") === "true";
         if (nativeEl && cur !== v) nativeEl.click();
-        markActive(2400);
+        markActive();
       },
     });
     if (canvas) canvas.style.display = "block";
     if (host) host.style.display = "block";
-    markActive(2400);
+    markActive();
   }
 
   function fail(e: unknown): void {
@@ -232,12 +245,18 @@ function initClassicToggle(): void {
     resizeEngine();
     queueScan();
   });
-  listen("pointermove", () => markActive(), true);
+  listen(
+    "pointermove",
+    () => {
+      if (pointerDowns > 0) markActive();
+    },
+    true,
+  );
   listen(
     "pointerdown",
     () => {
       pointerDowns++;
-      markActive(3000);
+      markActive();
     },
     true,
   );
@@ -247,8 +266,6 @@ function initClassicToggle(): void {
   };
   listen("pointerup", releasePointer, true);
   listen("pointercancel", releasePointer, true);
-  listen("keydown", () => markActive(), true);
-  listen("wheel", () => markActive(), true);
   listen(
     "blur",
     () => {
@@ -285,6 +302,11 @@ function initClassicToggle(): void {
     stopFrame();
     destroyComp();
     for (const fn of cleanups.splice(0)) fn();
+    try {
+      engine?.dispose?.();
+    } catch {
+      /* noop */
+    }
     canvas?.remove();
     host?.remove();
     canvas = null;

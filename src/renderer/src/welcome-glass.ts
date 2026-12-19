@@ -56,11 +56,21 @@ export function initWelcomeGlass(): WelcomeGlassController {
   const cleanups: Array<() => void> = [];
 
   /** Idle pages skip WebGL work: only render while interacting / settling. */
-  const ACTIVE_AFTER_INPUT_MS = 1800;
+  const ACTIVE_AFTER_INPUT_MS = 1200;
   let activeUntil = 0;
   let pointerDowns = 0;
   let lastScanAt = 0;
   let needsRender = true;
+
+  const anyAnimating = (): boolean => {
+    for (const it of items) {
+      const c = it.comp as GlassComponentInstance & {
+        isAnimating?: () => boolean;
+      };
+      if (c?.isAnimating?.()) return true;
+    }
+    return false;
+  };
 
   const markActive = (ms = ACTIVE_AFTER_INPUT_MS): void => {
     const until = performance.now() + ms;
@@ -71,7 +81,7 @@ export function initWelcomeGlass(): WelcomeGlassController {
   const scheduleFrame = (): void => {
     if (disposed || raf || !engine || document.hidden) return;
     const now = performance.now();
-    if (!needsRender && pointerDowns === 0 && now >= activeUntil) return;
+    if (!needsRender && now >= activeUntil && !anyAnimating()) return;
     raf = requestAnimationFrame(frame);
   };
 
@@ -170,7 +180,7 @@ export function initWelcomeGlass(): WelcomeGlassController {
         markActive(800);
       }
     }
-    if (needsRender || pointerDowns > 0 || now < activeUntil) {
+    if (needsRender || now < activeUntil || anyAnimating()) {
       needsRender = false;
       try {
         for (const it of items) it.native.style.transform = "";
@@ -230,22 +240,22 @@ export function initWelcomeGlass(): WelcomeGlassController {
     };
     resize();
     listen(window, "resize", resize);
-    const activate = (): void => markActive();
     const down = (): void => {
       pointerDowns++;
-      markActive(4000);
+      markActive();
     };
     const up = (): void => {
       pointerDowns = Math.max(0, pointerDowns - 1);
       markActive();
     };
+    // 悬停不驱动 WebGL；只有按住拖动期间的 pointermove 需要保持帧循环。
+    const move = (): void => {
+      if (pointerDowns > 0) markActive();
+    };
     listen(window, "pointerdown", down, true);
     listen(window, "pointerup", up, true);
     listen(window, "pointercancel", up, true);
-    listen(window, "pointermove", activate, true);
-    listen(window, "keydown", activate, true);
-    listen(window, "focusin", activate, true);
-    listen(window, "wheel", activate, true);
+    listen(window, "pointermove", move, true);
     listen(
       window,
       "blur",
@@ -313,6 +323,12 @@ export function initWelcomeGlass(): WelcomeGlassController {
       }
     }
     items = [];
+    try {
+      engine?.dispose?.();
+    } catch {
+      /* noop */
+    }
+    engine = null;
     document.body.style.background = "";
     canvas.remove();
     host.remove();

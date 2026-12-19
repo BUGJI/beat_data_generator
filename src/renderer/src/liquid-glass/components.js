@@ -10,14 +10,29 @@ window.Components = (() => {
   const E = window.GlassEngine;
 
   const WHITE = [1, 1, 1, 1];
-  function W(a) {
-    return [1, 1, 1, a];
-  }
+  const SHADOW_COLOR = [0, 0, 0, 0.05];
+  const INNER_SHADOW_COLOR = [0, 0, 0, 0.15];
+  /* 颜色矩阵在主题不变时完全恒定：缓存共享，避免每个按钮每帧分配新的 Float32Array。 */
+  const BUTTON_COLOR_MATRIX = E.colorControls(0, 1, 1.65);
+  const VIBRANCY_MATRIX = E.vibrancy();
   function B(a) {
     return [0, 0, 0, a];
   }
   function _hex(h, a) {
     return E.hexToRgba(h, a);
+  }
+
+  /* 主题 accent → [r,g,b,1]：按来源数组引用缓存，避免每帧重复分配。 */
+  let accentRgbaSource = null;
+  let accentRgbaCache = null;
+  const FALLBACK_ACCENT_LIGHT = [0, 0.533, 1];
+  const FALLBACK_ACCENT_DARK = [0, 0.569, 1];
+  function accentRgba(acc) {
+    if (acc !== accentRgbaSource || !accentRgbaCache) {
+      accentRgbaSource = acc;
+      accentRgbaCache = [acc[0], acc[1], acc[2], 1];
+    }
+    return accentRgbaCache;
   }
 
   /* Material "flight" 图标（FlightIcon.kt 的 ImageVector，viewport 960x960）。
@@ -67,6 +82,9 @@ window.Components = (() => {
     }
     get position() {
       return [this._x.value, this._y.value];
+    }
+    get isAnimating() {
+      return this._p.isAnimating || this._x.isAnimating || this._y.isAnimating;
     }
     update(now) {
       this._p.update(now);
@@ -121,78 +139,113 @@ window.Components = (() => {
       lastX = 0,
       lastY = 0,
       accX = 0,
-      accY = 0;
+      accY = 0,
+      pointerId = -1;
     let rect = null;
+    const ac = new AbortController();
+    const opts = { signal: ac.signal };
     const end = (e) => {
       if (!active) return;
       active = false;
       activeBinds.delete(end);
+      const pid =
+        e && e.pointerId !== undefined && e.pointerId >= 0
+          ? e.pointerId
+          : pointerId;
+      pointerId = -1;
       try {
-        if (e && e.pointerId >= 0) el.releasePointerCapture(e.pointerId);
+        if (pid >= 0) el.releasePointerCapture(pid);
       } catch (_) {}
       handlers.onEnd?.(e, dragging);
     };
-    el.addEventListener("pointerdown", (e) => {
-      active = true;
-      dragging = false;
-      activeBinds.add(end);
-      el.setPointerCapture(e.pointerId);
-      lastX = e.clientX;
-      lastY = e.clientY;
-      accX = 0;
-      accY = 0;
-      // 命中/坐标基准只量一次：pointermove 里反复 getBoundingClientRect()
-      // 等于每个输入事件都强制一次同步布局，是拖动卡顿的常见来源。
-      rect = el.getBoundingClientRect();
-      handlers.onStart?.([e.clientX - rect.left, e.clientY - rect.top], e);
-    });
-    el.addEventListener("pointermove", (e) => {
-      if (!active) return;
-      const dx = e.clientX - lastX,
-        dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      accX += dx;
-      accY += dy;
-      if (!dragging) {
-        if (Math.hypot(accX, accY) < TOUCH_SLOP) return;
-        dragging = true;
+    el.addEventListener(
+      "pointerdown",
+      (e) => {
+        active = true;
+        dragging = false;
+        pointerId = e.pointerId;
+        activeBinds.add(end);
+        el.setPointerCapture(e.pointerId);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        accX = 0;
+        accY = 0;
+        // 命中/坐标基准只量一次：pointermove 里反复 getBoundingClientRect()
+        // 等于每个输入事件都强制一次同步布局，是拖动卡顿的常见来源。
         rect = el.getBoundingClientRect();
-        handlers.onDragStart?.(
-          [e.clientX - rect.left, e.clientY - rect.top],
-          e,
-        );
-        // 对齐 Compose detectDragGestures：越过 touch slop 之后立刻把这段位移
-        // 补给 onDrag（源码里是 onDrag(drag, overSlop)）。以前这里把前面
-        // 累计的 8px 直接丢掉，手指挪了 8px 内容才开始动 —— 手感就是「迟半拍」。
-        if (accX !== 0 || accY !== 0) {
-          handlers.onMove?.(
-            [accX, accY],
+        handlers.onStart?.([e.clientX - rect.left, e.clientY - rect.top], e);
+      },
+      opts,
+    );
+    el.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!active) return;
+        const dx = e.clientX - lastX,
+          dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        accX += dx;
+        accY += dy;
+        if (!dragging) {
+          if (Math.hypot(accX, accY) < TOUCH_SLOP) return;
+          dragging = true;
+          rect = el.getBoundingClientRect();
+          handlers.onDragStart?.(
             [e.clientX - rect.left, e.clientY - rect.top],
             e,
           );
+          // 对齐 Compose detectDragGestures：越过 touch slop 之后立刻把这段位移
+          // 补给 onDrag（源码里是 onDrag(drag, overSlop)）。以前这里把前面
+          // 累计的 8px 直接丢掉，手指挪了 8px 内容才开始动 —— 手感就是「迟半拍」。
+          if (accX !== 0 || accY !== 0) {
+            handlers.onMove?.(
+              [accX, accY],
+              [e.clientX - rect.left, e.clientY - rect.top],
+              e,
+            );
+          }
+          return;
         }
-        return;
-      }
-      if (dx === 0 && dy === 0) return;
-      handlers.onMove?.(
-        [dx, dy],
-        [e.clientX - rect.left, e.clientY - rect.top],
-        e,
-      );
-    });
-    el.addEventListener("pointerup", end);
-    el.addEventListener("pointercancel", end);
+        if (dx === 0 && dy === 0) return;
+        handlers.onMove?.(
+          [dx, dy],
+          [e.clientX - rect.left, e.clientY - rect.top],
+          e,
+        );
+      },
+      opts,
+    );
+    el.addEventListener("pointerup", end, opts);
+    el.addEventListener("pointercancel", end, opts);
     /* capture 被系统回收（元素 display:none / 指针被别处抢走）时不会再来 pointerup，
      * 这里按取消收口，避免按压态卡死。 */
-    el.addEventListener("lostpointercapture", (e) => {
-      end({
-        type: "pointercancel",
-        clientX: 0,
-        clientY: 0,
-        pointerId: e.pointerId,
-      });
-    });
+    el.addEventListener(
+      "lostpointercapture",
+      (e) => {
+        end({
+          type: "pointercancel",
+          clientX: 0,
+          clientY: 0,
+          pointerId: e.pointerId,
+        });
+      },
+      opts,
+    );
+    /* 组件销毁时中止所有监听、释放指针捕获并摘掉全局兜底表，避免拖拽中销毁泄漏闭包。 */
+    return () => {
+      const wasActive = active;
+      active = false;
+      const pid = pointerId;
+      pointerId = -1;
+      activeBinds.delete(end);
+      ac.abort();
+      if (wasActive && pid >= 0) {
+        try {
+          el.releasePointerCapture(pid);
+        } catch (_) {}
+      }
+    };
   }
 
   /* =========================================================================
@@ -241,18 +294,21 @@ window.Components = (() => {
       span.style.visibility = "hidden";
       ctx.host.appendChild(this.el);
 
-      // 标签文字贴图
+      // 标签文字贴图（惰性创建：普通界面按钮没有 WebGL 文字，不需要 canvas/纹理）
       LiquidButton._uid = (LiquidButton._uid || 0) + 1;
       this._texKey = `btn_label_${LiquidButton._uid}`;
-      this._texCanvas = document.createElement("canvas");
-      this._texCtx = this._texCanvas.getContext("2d");
+      this._texCanvas = null;
+      this._texCtx = null;
       this._texSig = "";
+      this._labelFont = "";
+      this._pose = null;
 
       this.highlight = new InteractiveHighlight();
       this._isDown = false;
+      this._cleanupDrag = null;
 
       if (this.opts.isInteractive) {
-        bindDrag(this.el, {
+        this._cleanupDrag = bindDrag(this.el, {
           onStart: (pos) => {
             this._isDown = true;
             this._wasDragging = false;
@@ -287,18 +343,38 @@ window.Components = (() => {
       }
     }
 
-    _offsetTan() {
+    get isAnimating() {
+      return this.highlight.isAnimating;
+    }
+
+    _offsetTan(rect) {
       // 必须一直读弹簧值：InteractiveHighlight.up() 里 offset 是
       // positionAnimation.animateTo(startPosition)，松手后弹簧回 0（欠阻尼 0.5/300，
       // 会轻微过冲再回中）。之前在 _isDown === false 时直接返回 [0,0]，
       // 松手那一瞬间位移跳零 —— 就是「拖走放开后没有回弹，直接生生回去」。
       const o = this.highlight.offset;
-      const rect = baseRect(this.el);
       const maxOffset = Math.min(rect.width, rect.height);
       return [
         maxOffset * P.tanh((0.05 * o[0]) / maxOffset),
         maxOffset * P.tanh((0.05 * o[1]) / maxOffset),
       ];
+    }
+
+    /* 读取未施加形变的基准矩形，但不清空 transform：
+     * 清 transform -> 量 -> 还原 每帧会让浏览器强制样式/布局重算。
+     * 我们只施加 translate + scale（原点居中、无旋转），从包围盒反解即可。 */
+    _baseRect() {
+      const box = this.el.getBoundingClientRect();
+      const p = this._pose;
+      if (!p) return box;
+      const w = box.width / p.sx;
+      const h = box.height / p.sy;
+      return {
+        left: box.left - p.tx - (w * (1 - p.sx)) / 2,
+        top: box.top - p.ty - (h * (1 - p.sy)) / 2,
+        width: w,
+        height: h,
+      };
     }
 
     /* 标签文字贴图：白字（或内置图标）画在透明 canvas 上，渲染时用 tint 上色
@@ -307,13 +383,21 @@ window.Components = (() => {
       const icon = this.opts.icon || "";
       const iconSize =
         this.opts.iconSize || Math.min(rect.width, rect.height) * 0.5555556;
-      const span = this.el.firstChild;
-      const cs = getComputedStyle(span);
-      const fw =
-        cs.fontWeight && cs.fontWeight !== "normal" && cs.fontWeight !== "400"
-          ? `${cs.fontWeight} `
-          : "";
-      const font = `${fw + cs.fontSize} ${cs.fontFamily}`;
+      let font = "";
+      if (!icon) {
+        if (!this._labelFont) {
+          const span = this.el.firstChild;
+          const cs = getComputedStyle(span);
+          const fw =
+            cs.fontWeight &&
+            cs.fontWeight !== "normal" &&
+            cs.fontWeight !== "400"
+              ? `${cs.fontWeight} `
+              : "";
+          this._labelFont = `${fw + cs.fontSize} ${cs.fontFamily}`;
+        }
+        font = this._labelFont;
+      }
       const sig =
         dpr +
         "|" +
@@ -326,6 +410,10 @@ window.Components = (() => {
           : `${font}|${this.opts.label}`);
       if (sig === this._texSig) return;
       this._texSig = sig;
+      if (!this._texCanvas) {
+        this._texCanvas = document.createElement("canvas");
+        this._texCtx = this._texCanvas.getContext("2d");
+      }
       const cv = this._texCanvas;
       cv.width = Math.max(1, Math.round(rect.width * dpr));
       cv.height = Math.max(1, Math.round(rect.height * dpr));
@@ -379,7 +467,7 @@ window.Components = (() => {
     buildRender() {
       const now = performance.now();
       this.highlight.update(now);
-      const rect = baseRect(this.el);
+      const rect = this._baseRect();
       if (rect.width < 1 || rect.height < 1) return [];
       const hostRect = this.ctx.host.getBoundingClientRect();
       const r = [
@@ -389,7 +477,7 @@ window.Components = (() => {
         rect.height,
       ];
 
-      const o = this._offsetTan();
+      const o = this._offsetTan(rect);
       const h = rect.height;
       const progress = this.highlight.pressProgress;
       // 原版：scale = lerp(1, 1 + 4dp/height, progress)，maxDragScale = 4dp/height
@@ -445,7 +533,7 @@ window.Components = (() => {
         transform: { tx: o[0], ty: o[1], rot: 0, sx, sy },
         lens: { height: 12 * k, amount: 24 * k, depth: false, chroma: false },
         blur: 2 * k,
-        colorMatrix: E.colorControls(0, 1, 1.65),
+        colorMatrix: BUTTON_COLOR_MATRIX,
         /* 细 rim 亮环：与参考页按钮的玻璃边缘一致，跟随形变后的圆角。 */
         rim: {
           shine: 0.16,
@@ -465,24 +553,29 @@ window.Components = (() => {
 
       // DOM 内容跟随形变（文字视觉已搬进 WebGL，这里同步 DOM 命中区，
       // 让点击/命中区域跟着玻璃走）
+      this._pose = { tx: o[0], ty: o[1], sx, sy };
       this.el.style.transform = `translate(${o[0]}px,${o[1]}px) scale(${sx},${sy})`;
 
-      // 标签文字 layer：与玻璃同 rect + 同 transform（平移+缩放烘焙进矩形，
-      // layer 着色器不支持 transform），始终贴着玻璃表面
-      this._renderLabel(this.ctx.engine.dpr || 1, rect);
-      const labelLayer = {
-        type: "layer",
-        z: this.z + 0.05,
-        rect: [
-          r[0] + r[2] / 2 + o[0] - (r[2] * sx) / 2,
-          r[1] + r[3] / 2 + o[1] - (r[3] * sy) / 2,
-          r[2] * sx,
-          r[3] * sy,
-        ],
-        texture: this._texKey,
-        tint: this.opts.textColor || "#000",
-        pad: 0,
-      };
+      // 标签文字 layer：仅在有文字/内置图标时创建并绘制。
+      // 普通界面按钮的文字由 DOM 画在玻璃之上，走 WebGL 的是空 label —— 之前每颗
+      // 按钮都上传空纹理、额外产生一个 layer 元素（每次整屏合成 + 额外 draw call）。
+      let labelLayer = null;
+      if (this.opts.label || this.opts.icon) {
+        this._renderLabel(this.ctx.engine.dpr || 1, rect);
+        labelLayer = {
+          type: "layer",
+          z: this.z + 0.05,
+          rect: [
+            r[0] + r[2] / 2 + o[0] - (r[2] * sx) / 2,
+            r[1] + r[3] / 2 + o[1] - (r[3] * sy) / 2,
+            r[2] * sx,
+            r[3] * sy,
+          ],
+          texture: this._texKey,
+          tint: this.opts.textColor || [0, 0, 0, 1],
+          pad: 0,
+        };
+      }
 
       // 交互高光（Plus 混合的径向光晕）。
       // 高光必须画在「按钮当前所在位置」：源码 InteractiveHighlight 的
@@ -518,10 +611,15 @@ window.Components = (() => {
             }
           : null;
 
-      return touch ? [glass, labelLayer, touch] : [glass, labelLayer];
+      const out = [glass];
+      if (labelLayer) out.push(labelLayer);
+      if (touch) out.push(touch);
+      return out;
     }
 
     destroy() {
+      this._cleanupDrag?.();
+      this._cleanupDrag = null;
       this.el.remove();
     }
   }
@@ -577,7 +675,7 @@ window.Components = (() => {
         },
       });
 
-      bindDrag(this.thumb, {
+      this._cleanupDrag = bindDrag(this.thumb, {
         onStart: (pos, e) => {
           e.stopPropagation();
           this.drag.onDragStart(pos, performance.now());
@@ -593,6 +691,10 @@ window.Components = (() => {
         this.drag.animateToValue(this.selected, performance.now());
         this.opts.onChange?.(!!this.selected);
       });
+    }
+
+    get isAnimating() {
+      return this.drag.isAnimating;
     }
 
     setSelected(v, now) {
@@ -734,7 +836,7 @@ window.Components = (() => {
         colorMatrix: null,
         // onDrawSurface { drawRect(Color.White.copy(alpha = 1f - progress)) }
         // 白色是不透明的、随按下淡出；按下到底时表面全透明，才看得见折射内容。
-        surface: { color: W(1), alpha: 1 - p },
+        surface: { color: WHITE, alpha: 1 - p },
         // 原版: Highlight.Ambient.copy(width/1.5, blurRadius/1.5, alpha = progress)
         highlight: {
           style: "ambient",
@@ -743,9 +845,9 @@ window.Components = (() => {
           alpha: p,
           falloff: 1,
         },
-        shadow: { color: B(0.05), radius: 4, offset: [0, 4 / 6] },
+        shadow: { color: SHADOW_COLOR, radius: 4, offset: [0, 4 / 6] },
         innerShadow: {
-          color: B(0.15),
+          color: INNER_SHADOW_COLOR,
           radius: 4 * p,
           offset: [0, 4 * p],
           alpha: p,
@@ -758,6 +860,8 @@ window.Components = (() => {
     }
 
     destroy() {
+      this._cleanupDrag?.();
+      this._cleanupDrag = null;
       this.el.remove();
     }
   }
@@ -822,7 +926,7 @@ window.Components = (() => {
         },
       });
 
-      bindDrag(this.thumb, {
+      this._cleanupDrag = bindDrag(this.thumb, {
         onStart: (pos, e) => {
           e.stopPropagation();
           this.drag.onDragStart(pos, performance.now());
@@ -831,6 +935,10 @@ window.Components = (() => {
           this.drag.onDragMove([0, 0], delta, performance.now()),
         onEnd: () => this.drag.onDragStop(performance.now()),
       });
+    }
+
+    get isAnimating() {
+      return this.drag.isAnimating;
     }
 
     setValue(v, now) {
@@ -942,7 +1050,7 @@ window.Components = (() => {
         blur: 8 * (1 - p),
         // 同上：Slider 的 effects 也只有 blur + lens，不该叠 vibrancy
         colorMatrix: null,
-        surface: { color: W(1), alpha: 1 - p },
+        surface: { color: WHITE, alpha: 1 - p },
         highlight: {
           style: "ambient",
           width: 0.5 / 1.5,
@@ -950,9 +1058,9 @@ window.Components = (() => {
           alpha: p,
           falloff: 1,
         },
-        shadow: { color: B(0.05), radius: 4, offset: [0, 4 / 6] },
+        shadow: { color: SHADOW_COLOR, radius: 4, offset: [0, 4 / 6] },
         innerShadow: {
-          color: B(0.15),
+          color: INNER_SHADOW_COLOR,
           radius: 4 * p,
           offset: [0, 4 * p],
           alpha: p,
@@ -964,6 +1072,8 @@ window.Components = (() => {
     }
 
     destroy() {
+      this._cleanupDrag?.();
+      this._cleanupDrag = null;
       this.el.remove();
     }
   }
@@ -1065,12 +1175,14 @@ window.Components = (() => {
       // 每个 tab 的图标（lucide SVG -> data URL，画进贴图）。异步加载完成后
       // 清掉签名，下一帧自动重画贴图；加载前先画和原版一致的小圆点兜底。
       this._icons = [];
+      this._iconCount = 0;
       if (this.tabs && !this.textOnly) {
         for (let i = 0; i < this.count; i++) {
           const tab = this.tabs[i];
           if (!tab?.icon) continue;
           const img = new Image();
           img.onload = () => {
+            if (!this._icons[i]) this._iconCount++;
             this._icons[i] = img;
             this._texSig = "";
             this._texSigBig = "";
@@ -1109,7 +1221,7 @@ window.Components = (() => {
 
       // 参考版：拖拽手势绑在整个 bar 上（长按任意 tab 都能拖动切换）。
       // 纯点击只走 onEnd 里按松手 x 坐标算命中，避免 onDragStopped 把点击覆盖回去。
-      bindDrag(this.el, {
+      this._cleanupDrag = bindDrag(this.el, {
         onStart: (pos) => {
           this._dragW = this.el.getBoundingClientRect().width;
           this.highlight.down(pos, performance.now());
@@ -1163,6 +1275,10 @@ window.Components = (() => {
           this.select(idx, performance.now());
         },
       });
+    }
+
+    get isAnimating() {
+      return this.drag.isAnimating || this.highlight.isAnimating;
     }
 
     labelAt(i) {
@@ -1268,7 +1384,7 @@ window.Components = (() => {
         "|" +
         this.count +
         "|" +
-        this._icons.filter(Boolean).length +
+        this._iconCount +
         "|" +
         (this.textOnly ? 1 : 0);
       if (sig === this[sigSlot]) return;
@@ -1347,7 +1463,12 @@ window.Components = (() => {
       const containerColor = isLight
         ? [0.98, 0.98, 0.98, 0.55]
         : [0.07, 0.07, 0.07, 0.55];
-      const accent = isLight ? [0, 0.533, 1, 1] : [0, 0.569, 1, 1]; // #0088FF / #0091FF
+      const accentSrc = this.ctx.accent
+        ? this.ctx.accent()
+        : isLight
+          ? FALLBACK_ACCENT_LIGHT
+          : FALLBACK_ACCENT_DARK;
+      const accent = accentRgba(accentSrc);
       const contentColor = isLight ? [0, 0, 0, 1] : [1, 1, 1, 1];
 
       const dprE = this.ctx.engine.dpr || 1;
@@ -1373,7 +1494,7 @@ window.Components = (() => {
         transform: { tx: 0, ty: 0, rot: 0, sx: 1, sy: 1 },
         lens: { height: 24, amount: 24, depth: false, chroma: false },
         blur: 8,
-        colorMatrix: E.vibrancy(),
+        colorMatrix: VIBRANCY_MATRIX,
         surface: { color: containerColor, alpha: 0.55 },
         // 用户原版：整条 bar 始终 alpha=1 常驻（非玻璃文字区必须有 bar 底）。
         // 玻璃胶囊盖在 bar 上，胶囊内部由 thumb 自身折射层遮住最外层 bar。
@@ -1426,7 +1547,7 @@ window.Components = (() => {
         radii: [thumbRad, thumbRad, thumbRad, thumbRad],
         lens: { height: 24 * p, amount: 24 * p, depth: false, chroma: false },
         blur: 8,
-        colorMatrix: E.vibrancy(),
+        colorMatrix: VIBRANCY_MATRIX,
         // 深色主题下不铺 surface（原本 深灰@0.4 会被 lens 放大成 B 的一部分灰块）；
         // 浅色主题保持用户程序原版逐位一致。
         surface: isLight ? { color: containerColor, alpha: 0.4 } : null,
@@ -1539,6 +1660,8 @@ window.Components = (() => {
     }
 
     destroy() {
+      this._cleanupDrag?.();
+      this._cleanupDrag = null;
       this.el.remove();
     }
   }

@@ -12,6 +12,7 @@ import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import {
   Blocks,
+  FlaskConical,
   Info,
   Keyboard,
   Maximize,
@@ -41,8 +42,6 @@ import AboutBlock from "./settings/custom/AboutBlock.vue";
 import { useSettingsRowsStore } from "./settings/useSettingsRows";
 import { useSettingsLayout } from "./settings/useSettingsLayout";
 import { useSettingsSearch } from "./settings/useSettingsSearch";
-import { useVerticalSettingsNav } from "./settings/useVerticalSettingsNav";
-import ExperimentalThemeRow from "./settings/ExperimentalThemeRow.vue";
 import { animationsEnabled } from "../services/motion";
 // @ts-ignore -- menu-morph 是纯 JS 模块（引擎侧负责补类型声明）
 import { spring } from "../liquid-glass/menu-morph";
@@ -71,6 +70,7 @@ const NAV_ICONS: Record<NavCat, Component> = {
   shortcuts: Keyboard,
   plugins: Blocks,
   network: Network,
+  experimental: FlaskConical,
   advanced: Wrench,
   about: Info,
 };
@@ -83,6 +83,7 @@ const NAV_GROUP_OF: Record<NavCat, NavSection> = {
   shortcuts: "edit",
   plugins: "extras",
   network: "extras",
+  experimental: "extras",
   advanced: "extras",
   about: "extras",
 };
@@ -163,8 +164,6 @@ const contentEl = ref<HTMLElement | null>(null);
 const searchEl = ref<HTMLInputElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
 const navEl = ref<HTMLElement | null>(null);
-const navScrollEl = ref<HTMLElement | null>(null);
-const verticalNav = useVerticalSettingsNav(navScrollEl);
 let lastFocused: HTMLElement | null = null;
 
 // Narrow panels turn the category list into a horizontal strip. Track whether
@@ -602,7 +601,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 </button>
               </div>
               <div
-                ref="navScrollEl"
                 class="nav-scroll"
                 :inert="searching"
                 :aria-hidden="searching || undefined"
@@ -630,7 +628,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 >
                   {{ t("settings.simpleModeHint") }}
                 </button>
-                <ExperimentalThemeRow v-if="verticalNav" :in-sidebar="true" />
               </div>
             </nav>
 
@@ -671,7 +668,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
               >
                 <AboutBlock />
               </SettingsPage>
-              <ExperimentalThemeRow v-if="!verticalNav" />
             </main>
           </div>
 

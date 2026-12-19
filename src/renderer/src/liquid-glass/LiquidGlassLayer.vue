@@ -16,6 +16,7 @@ import engineUrl from "./glass-engine.js?url";
 import physicsUrl from "./physics.js?url";
 import componentsUrl from "./components.js?url";
 import {
+  accentRgb,
   buildGlassWallpaper as buildWallpaper,
   cssRgb,
   loadGlassRuntime,
@@ -23,6 +24,7 @@ import {
   type GlassComponents,
   type GlassContext,
   type GlassEngineInstance,
+  type RGB,
 } from "./runtime";
 
 interface Item {
@@ -44,9 +46,10 @@ interface Item {
   /** 材质签名（按钮）：只标记「必须重建」的圆角变化。tint 材质不进签名 ——
    *  它在 drawLoop 里按类名热更新（换色不重建，保住按压弹簧 / 拖拽形变）。 */
   sig?: string;
-  /** 上一次热更新时按钮的状态类组合（t/s/o/d）。变了才重算材质，避免每帧
-   *  都走一遍 cssRgb（那要读 CSS 变量、强制样式解析）。 */
-  matKey?: string;
+  /** 上一次热更新时按钮的状态类组合位图（t=1/s=2/o=4/d=8）。变了才重算材质。 */
+  matKey?: number;
+  /** 上一次热更新时的主题 accent 引用；引用变化说明主题换了强调色。 */
+  accentRef?: RGB;
   /** 弹窗内文字按钮（raised 通道）：原生文字色 [r,g,b]，用于 disabled 时把
    *  WebGL 文字贴图压灰。 */
   labelColor?: [number, number, number];
@@ -58,8 +61,8 @@ interface Item {
 /* 全局指针按下计数：只要有任何一次 pointerdown 还没抬起，就一律不回写。
  * 比逐元素判断可靠，也不依赖动画帧时间。 */
 let pointerDowns = 0;
-/** 空闲时跳过 WebGL 重绘：输入/滚动/DOM 变化/弹簧收尾期间保持 60fps。 */
-const ACTIVE_AFTER_INPUT_MS = 2200;
+/** 空闲时跳过 WebGL 重绘：滚动/DOM 变化后短暂保持帧循环，其余交给弹簧动画状态。 */
+const ACTIVE_AFTER_INPUT_MS = 1200;
 let activeUntil = 0;
 function markActive(ms = ACTIVE_AFTER_INPUT_MS): void {
   const until = performance.now() + ms;
@@ -67,25 +70,32 @@ function markActive(ms = ACTIVE_AFTER_INPUT_MS): void {
   scheduleFrame();
 }
 const GLASS_DEBUG = import.meta.env.DEV;
+const DANGER_ACCENT: RGB = [1, 66 / 255, 69 / 255];
+
+function markGlassFailed(): void {
+  document.documentElement.classList.add("bdg-glass-failed");
+  document.documentElement.classList.remove("bdg-glass-layer");
+}
 
 function trackGlobalPointer(): void {
   const down = () => {
     pointerDowns++;
-    markActive(4000);
+    markActive();
   };
   const up = () => {
     pointerDowns = Math.max(0, pointerDowns - 1);
     markActive();
   };
-  const move = () => markActive(1200);
-  const key = () => markActive();
+  // 只有按住拖动期间的 pointermove 才需要唤醒帧循环；普通悬停不驱动 WebGL。
+  // keydown/focusin 不产生玻璃形变（键盘切换由 MutationObserver/queueSync 触发），
+  // wheel 由实际 scroll 事件触发 queueSync，避免无谓的长尾帧。
+  const move = () => {
+    if (pointerDowns > 0) markActive();
+  };
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("pointercancel", up, true);
   window.addEventListener("pointermove", move, true);
-  window.addEventListener("keydown", key, true);
-  window.addEventListener("wheel", move, true);
-  window.addEventListener("focusin", key, true);
   // 兜底：拖到窗口外松手、或窗口失焦时 pointerup 可能收不到，计数会卡住
   const reset = () => {
     pointerDowns = 0;
@@ -97,9 +107,6 @@ function trackGlobalPointer(): void {
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", up, true);
     window.removeEventListener("pointermove", move, true);
-    window.removeEventListener("keydown", key, true);
-    window.removeEventListener("wheel", move, true);
-    window.removeEventListener("focusin", key, true);
     window.removeEventListener("blur", reset, true);
   });
 }
@@ -147,11 +154,15 @@ let settingsW = 0;
 let settingsH = 0;
 let settingsDpr = 0;
 let raf = 0;
+let wallpaperW = 0;
+let wallpaperH = 0;
 let items: Item[] = [];
 let ro: ResizeObserver | null = null;
 let mo: MutationObserver | null = null;
 let installTimer = 0;
 let disposed = false;
+/** MutationObserver / resize 弄脏后，下一帧才需要重新 getComputedStyle 校验按钮圆角。 */
+let domStyleDirty = true;
 
 const globalCleanup: Array<() => void> = [];
 
@@ -179,6 +190,8 @@ function panelElements(): any[] {
   if (!host) return [];
   const hostRect = host.getBoundingClientRect();
   const out: any[] = [];
+  // 主题面板色每帧只读一次（透明面板会退回它），不要每个面板各读一次 CSS 变量。
+  const fallbackPanel = cssRgb("--bdg-panel-rgb", [19, 19, 22]);
   for (const sel of PANELS) {
     const el = document.querySelector<HTMLElement>(sel);
     if (!el) continue;
@@ -188,7 +201,7 @@ function panelElements(): any[] {
     const c = parseCssColor(bg);
     // DOM 已经透明时取不到色，退回到主题面板色
     const base: [number, number, number, number] =
-      c[3] > 0.01 ? c : [...cssRgb("--bdg-panel-rgb", [19, 19, 22]), 1];
+      c[3] > 0.01 ? c : [...fallbackPanel, 1];
     /* 面板保持半透明：玻璃是折射材料，底下如果是纯色，lens 把纯色挤过来还是
      * 纯色 —— 圆盘只会是一块均匀的灰。留一点墙纸的明暗透上来，玻璃边缘才有
      * 明暗层次，这也是原版「面板是半透明叠在墙纸上」的原因。 */
@@ -248,24 +261,32 @@ function ariaOwner(el: HTMLElement): HTMLElement {
 
 /* ------------------------------------------------------------ 安装控件 */
 
+function disposeItem(it: Item): void {
+  try {
+    it.off && it.off();
+    if (it.comp?.destroy) it.comp.destroy();
+    else it.comp?.el?.remove();
+    it.native.classList.remove(
+      "liquid-native-hidden",
+      "liquid-native-ghost",
+      "liquid-css-glass",
+    );
+    it.native.style.removeProperty("background");
+    it.native.style.removeProperty("background-color");
+    it.native.style.removeProperty("border-color");
+    it.native.style.removeProperty("box-shadow");
+    /* 被浮卡盖住时 layoutGlass 会把原生按钮 visibility 置 hidden；弹窗文字按钮
+     * 会把 color 置 transparent。控件卸载时必须一并清掉，否则原生控件永久消失。 */
+    it.native.style.removeProperty("visibility");
+    it.native.style.removeProperty("color");
+  } catch {
+    /* noop */
+  }
+}
+
 function clearItems(): void {
   if (mo) mo.disconnect();
-  for (const it of items) {
-    try {
-      it.off && it.off();
-      it.comp?.el?.remove();
-      it.native.classList.remove("liquid-native-hidden", "liquid-native-ghost");
-      it.native.style.removeProperty("background");
-      it.native.style.removeProperty("background-color");
-      it.native.style.removeProperty("border-color");
-      it.native.style.removeProperty("box-shadow");
-      /* 被浮卡盖住时 layoutGlass 会把原生按钮 visibility 置 hidden；控件卸载
-       * 时必须清掉，否则原生按钮永久消失。 */
-      it.native.style.removeProperty("visibility");
-    } catch {
-      /* noop */
-    }
-  }
+  for (const it of items) disposeItem(it);
   items = [];
   for (const h of [hostEl.value, hostTabsEl.value, hostRaisedEl.value]) {
     if (h) h.innerHTML = "";
@@ -316,32 +337,21 @@ function installInner(): void {
       it.kind !== "tabs" ||
       it.native.querySelectorAll(".liquid-tab-native").length ===
         it.comp?.count;
-    if (alive && tabsOk) {
+    // 圆角/类名变化的按钮需要重建（构造时固化的 radius 跟着变）；
+    // 之前 keep 无条件保留旧条目，导致签名不符时每帧都触发 install 死循环。
+    const sigOk =
+      it.kind !== "button" || buttonSig(it.native) === it.sig;
+    if (alive && tabsOk && sigOk) {
       keep.push(it);
     } else {
-      try {
-        it.off && it.off();
-        it.comp?.el?.remove();
-        /* 重置原生侧残留（与 clearItems 一致）：否则 tabs 数量变化时，原生元素
-         * 还带着 liquid-native-ghost（opacity:0）或 hidden 状态，重装后看不见。 */
-        it.native.classList.remove(
-          "liquid-native-hidden",
-          "liquid-native-ghost",
-        );
-        it.native.style.removeProperty("background");
-        it.native.style.removeProperty("background-color");
-        it.native.style.removeProperty("border-color");
-        it.native.style.removeProperty("box-shadow");
-        it.native.style.removeProperty("visibility");
-      } catch {
-        /* noop */
-      }
+      disposeItem(it);
     }
   }
   items = keep;
   ensureSettingsLayer();
   /* 已安装的原生元素集合：安装循环里跳过它们，避免同一元素装两套玻璃壳。 */
   const installed = new Set<HTMLElement>(items.map((it) => it.native));
+  const accentBase = accentRgb();
 
   const now = performance.now();
   /* 「浮层容器」里的控件走 raised 通道：宿主压在容器之上，画面由 menu 叠加
@@ -420,8 +430,8 @@ function installInner(): void {
      * 只把 tint 换成 --bdg-danger-rgb —— 参考页的橙色那颗也是这个做法。 */
     const isDanger = native.classList.contains("liquid-btn-danger");
     const accent = isDanger
-      ? [1, 66 / 255, 69 / 255] // Glisse 暗色主题的 destructive：#ff4245
-      : cssRgb("--bdg-accent-rgb", [10, 132, 255]);
+      ? DANGER_ACCENT // Glisse 暗色主题的 destructive：#ff4245
+      : accentBase;
     /** 渲染通道：tint 的实心程度要按通道区分（弹窗内没有可折射的内容）。 */
     const lane =
       native.closest(".settings-panel") && ctxSettings
@@ -508,6 +518,7 @@ function installInner(): void {
     if (native.classList.contains("liquid-passive")) {
       comp.el.style.pointerEvents = "none";
     }
+    native.classList.remove("liquid-css-glass");
     native.classList.add("liquid-native-hidden");
     /* Tailwind v4 把工具类放进 @layer，unlayered 的 !important 在层叠里并不
      * 总是赢过它，所以底色改用内联样式清掉 —— 内联永远在样式表之上。 */
@@ -528,7 +539,12 @@ function installInner(): void {
       lastAria: "",
       lane,
       sig: buttonSig(native),
-      matKey: `${tinted ? "t" : ""}${tintSoft ? "s" : ""}${on ? "o" : ""}${isDanger ? "d" : ""}`,
+      matKey:
+        (tinted ? 1 : 0) |
+        (tintSoft ? 2 : 0) |
+        (on ? 4 : 0) |
+        (isDanger ? 8 : 0),
+      accentRef: accentBase,
       labelColor,
     };
     items.push(it);
@@ -1008,6 +1024,7 @@ function ensureInstalled(): void {
     return true;
   });
   const known = new Set<HTMLElement>();
+  const checkStyle = domStyleDirty;
   let stale = false;
   for (const it of items) {
     if (!it.native.isConnected) {
@@ -1022,7 +1039,13 @@ function ensureInstalled(): void {
         break;
       }
     }
-    if (it.kind === "button" && buttonSig(it.native) !== it.sig) {
+    // getComputedStyle 是同步样式读取：只在 DOM class/属性实际变化后校验一次，
+    // 不要每帧对每颗按钮都读 border-radius。
+    if (
+      checkStyle &&
+      it.kind === "button" &&
+      buttonSig(it.native) !== it.sig
+    ) {
       stale = true;
       break;
     }
@@ -1037,6 +1060,7 @@ function ensureInstalled(): void {
       }
     }
   }
+  if (checkStyle) domStyleDirty = false;
   if (stale) install();
   /* Vue 重渲染偶尔会把接管类名刷掉（尤其是切换 tab/格式后原生元素复用），
    * 每帧在这里补回去，否则原生控件会以原始样子和玻璃层叠在一起。 */
@@ -1069,30 +1093,50 @@ function syncDeform(): void {
  * getBoundingClientRect 会把 transform 算进去。所以先把所有按钮的 transform
  * 清掉，再统一量（一次布局 flush），位置写完由 syncDeform() 重新贴上。 */
 /* 元素被滚动容器裁掉时（整块不在可视区）：画布是独立的，不裁就会画到滚动
- * 区域外面。只看完全出界的情况（部分露出照常画）。 */
-function isClippedOut(native: HTMLElement, r: DOMRect): boolean {
+ * 区域外面。只看完全出界的情况（部分露出照常画）。
+ * 祖先链与 overflow 样式很少变：按原生元素缓存滚动祖先列表，每帧只重新量
+ * 各滚动容器的矩形（同一帧内还会被多个控件复用）。 */
+const clipChainCache = new WeakMap<HTMLElement, HTMLElement[]>();
+function clipAncestorsOf(native: HTMLElement): HTMLElement[] {
+  let chain = clipChainCache.get(native);
+  if (chain) return chain;
+  chain = [];
   let cur = native.parentElement;
   while (cur && cur !== document.body && cur !== document.documentElement) {
     const cs = getComputedStyle(cur);
     const ov = cs.overflowX + " " + cs.overflowY;
-    if (/(auto|scroll|hidden|clip)/.test(ov)) {
-      const cr = cur.getBoundingClientRect();
-      if (
-        r.bottom <= cr.top + 1 ||
-        r.top >= cr.bottom - 1 ||
-        r.right <= cr.left + 1 ||
-        r.left >= cr.right - 1
-      ) {
-        return true;
-      }
-    }
+    if (/(auto|scroll|hidden|clip)/.test(ov)) chain.push(cur);
     cur = cur.parentElement;
+  }
+  clipChainCache.set(native, chain);
+  return chain;
+}
+function isClippedOut(
+  native: HTMLElement,
+  r: DOMRect,
+  rectCache: Map<HTMLElement, DOMRect>,
+): boolean {
+  for (const cur of clipAncestorsOf(native)) {
+    let cr = rectCache.get(cur);
+    if (!cr) {
+      cr = cur.getBoundingClientRect();
+      rectCache.set(cur, cr);
+    }
+    if (
+      r.bottom <= cr.top + 1 ||
+      r.top >= cr.bottom - 1 ||
+      r.right <= cr.left + 1 ||
+      r.left >= cr.right - 1
+    ) {
+      return true;
+    }
   }
   return false;
 }
 
 function layoutGlass(): void {
   if (items.length === 0) return;
+  const accentNow = accentRgb();
   for (const it of items) {
     if (it.kind === "button" && it.native.style.transform)
       it.native.style.transform = "";
@@ -1125,6 +1169,7 @@ function layoutGlass(): void {
     );
   };
 
+  const clipRectCache = new Map<HTMLElement, DOMRect>();
   for (const it of items) {
     try {
       const r = it.native.getBoundingClientRect();
@@ -1149,9 +1194,15 @@ function layoutGlass(): void {
         top = 0,
         w = 0,
         h = 0;
-      let hide = r.width < 1 || r.height < 1 || isClippedOut(it.native, r);
+      let hide =
+        r.width < 1 ||
+        r.height < 1 ||
+        isClippedOut(it.native, r, clipRectCache);
       if (it.kind === "tabs") {
-        hide = r.width < 8 || r.height < 1 || isClippedOut(it.native, r);
+        hide =
+          r.width < 8 ||
+          r.height < 1 ||
+          isClippedOut(it.native, r, clipRectCache);
         left = Math.round(r.left - hostRect.left);
         top = Math.round(r.top - hostRect.top);
         w = Math.round(r.width);
@@ -1205,17 +1256,19 @@ function layoutGlass(): void {
         const softNow = it.native.classList.contains("liquid-tinted-soft");
         const onNow = it.native.classList.contains("liquid-on");
         const dangerNow = it.native.classList.contains("liquid-btn-danger");
-        const matKey = `${tintedNow ? "t" : ""}${softNow ? "s" : ""}${onNow ? "o" : ""}${dangerNow ? "d" : ""}`;
-        if (matKey !== it.matKey) {
+        const matKey =
+          (tintedNow ? 1 : 0) |
+          (softNow ? 2 : 0) |
+          (onNow ? 4 : 0) |
+          (dangerNow ? 8 : 0);
+        if (matKey !== it.matKey || it.accentRef !== accentNow) {
           it.matKey = matKey;
-          const accentNow = dangerNow
-            ? [1, 66 / 255, 69 / 255]
-            : cssRgb("--bdg-accent-rgb", [10, 132, 255]);
+          it.accentRef = accentNow;
           const m = buttonMaterial(
             it.native,
             r,
             lane === "raised" || lane === "panel" ? "raised" : "base",
-            accentNow,
+            dangerNow ? DANGER_ACCENT : accentNow,
             tintedNow,
             softNow,
             onNow,
@@ -1423,11 +1476,19 @@ function queueSync(): void {
   });
 }
 
+/* 组件里还有弹簧在收敛时必须继续出帧：只靠活动时间定时器可能在动画中途停帧。 */
+function anyAnimating(): boolean {
+  for (const it of items) {
+    if (it.comp?.isAnimating?.()) return true;
+  }
+  return false;
+}
+
 function frame(): void {
   raf = 0;
   if (disposed || !engine || document.hidden) return;
-  // 没有输入、滚动、DOM 变化或按压时不再每帧重跑 DOM 测量 + 多引擎 WebGL。
-  if (pointerDowns > 0 || performance.now() < activeUntil) {
+  // 没有输入、滚动、DOM 变化或动画时不再每帧重跑 DOM 测量 + 多引擎 WebGL。
+  if (performance.now() < activeUntil || anyAnimating()) {
     renderNow();
     scheduleFrame();
   }
@@ -1436,7 +1497,7 @@ function frame(): void {
 /** Schedule a frame only while interaction / settle animation is active. */
 function scheduleFrame(): void {
   if (disposed || raf || !engine || document.hidden) return;
-  if (pointerDowns === 0 && performance.now() >= activeUntil) return;
+  if (performance.now() >= activeUntil && !anyAnimating()) return;
   raf = requestAnimationFrame(frame);
 }
 
@@ -1444,10 +1505,43 @@ function scheduleFrame(): void {
 
 function resize(): void {
   if (!engine) return;
+  domStyleDirty = true;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   engine.resize(window.innerWidth, window.innerHeight, dpr);
   engineTop?.resize(window.innerWidth, window.innerHeight, dpr);
   engineMenu?.resize(window.innerWidth, window.innerHeight, dpr);
+}
+
+/* 墙纸只跟视口尺寸有关：同一尺寸下多个引擎共用一份生成结果，
+ * 避免 ResizeObserver 重复触发时为三个上下文反复编码/解码画布。 */
+function refreshWallpaper(force = false): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (!force && w === wallpaperW && h === wallpaperH) return;
+  wallpaperW = w;
+  wallpaperH = h;
+  const wp = buildWallpaper(w, h);
+  engine?.loadWallpaper(wp);
+  engineTop?.loadWallpaper(wp);
+  engineMenu?.loadWallpaper(wp);
+}
+
+function disposeSettingsEngine(): void {
+  try {
+    engineSettings?.dispose?.();
+  } catch {
+    /* noop */
+  }
+  settingsCanvasEl?.remove();
+  settingsHostEl?.remove();
+  settingsPanelEl = null;
+  settingsCanvasEl = null;
+  settingsHostEl = null;
+  settingsW = 0;
+  settingsH = 0;
+  settingsDpr = 0;
+  ctxSettings = null;
+  engineSettings = null;
 }
 
 /* 设置面板里单独建一套「面板本地」的画布/宿主：canvas 与 host 都挂进
@@ -1456,28 +1550,11 @@ function resize(): void {
 function ensureSettingsLayer(): any {
   const panel = document.querySelector<HTMLElement>(".settings-panel");
   if (!panel) {
-    if (settingsPanelEl) {
-      settingsPanelEl = null;
-      settingsCanvasEl = null;
-      settingsHostEl = null;
-      settingsW = 0;
-      settingsH = 0;
-      settingsDpr = 0;
-      ctxSettings = null;
-      engineSettings = null;
-    }
+    if (settingsPanelEl || engineSettings) disposeSettingsEngine();
     return null;
   }
   if (settingsPanelEl !== panel) {
-    if (settingsPanelEl) {
-      settingsCanvasEl = null;
-      settingsHostEl = null;
-      settingsW = 0;
-      settingsH = 0;
-      settingsDpr = 0;
-      ctxSettings = null;
-      engineSettings = null;
-    }
+    if (settingsPanelEl || engineSettings) disposeSettingsEngine();
     settingsPanelEl = panel;
   }
   const GE = window.GlassEngine?.GlassEngine;
@@ -1518,6 +1595,7 @@ function ensureSettingsLayer(): any {
         dpr: 1,
         isLight: () => false,
         haptic: () => {},
+        accent: accentRgb,
       };
     } else {
       ctxSettings.host = host;
@@ -1559,6 +1637,7 @@ function watchDom(): void {
     /* 控件增删 / 弹窗切换 / 视图切换都发生在这里。不再延迟 180ms：立即重装
      * 缺失控件，并在本微任务之后同步渲染一次，避免切换瞬间前几帧还是旧界面。 */
     if (disposed) return;
+    domStyleDirty = true;
     ensureInstalled();
     queueSync();
   });
@@ -1578,7 +1657,7 @@ async function boot(): Promise<void> {
   const P = window.Physics;
   if (!GE || !C || !P) {
     console.error("[glass] 原版引擎未挂载到 window");
-    document.documentElement.classList.add("bdg-glass-failed");
+    markGlassFailed();
     return;
   }
 
@@ -1604,7 +1683,7 @@ async function boot(): Promise<void> {
     }
   } catch (e) {
     console.error("[glass] WebGL2 不可用", e);
-    document.documentElement.classList.add("bdg-glass-failed");
+    markGlassFailed();
     return;
   }
   document.documentElement.classList.remove("bdg-glass-failed");
@@ -1616,6 +1695,7 @@ async function boot(): Promise<void> {
     dpr: 1, // 原版 app.js 同样是 1：组件内部按 CSS px 画贴图
     isLight: () => false, // BDG 是深色应用，走原版暗色分支
     haptic: () => {},
+    accent: accentRgb,
   });
   ctx = laneCtx(host, engine, engineTop);
   if (hostTabsEl.value) ctxTabs = laneCtx(hostTabsEl.value, engine, engineTop);
@@ -1662,10 +1742,7 @@ async function boot(): Promise<void> {
       if ("_texSigBig" in c) c._texSigBig = "";
     }
     resize();
-    const w = buildWallpaper(window.innerWidth, window.innerHeight);
-    engine.loadWallpaper(w);
-    engineTop?.loadWallpaper(w);
-    engineMenu?.loadWallpaper(w);
+    refreshWallpaper(true);
     if (engineSettings) {
       settingsW = 0;
       settingsH = 0;
@@ -1702,20 +1779,12 @@ async function boot(): Promise<void> {
       cv.removeEventListener("webglcontextrestored", onContextRestored, false);
     });
   }
-  engine.loadWallpaper(buildWallpaper(window.innerWidth, window.innerHeight));
-  engineTop?.loadWallpaper(
-    buildWallpaper(window.innerWidth, window.innerHeight),
-  );
-  engineMenu?.loadWallpaper(
-    buildWallpaper(window.innerWidth, window.innerHeight),
-  );
+  refreshWallpaper(true);
 
   ro = new ResizeObserver(() => {
     resize();
-    const wp = buildWallpaper(window.innerWidth, window.innerHeight);
-    engine?.loadWallpaper(wp);
-    engineTop?.loadWallpaper(wp);
-    engineMenu?.loadWallpaper(wp);
+    refreshWallpaper();
+    queueSync();
   });
   ro.observe(document.documentElement);
 
@@ -1858,14 +1927,16 @@ async function boot(): Promise<void> {
 }
 
 onMounted(() => {
+  document.documentElement.classList.add("bdg-glass-layer");
   void boot().catch((err) => {
     console.error("[glass] boot failed", err);
-    document.documentElement.classList.add("bdg-glass-failed");
+    markGlassFailed();
   });
 });
 
 onBeforeUnmount(() => {
   disposed = true;
+  document.documentElement.classList.remove("bdg-glass-layer");
   cancelAnimationFrame(raf);
   raf = 0;
   window.clearTimeout(installTimer);
@@ -1875,9 +1946,22 @@ onBeforeUnmount(() => {
   clearItems();
   restoreChrome();
   panelGlass.clear();
+  disposeSettingsEngine();
+  try {
+    engine?.dispose?.();
+    engineTop?.dispose?.();
+    engineMenu?.dispose?.();
+  } catch {
+    /* noop */
+  }
   engine = null;
   engineTop = null;
   engineMenu = null;
+  ctx = null;
+  ctxTabs = null;
+  ctxRaised = null;
+  C = null;
+  if (GLASS_DEBUG) (window as any).__glass = undefined;
 });
 </script>
 
@@ -1894,16 +1978,16 @@ onBeforeUnmount(() => {
 /* 面板底色交给画布绘制（原版 .card{background:transparent} 同一个道理）。
    不透明 DOM 背景会盖在玻璃之上，折射直接失效。 */
 .lg-canvas ~ * .app-bg,
-body:has(.lg-canvas) .app-bg {
+html.bdg-glass-layer body .app-bg {
   display: none !important;
 }
-body:has(.lg-canvas) {
+html.bdg-glass-layer body {
   background: transparent !important;
 }
-body:has(.lg-canvas) header.topbar,
-body:has(.lg-canvas) .projectbar,
-body:has(.lg-canvas) .sidebar,
-body:has(.lg-canvas) .transport {
+html.bdg-glass-layer body header.topbar,
+html.bdg-glass-layer body .projectbar,
+html.bdg-glass-layer body .sidebar,
+html.bdg-glass-layer body .transport {
   background-color: transparent !important;
 }
 
@@ -1912,25 +1996,25 @@ body:has(.lg-canvas) .transport {
  * 是「底」，内容才是「面」。 */
 /* 顶层画布 z 25：压过属性卡片（--bdg-z-card = 20）与菜单（30 以下由 DOM 盖住），
  * 仍在面板(40)/modal(60)之下。弹窗里的控件改走 menu 叠加画布（z 149）。 */
-body:has(.lg-canvas) .lg-canvas.lg-canvas-top {
+html.bdg-glass-layer body .lg-canvas.lg-canvas-top {
   z-index: 25;
 }
 /* 菜单玻璃画布：压在应用面板之上、菜单内容（z-index 150）之下。
  * 玻璃是「底」，菜单项是「面」，与原版 glass canvas + DOM 内容的层级一致。 */
-body:has(.lg-canvas) .lg-canvas.lg-canvas-menu {
+html.bdg-glass-layer body .lg-canvas.lg-canvas-menu {
   z-index: 149;
 }
 /* 原生按钮里的文字 / 图标由 DOM 绘制，必须浮在顶层玻璃画布（z 25）之上，
  * 否则会被玻璃整块盖住 —— 表现就是「所有按钮只剩玻璃、图标文字全没了」。
  * 26 仍低于弹层菜单（150）与 modal（60）。 */
-body:has(.lg-canvas) button.liquid-native-hidden {
+html.bdg-glass-layer body button.liquid-native-hidden {
   position: relative;
   z-index: 26;
 }
 /* 弹窗（.mask）里的控件走 menu 叠加画布（z 149），文字层必须比它更高。
  * 不给这条，导出弹窗的「取消 / 导出」就成了两块没有文字的玻璃片 ——
  * 玻璃画在 149 上、文字还在 26，整块被盖住。 */
-body:has(.lg-canvas) .mask button.liquid-native-hidden {
+html.bdg-glass-layer body .mask button.liquid-native-hidden {
   position: relative;
   z-index: 150;
 }

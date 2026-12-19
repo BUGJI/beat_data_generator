@@ -12,7 +12,6 @@
 const springs = new Set();
 let rafId = 0;
 let lastTime = -Infinity;
-let _now = 0;
 
 function stepSpring(s, dt) {
   const n = s.value - s.target;
@@ -44,7 +43,6 @@ function stepSpring(s, dt) {
 
 function loop(t) {
   rafId = 0;
-  _now = Date.now();
   // dt 夹在 [1/240, 1/30] 秒：
   //  - 上界防掉帧：偶发一帧卡顿（比如重绘/合成抖动）时按 33ms 积分，
   //    不会一步跳过去一大截，开合首尾就不会出现「窜一下」；
@@ -56,15 +54,9 @@ function loop(t) {
     : 1 / 60;
   lastTime = t;
   for (const s of springs) {
-    // 子步积分：stiffness=600 的弹簧是按 ~8ms 一帧调的，一帧直接积 33ms 会
-    // 一步跨掉 0.5 以上（开场那下「噌」地跳出来就是这么来的）。把一帧切成
-    // ≤8ms 的小步累积，低帧率下曲线仍然是正确轨迹，只是采样点变少。
-    let remain = dt;
-    while (remain > 1e-6) {
-      const h = Math.min(1 / 125, remain);
-      stepSpring(s, h);
-      remain -= h;
-    }
+    // stepSpring 本身就是常系数二阶 ODE 的闭式解析解，任意 dt 精确成立；
+    // 再按 8ms 细分只会重复算 exp/cos/sin，结果完全等价。
+    stepSpring(s, dt);
     if (Math.abs(s.value - s.target) < 1e-4 && Math.abs(s.velocity) < 0.001) {
       s.value = s.target;
       s.velocity = 0;
@@ -104,7 +96,6 @@ export function spring(value, stiffness, damping, paint) {
         paint(target);
       } else {
         springs.add(s);
-        _now = Date.now();
         if (!rafId) {
           // 以「调度时刻」为时间基准，等 rAF 真正到来时 dt 就是真实的一帧时长；
           // 之前这里是在 rAF 回调里把 lastTime 覆盖成 t，于是首帧 dt=0。

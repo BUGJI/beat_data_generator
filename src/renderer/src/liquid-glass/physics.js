@@ -73,18 +73,16 @@ window.Physics = (() => {
         this._lastTs = now;
         return this.value;
       }
-      const dt = (now - this._lastTs) / 1000;
+      const rawDt = (now - this._lastTs) / 1000;
       // 无论是否在动画中都要刷新 _lastTs：否则「停住一段时间后再重新启动」时
       // 会拿到一个巨大的 dt（或者被 animateTo 归零），重新起跳就跳帧/冻结。
       this._lastTs = now;
-      if (!this._animating || dt <= 0) return this.value;
-      // Compose 内部用固定步长 10ms 积分以保证不同刷新率一致；这里细分步长
-      const steps = Math.max(1, Math.ceil(dt / 0.01));
-      const h = dt / steps;
-      for (let i = 0; i < steps; i++) {
-        this._elapsed += h;
-        this._solve(this._elapsed);
-      }
+      if (!this._animating || rawDt <= 0) return this.value;
+      // 解析解本身与步长无关：一帧只需求一次闭式解即可，不需要再细分子步。
+      // dt 上限防止窗口隐藏/空闲很久后恢复时一步跨得过大或 elapsed 失控。
+      const dt = Math.min(rawDt, 0.25);
+      this._elapsed += dt;
+      this._solve(this._elapsed);
       const th = this.config.visibilityThreshold;
       if (
         Math.abs(this.value - this.target) < th &&
@@ -212,6 +210,17 @@ window.Physics = (() => {
     }
     get velocity() {
       return this._vel.value;
+    }
+    get isAnimating() {
+      return (
+        this._pendingTarget !== null ||
+        this._releasePending ||
+        this._value.isAnimating ||
+        this._vel.isAnimating ||
+        this._press.isAnimating ||
+        this._sx.isAnimating ||
+        this._sy.isAnimating
+      );
     }
 
     update(now) {
