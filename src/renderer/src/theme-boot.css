@@ -1,0 +1,203 @@
+/* Experimental "液态玻璃" theme switch UI */
+.lg-exp-title,
+.lg-exp-label {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lg-exp-label {
+  white-space: nowrap !important;
+}
+/* The switch is a real native `.liquid-switch`; the WebGL LiquidToggle (glass
+   bundle's LiquidGlassLayer, or the standalone classic overlay) draws it.
+   Keep a 64x28 layout box and hide the native element. */
+.lg-exp-switch {
+  position: relative;
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Standalone classic engine overlay host styles */
+.lg-exp-classic-host .lg-toggle {
+  position: absolute;
+  display: inline-block;
+  flex: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+.lg-exp-classic-host .lg-toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.lg-exp-classic-host .lg-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  z-index: 2;
+  touch-action: none;
+  will-change: transform;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+/* Glass theme: bottom of the vertical sidebar, or content bottom in drawer. */
+html[data-bdg-theme="glass"] .lg-exp-group {
+  margin-top: auto;
+  padding-top: 14px;
+  flex: 0 0 auto;
+  font-family:
+    "Geist Variable", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+}
+html[data-bdg-theme="glass"] .lg-exp-title {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 24px;
+  line-height: 24px;
+  padding: 0 8px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: rgba(235, 235, 245, 0.6);
+}
+html[data-bdg-theme="glass"] .lg-exp-row {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 8px;
+  height: 36px;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin-top: 2px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+}
+html[data-bdg-theme="glass"] .lg-exp-row:hover {
+  background: rgba(235, 235, 245, 0.13);
+}
+html[data-bdg-theme="glass"] .lg-exp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: #0091ff;
+}
+html[data-bdg-theme="glass"] .lg-exp-label {
+  white-space: nowrap !important;
+}
+
+/* Original theme: sidebar bottom when the full layout has a vertical nav. */
+html[data-bdg-theme="classic"] .lg-exp-group.lg-exp-in-sidebar {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  flex: 0 0 auto;
+  font-family: inherit;
+}
+html[data-bdg-theme="classic"] .lg-exp-group.lg-exp-in-sidebar {
+  margin-top: auto;
+}
+html[data-bdg-theme="classic"] .nav-note + .lg-exp-group.lg-exp-in-sidebar {
+  margin-top: 0;
+}
+html[data-bdg-theme="classic"] .lg-exp-group.lg-exp-in-sidebar .lg-exp-title {
+  margin: 0;
+  padding: 14px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgb(235 235 245 / 0.42);
+}
+html[data-bdg-theme="classic"] .lg-exp-group.lg-exp-in-sidebar .lg-exp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: rgb(235 235 245 / 0.74);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group.lg-exp-in-sidebar
+  .lg-exp-row:hover {
+  background: rgb(255 255 255 / 0.07);
+  color: #fff;
+}
+html[data-bdg-theme="classic"] .lg-exp-group.lg-exp-in-sidebar .lg-exp-icon {
+  display: none !important;
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group.lg-exp-in-sidebar
+  .lg-exp-icon
+  svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Original theme drawer (horizontal nav): fallback at content bottom. */
+html[data-bdg-theme="classic"] .lg-exp-group:not(.lg-exp-in-sidebar) {
+  margin: 24px 0 8px;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--bdg-border, rgba(255, 255, 255, 0.1));
+  font-family: inherit;
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group:not(.lg-exp-in-sidebar)
+  .lg-exp-title {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--bdg-text-dim, rgb(235 235 245 / 0.42));
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group:not(.lg-exp-in-sidebar)
+  .lg-exp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--bdg-text, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group:not(.lg-exp-in-sidebar)
+  .lg-exp-icon {
+  display: none;
+}
+html[data-bdg-theme="classic"]
+  .lg-exp-group:not(.lg-exp-in-sidebar)
+  .lg-exp-row:hover
+  .lg-exp-label {
+  color: #fff;
+}
