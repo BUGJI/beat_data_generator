@@ -765,7 +765,7 @@
   height: 18px;
   flex: 0 0 auto;
   opacity: 1;
-  color: #0091ff;
+  color: var(--bdg-accent, #38bdf8);
 }
 .panel.settings-panel .nav .nav-item .nav-icon svg {
   width: 18px;
@@ -775,7 +775,7 @@
   stroke-width: 1.5;
 }
 .panel.settings-panel .nav .nav-item.active .nav-icon {
-  color: #0091ff;
+  color: var(--bdg-accent, #38bdf8);
 }
 .panel.settings-panel .nav .nav-item .nav-label {
   flex: 1 1 0%;

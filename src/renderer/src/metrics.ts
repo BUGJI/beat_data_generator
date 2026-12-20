@@ -62,7 +62,7 @@ export const COLORS = reactive<CanvasColors>({
   rulerTick: "rgba(161,161,170,0.45)",
   waveform: "rgba(52,211,153,0.5)",
   playhead: "#fb7185",
-  marker: "#0088ff",
+  marker: "#38bdf8",
   markerDim: "#5f5f63",
   markerSelected: "#fbbf24",
   markerGhostOk: "rgba(251,191,36,0.5)",
@@ -86,7 +86,7 @@ export const CANVAS_MONO =
   '"JetBrains Mono Variable", "Geist Mono", "Cascadia Mono", Consolas, monospace';
 
 export const LANE_COLORS = [
-  "#0088ff",
+  "#38bdf8",
   "#34d399",
   "#f472b6",
   "#a78bfa",

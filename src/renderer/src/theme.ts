@@ -165,42 +165,56 @@ export function buildCanvasColors(spec: ThemeSpec): CanvasColors {
   };
 }
 
-/** Dark base used when the liquid-glass skin is paired with a light preset. */
+/** Dark base used by the liquid-glass skin. */
 const GLASS_DARK_SURFACES = THEME_PRESETS.find((p) => p.id === "default")!.spec;
+
+/** Liquid glass has its own default accent instead of inheriting the classic theme color. */
+export const GLASS_ACCENT = "#0088ff";
 
 /**
  * Liquid-glass chrome is dark-only (fixed dark wallpapers/highlights/WebGL
  * tint). A light preset would paint dark text tokens over that dark chrome and
- * leave panels unreadable, so keep the user's accent/semantic colors but pin
- * the surface/text tokens to the dark base while glass mode is active.
+ * leave panels unreadable, so pin the surface/text tokens to the dark base while
+ * glass mode is active. By default glass also uses its own accent color; an
+ * explicit user accent override is still preserved.
  */
-export function glassThemeSpec(spec: ThemeSpec): ThemeSpec {
-  if (!isLightColor(spec.bg)) return spec;
+export function glassThemeSpec(
+  spec: ThemeSpec,
+  options: { customAccent?: boolean } = {},
+): ThemeSpec {
+  if (!isLightColor(spec.bg) && options.customAccent) return spec;
   const base = GLASS_DARK_SURFACES;
-  return {
-    ...spec,
-    bg: base.bg,
-    panel: base.panel,
-    raised: base.raised,
-    sunken: base.sunken,
-    menu: base.menu,
-    text: base.text,
-    textDim: base.textDim,
-    neutral: base.neutral,
-    laneBpmBg: base.laneBpmBg,
-    laneMarkerBg: base.laneMarkerBg,
-    laneMarkerAlt: base.laneMarkerAlt,
-    markerDim: base.markerDim,
-    bpmPointSelected: base.bpmPointSelected,
-  };
+  const out = isLightColor(spec.bg)
+    ? {
+        ...spec,
+        bg: base.bg,
+        panel: base.panel,
+        raised: base.raised,
+        sunken: base.sunken,
+        menu: base.menu,
+        text: base.text,
+        textDim: base.textDim,
+        neutral: base.neutral,
+        laneBpmBg: base.laneBpmBg,
+        laneMarkerBg: base.laneMarkerBg,
+        laneMarkerAlt: base.laneMarkerAlt,
+        markerDim: base.markerDim,
+        bpmPointSelected: base.bpmPointSelected,
+      }
+    : { ...spec };
+  if (!options.customAccent) out.accent = GLASS_ACCENT;
+  return out;
 }
 
 /** Apply a resolved spec to the document + canvas palette. Session-persistent
  *  overrides are NOT stored here; this only paints the current theme. */
-export function applyTheme(spec: ThemeSpec): void {
+export function applyTheme(
+  spec: ThemeSpec,
+  options: { customAccent?: boolean } = {},
+): void {
   const root = document.documentElement;
   const glass = root.getAttribute("data-bdg-theme") === "glass";
-  const effective = glass ? glassThemeSpec(spec) : spec;
+  const effective = glass ? glassThemeSpec(spec, options) : spec;
   for (const [name, value] of Object.entries(buildCssVars(effective))) {
     root.style.setProperty(name, value);
   }
@@ -208,4 +222,6 @@ export function applyTheme(spec: ThemeSpec): void {
   // Glass always keeps dark chrome regardless of the selected preset.
   root.classList.toggle("dark", glass || !isLightColor(effective.bg));
   Object.assign(COLORS, buildCanvasColors(effective));
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("bdg-appearance-changed"));
 }

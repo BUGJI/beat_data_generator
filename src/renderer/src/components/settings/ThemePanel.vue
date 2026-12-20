@@ -90,7 +90,7 @@ function tokenOverridden(token: keyof ThemeSpec): boolean {
 
 /** Curated accents for the one-click swatch row (any color still works). */
 const ACCENT_SWATCHES = [
-  "#0088ff",
+  "#38bdf8",
   "#22d3ee",
   "#34d399",
   "#a3e635",

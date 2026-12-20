@@ -215,29 +215,8 @@ function hexFromRgb(c: RGB): string {
   return `#${f(c[0])}${f(c[1])}${f(c[2])}`;
 }
 
-/** Fixed dark wallpaper used by the main glass layer and classic toggle overlay. */
+/** Theme-aware SVG wallpaper used by the main glass layer, classic toggle and welcome window. */
 export function buildGlassWallpaper(w: number, h: number): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(1, Math.round(w))}" height="${Math.max(1, Math.round(h))}">
-<defs>
-<linearGradient id="g" x1="0" y1="0" x2="0.65" y2="1">
-<stop offset="0" stop-color="#1b2230"/><stop offset="0.42" stop-color="#12161d"/><stop offset="1" stop-color="#0a0c10"/>
-</linearGradient>
-<radialGradient id="a" cx="0.18" cy="0.12" r="0.55">
-<stop offset="0" stop-color="#2f4a6b" stop-opacity="0.55"/><stop offset="1" stop-color="#2f4a6b" stop-opacity="0"/>
-</radialGradient>
-<radialGradient id="b" cx="0.86" cy="0.92" r="0.5">
-<stop offset="0" stop-color="#3a2f52" stop-opacity="0.45"/><stop offset="1" stop-color="#3a2f52" stop-opacity="0"/>
-</radialGradient>
-</defs>
-<rect width="100%" height="100%" fill="url(#g)"/>
-<rect width="100%" height="100%" fill="url(#a)"/>
-<rect width="100%" height="100%" fill="url(#b)"/>
-</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/** Theme-aware wallpaper for the standalone welcome window. */
-export function buildThemeWallpaper(w: number, h: number): string {
   const rootStyle = getComputedStyle(document.documentElement);
   const bgRaw = rootStyle.getPropertyValue("--bdg-bg").trim();
   const bg = parseCssColor(bgRaw || "#0d0d0e");
@@ -263,4 +242,106 @@ export function buildThemeWallpaper(w: number, h: number): string {
 <rect width="100%" height="100%" fill="url(#b)"/>
 </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** Theme-aware wallpaper for the standalone welcome window. */
+export function buildThemeWallpaper(w: number, h: number): string {
+  return buildGlassWallpaper(w, h);
+}
+
+/** Extract the URL from a CSS `url("...")` token (`--bdg-bg-image`). */
+export function extractCssUrl(raw: string): string | null {
+  const match = /^url\(\s*(["']?)(.*?)\1\s*\)$/.exec(raw.trim());
+  return match?.[2] || null;
+}
+
+function loadBackgroundImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+/**
+ * Composite the user's background image (fit / repeat / blur / dim) onto the
+ * current theme color, mirroring the DOM `.app-bg` layer for the WebGL scene.
+ * Returns the synchronous theme wallpaper when no image is configured or it
+ * cannot be decoded.
+ */
+export async function buildGlassWallpaperComposited(
+  w: number,
+  h: number,
+): Promise<string> {
+  const fallback = buildGlassWallpaper(w, h);
+  const rootStyle = getComputedStyle(document.documentElement);
+  const imageUrl = extractCssUrl(rootStyle.getPropertyValue("--bdg-bg-image"));
+  if (!imageUrl) return fallback;
+  const img = await loadBackgroundImage(imageUrl);
+  if (!img) return fallback;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w));
+  canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return fallback;
+
+  const bgRaw = rootStyle.getPropertyValue("--bdg-bg").trim() || "#0d0d0e";
+  const bg = parseCssColor(bgRaw);
+  const fit = rootStyle.getPropertyValue("--bdg-bg-size").trim() || "cover";
+  const repeat =
+    rootStyle.getPropertyValue("--bdg-bg-repeat").trim() || "no-repeat";
+  const blurRaw = parseFloat(rootStyle.getPropertyValue("--bdg-bg-blur"));
+  const blur = Number.isFinite(blurRaw) ? blurRaw : 0;
+  const dimRaw = parseFloat(rootStyle.getPropertyValue("--bdg-bg-dim"));
+  const dim = Number.isFinite(dimRaw) ? dimRaw : 0;
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const overscan = 1.06;
+
+  ctx.fillStyle = bgRaw;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (blur > 0) ctx.filter = `blur(${blur}px)`;
+  if (fit === "auto" && repeat === "repeat") {
+    const tw = iw * overscan;
+    const th = ih * overscan;
+    const startX = ((canvas.width - tw) / 2) % tw;
+    const startY = ((canvas.height - th) / 2) % th;
+    for (let x = startX - tw; x < canvas.width; x += tw) {
+      for (let y = startY - th; y < canvas.height; y += th) {
+        ctx.drawImage(img, x, y, tw, th);
+      }
+    }
+  } else {
+    const targetW = canvas.width * overscan;
+    const targetH = canvas.height * overscan;
+    let scale = overscan;
+    if (fit === "cover" || fit === "contain") {
+      const factor =
+        fit === "cover"
+          ? Math.max(targetW / iw, targetH / ih)
+          : Math.min(targetW / iw, targetH / ih);
+      scale *= factor;
+    }
+    const dw = iw * scale;
+    const dh = ih * scale;
+    ctx.drawImage(
+      img,
+      (canvas.width - dw) / 2,
+      (canvas.height - dh) / 2,
+      dw,
+      dh,
+    );
+  }
+  ctx.filter = "none";
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(${Math.round(bg[0] * 255)}, ${Math.round(bg[1] * 255)}, ${Math.round(bg[2] * 255)}, ${dim})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  try {
+    return canvas.toDataURL("image/png");
+  } catch {
+    return fallback;
+  }
 }

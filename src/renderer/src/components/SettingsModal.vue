@@ -1097,7 +1097,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
-/* Glisse 行图标：18x18，品牌蓝 #0091ff */
+/* Glisse 行图标：18x18，跟随主题强调色。 */
 .nav-icon {
   display: flex;
   align-items: center;
@@ -1105,7 +1105,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   width: 18px;
   height: 18px;
   flex: none;
-  color: #0091ff;
+  color: var(--bdg-accent, #38bdf8);
 }
 .nav-icon :deep(svg) {
   width: 18px;

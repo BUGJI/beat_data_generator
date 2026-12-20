@@ -18,6 +18,7 @@ import componentsUrl from "./components.js?url";
 import {
   accentRgb,
   buildGlassWallpaper as buildWallpaper,
+  buildGlassWallpaperComposited,
   cssRgb,
   loadGlassRuntime,
   parseCssColor,
@@ -70,7 +71,9 @@ function markActive(ms = ACTIVE_AFTER_INPUT_MS): void {
   scheduleFrame();
 }
 const GLASS_DEBUG = import.meta.env.DEV;
-const DANGER_ACCENT: RGB = [1, 66 / 255, 69 / 255];
+function dangerAccent(): RGB {
+  return cssRgb("--bdg-danger-rgb", [251, 113, 133]);
+}
 
 function markGlassFailed(): void {
   document.documentElement.classList.add("bdg-glass-failed");
@@ -156,6 +159,8 @@ let settingsDpr = 0;
 let raf = 0;
 let wallpaperW = 0;
 let wallpaperH = 0;
+let wallpaperComposeToken = 0;
+let appearanceTimer = 0;
 let items: Item[] = [];
 let ro: ResizeObserver | null = null;
 let mo: MutationObserver | null = null;
@@ -339,8 +344,7 @@ function installInner(): void {
         it.comp?.count;
     // 圆角/类名变化的按钮需要重建（构造时固化的 radius 跟着变）；
     // 之前 keep 无条件保留旧条目，导致签名不符时每帧都触发 install 死循环。
-    const sigOk =
-      it.kind !== "button" || buttonSig(it.native) === it.sig;
+    const sigOk = it.kind !== "button" || buttonSig(it.native) === it.sig;
     if (alive && tabsOk && sigOk) {
       keep.push(it);
     } else {
@@ -429,9 +433,7 @@ function installInner(): void {
     /* danger 变体（danger / 删除 这类按钮）走同一套 Tinted Liquid Button，
      * 只把 tint 换成 --bdg-danger-rgb —— 参考页的橙色那颗也是这个做法。 */
     const isDanger = native.classList.contains("liquid-btn-danger");
-    const accent = isDanger
-      ? DANGER_ACCENT // Glisse 暗色主题的 destructive：#ff4245
-      : accentBase;
+    const accent = isDanger ? dangerAccent() : accentBase;
     /** 渲染通道：tint 的实心程度要按通道区分（弹窗内没有可折射的内容）。 */
     const lane =
       native.closest(".settings-panel") && ctxSettings
@@ -951,7 +953,7 @@ function buttonMaterial(
   on: boolean,
   danger: boolean,
 ): { tint: number[] | null; surfaceColor: number[] | null } {
-  /* 参考页 Tinted 按钮：tint [0, 0.533, 1]（#0088ff）+ surface alpha 0.75。
+  /* 参考页 Tinted 按钮使用主题强调色 tint + surface alpha 0.75。
    * 之前按 短边/44 缩到 0.28~0.45，叠在深灰底上混成灰青（用户反馈「灰蒙蒙」）；
    * 这里对齐参考的 0.75 实心度，小按钮也保持饱和蓝。 */
   const dim = Math.min(r.width, r.height);
@@ -1041,11 +1043,7 @@ function ensureInstalled(): void {
     }
     // getComputedStyle 是同步样式读取：只在 DOM class/属性实际变化后校验一次，
     // 不要每帧对每颗按钮都读 border-radius。
-    if (
-      checkStyle &&
-      it.kind === "button" &&
-      buttonSig(it.native) !== it.sig
-    ) {
+    if (checkStyle && it.kind === "button" && buttonSig(it.native) !== it.sig) {
       stale = true;
       break;
     }
@@ -1268,7 +1266,7 @@ function layoutGlass(): void {
             it.native,
             r,
             lane === "raised" || lane === "panel" ? "raised" : "base",
-            dangerNow ? DANGER_ACCENT : accentNow,
+            dangerNow ? dangerAccent() : accentNow,
             tintedNow,
             softNow,
             onNow,
@@ -1520,10 +1518,41 @@ function refreshWallpaper(force = false): void {
   if (!force && w === wallpaperW && h === wallpaperH) return;
   wallpaperW = w;
   wallpaperH = h;
+  // Apply the theme-colored fallback immediately; then composite the user's
+  // background image (fit / repeat / blur / dim) asynchronously when present.
   const wp = buildWallpaper(w, h);
   engine?.loadWallpaper(wp);
   engineTop?.loadWallpaper(wp);
   engineMenu?.loadWallpaper(wp);
+  const token = ++wallpaperComposeToken;
+  void buildGlassWallpaperComposited(w, h).then((composed) => {
+    if (disposed || token !== wallpaperComposeToken || composed === wp) return;
+    engine?.loadWallpaper(composed);
+    engineTop?.loadWallpaper(composed);
+    engineMenu?.loadWallpaper(composed);
+    if (
+      engineSettings &&
+      settingsPanelEl?.isConnected &&
+      settingsW > 0 &&
+      settingsH > 0
+    ) {
+      const sw = settingsW;
+      const sh = settingsH;
+      void buildGlassWallpaperComposited(sw, sh).then((panelBg) => {
+        if (
+          disposed ||
+          !engineSettings ||
+          !settingsPanelEl?.isConnected ||
+          settingsW !== sw ||
+          settingsH !== sh
+        )
+          return;
+        engineSettings.loadWallpaper(panelBg);
+        queueSync();
+      });
+    }
+    queueSync();
+  });
 }
 
 function disposeSettingsEngine(): void {
@@ -1625,6 +1654,20 @@ function sizeSettingsEngine(): void {
   settingsDpr = dpr;
   engineSettings.resize(w, h, dpr);
   engineSettings.loadWallpaper(buildWallpaper(w, h));
+  const sw = w;
+  const sh = h;
+  void buildGlassWallpaperComposited(sw, sh).then((composed) => {
+    if (
+      disposed ||
+      !engineSettings ||
+      !settingsPanelEl?.isConnected ||
+      settingsW !== sw ||
+      settingsH !== sh
+    )
+      return;
+    engineSettings.loadWallpaper(composed);
+    queueSync();
+  });
 }
 
 /* 早先用 clip-path 把顶层画布裁到每个控件的包围盒 —— 那会留下一条「玻璃之外、
@@ -1801,6 +1844,27 @@ async function boot(): Promise<void> {
   globalCleanup.push(() =>
     document.removeEventListener("visibilitychange", onVisibility),
   );
+
+  /* Theme / background / appearance settings changed: regenerate wallpaper and
+   * let the next frame repaint the glass surfaces with the new accent. Coalesce
+   * rapid live color-picker updates into one rebuild per ~60ms. */
+  const onAppearance = () => {
+    if (appearanceTimer) return;
+    appearanceTimer = window.setTimeout(() => {
+      appearanceTimer = 0;
+      if (disposed) return;
+      refreshWallpaper(true);
+      queueSync();
+    }, 60);
+  };
+  window.addEventListener("bdg-appearance-changed", onAppearance);
+  globalCleanup.push(() => {
+    window.removeEventListener("bdg-appearance-changed", onAppearance);
+    if (appearanceTimer) {
+      window.clearTimeout(appearanceTimer);
+      appearanceTimer = 0;
+    }
+  });
 
   /* 任何滚动容器（属性浮卡、设置抽屉、导出弹窗、列表…）滚动时，玻璃壳在固定
    * 画布上的位置必须立刻跟着原生控件走。scroll 不冒泡，所以用捕获阶段监听

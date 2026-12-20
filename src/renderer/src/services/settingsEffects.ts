@@ -44,7 +44,10 @@ export function applyThemeFromSettings(animate = false): void {
   const s = useSettingsStore().settings;
   if (animate && themeAppliedOnce && s.themeCrossfade && !reduceMotionActive())
     triggerThemeTransition();
-  applyTheme(resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides));
+  const overrides = s.themeOverrides as ThemeOverrides;
+  applyTheme(resolveTheme(s.themePreset, overrides), {
+    customAccent: overrides.accent != null && overrides.accent !== "",
+  });
   themeAppliedOnce = true;
 }
 
@@ -115,9 +118,16 @@ export function applyUiPreferences(): void {
   applyPageZoom(s.uiZoom / 100);
   // Motion speed / reduce-motion / per-surface switches become CSS variables.
   applyMotionPreferences();
+  notifyAppearanceChanged();
 }
 
 let bgLoadToken = 0;
+
+/** Wake the glass layer to refresh wallpaper / accent after appearance changes. */
+function notifyAppearanceChanged(): void {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("bdg-appearance-changed"));
+}
 
 /** Resolved data URL of the active background image (null when unset/invalid). */
 export const backgroundImageUrl = ref<string | null>(null);
@@ -134,6 +144,7 @@ export async function applyBackgroundImage(): Promise<void> {
   if (!path) {
     root.style.removeProperty("--bdg-bg-image");
     backgroundImageUrl.value = null;
+    notifyAppearanceChanged();
     return;
   }
   const url = await window.api.readImageAsDataUrl(path).catch(() => null);
@@ -145,6 +156,7 @@ export async function applyBackgroundImage(): Promise<void> {
     root.style.removeProperty("--bdg-bg-image");
     backgroundImageUrl.value = null;
   }
+  notifyAppearanceChanged();
 }
 
 /** Effective application name: the user's override, else the localized default. */

@@ -12,9 +12,7 @@ const sharedThemePosix = posix(sharedTheme);
 
 function isClassicScope(cleanId: string): boolean {
   const clean = posix(cleanId);
-  return (
-    clean === sharedThemePosix || clean.startsWith(`${rendererSrcPosix}/`)
-  );
+  return clean === sharedThemePosix || clean.startsWith(`${rendererSrcPosix}/`);
 }
 
 function overlayFileFor(cleanId: string): string | null {
