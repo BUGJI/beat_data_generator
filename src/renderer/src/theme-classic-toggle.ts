@@ -3,7 +3,9 @@ import engineUrl from "./liquid-glass/glass-engine.js?url";
 import physicsUrl from "./liquid-glass/physics.js?url";
 import componentsUrl from "./liquid-glass/components.js?url";
 import {
+  accentRgb,
   buildGlassWallpaper,
+  buildGlassWallpaperComposited,
   loadGlassRuntime,
   readPanelColor,
   type GlassComponentInstance,
@@ -34,6 +36,8 @@ function initClassicToggle(): void {
   let pointerDowns = 0;
   let wallpaperW = 0;
   let wallpaperH = 0;
+  let wallpaperToken = 0;
+  let appearanceTimer = 0;
   let observer: MutationObserver | null = null;
   const cleanups: Array<() => void> = [];
   const compAnimating = (): boolean => {
@@ -55,8 +59,31 @@ function initClassicToggle(): void {
     scheduleFrame();
   }
 
-  function buildWallpaper(w: number, h: number): string {
-    return buildGlassWallpaper(w, h);
+  function refreshWallpaper(force = false): void {
+    if (!engine) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (!force && w === wallpaperW && h === wallpaperH) return;
+    wallpaperW = w;
+    wallpaperH = h;
+    // Apply the theme-colored fallback immediately, then composite the user's
+    // background image asynchronously when present.
+    const wp = buildGlassWallpaper(w, h);
+    engine.loadWallpaper(wp);
+    const token = ++wallpaperToken;
+    void buildGlassWallpaperComposited(w, h).then((composed) => {
+      if (
+        failed ||
+        token !== wallpaperToken ||
+        !engine ||
+        w !== wallpaperW ||
+        h !== wallpaperH ||
+        composed === wp
+      )
+        return;
+      engine.loadWallpaper(composed);
+      markActive(300);
+    });
   }
 
   function resizeEngine(): void {
@@ -65,11 +92,7 @@ function initClassicToggle(): void {
     const h = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     engine.resize(w, h, dpr);
-    if (w !== wallpaperW || h !== wallpaperH) {
-      wallpaperW = w;
-      wallpaperH = h;
-      engine.loadWallpaper(buildWallpaper(w, h));
-    }
+    refreshWallpaper();
     markActive();
   }
 
@@ -165,6 +188,7 @@ function initClassicToggle(): void {
       // 否则会画出浅色 Toggle 叠在深色墙纸上。
       isLight: () => false,
       haptic: () => {},
+      accent: accentRgb,
     };
     comp = new ctor(ctx, {
       selected: sw.getAttribute("aria-checked") === "true",
@@ -245,6 +269,21 @@ function initClassicToggle(): void {
     resizeEngine();
     queueScan();
   });
+  /* Theme / accent / background settings changed: rebuild the wallpaper so the
+   * classic toggle overlay does not keep a stale image until the next resize. */
+  const onAppearance = (): void => {
+    if (failed || !engine || appearanceTimer) return;
+    appearanceTimer = window.setTimeout(() => {
+      appearanceTimer = 0;
+      if (failed) return;
+      refreshWallpaper(true);
+      markActive(300);
+    }, 60);
+  };
+  window.addEventListener("bdg-appearance-changed", onAppearance);
+  cleanups.push(() =>
+    window.removeEventListener("bdg-appearance-changed", onAppearance),
+  );
   listen(
     "pointermove",
     () => {
@@ -299,6 +338,11 @@ function initClassicToggle(): void {
 
   const cleanup = (): void => {
     failed = true;
+    wallpaperToken++;
+    if (appearanceTimer) {
+      window.clearTimeout(appearanceTimer);
+      appearanceTimer = 0;
+    }
     stopFrame();
     destroyComp();
     for (const fn of cleanups.splice(0)) fn();

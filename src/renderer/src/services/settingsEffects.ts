@@ -123,10 +123,32 @@ export function applyUiPreferences(): void {
 
 let bgLoadToken = 0;
 
-/** Wake the glass layer to refresh wallpaper / accent after appearance changes. */
+/* Tokens that actually affect the glass wallpaper composite. Theme colors and
+ * accent are dispatched by `applyTheme`; these are the background-image layout
+ * tokens written by `applyUiPreferences` / `applyBackgroundImage`. */
+const WALLPAPER_TOKENS = [
+  "--bdg-bg-image",
+  "--bdg-bg-size",
+  "--bdg-bg-repeat",
+  "--bdg-bg-blur",
+  "--bdg-bg-dim",
+] as const;
+let lastWallpaperSignature: string | null = null;
+
+function wallpaperSignature(): string {
+  const root = document.documentElement;
+  return WALLPAPER_TOKENS.map((name) => root.style.getPropertyValue(name)).join(
+    "\u0001",
+  );
+}
+
+/** Wake the glass layer to refresh wallpaper after background-related changes. */
 function notifyAppearanceChanged(): void {
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new Event("bdg-appearance-changed"));
+  if (typeof window === "undefined") return;
+  const signature = wallpaperSignature();
+  if (signature === lastWallpaperSignature) return;
+  lastWallpaperSignature = signature;
+  window.dispatchEvent(new Event("bdg-appearance-changed"));
 }
 
 /** Resolved data URL of the active background image (null when unset/invalid). */

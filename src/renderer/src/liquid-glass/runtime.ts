@@ -314,15 +314,15 @@ export async function buildGlassWallpaperComposited(
       }
     }
   } else {
-    const targetW = canvas.width * overscan;
-    const targetH = canvas.height * overscan;
     let scale = overscan;
     if (fit === "cover" || fit === "contain") {
+      // Mirror DOM `background-size` on the element first, then apply the
+      // single 1.06 overscan (same as `.app-bg` transform: scale(1.06)).
       const factor =
         fit === "cover"
-          ? Math.max(targetW / iw, targetH / ih)
-          : Math.min(targetW / iw, targetH / ih);
-      scale *= factor;
+          ? Math.max(canvas.width / iw, canvas.height / ih)
+          : Math.min(canvas.width / iw, canvas.height / ih);
+      scale = factor * overscan;
     }
     const dw = iw * scale;
     const dh = ih * scale;

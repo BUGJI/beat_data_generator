@@ -17,8 +17,6 @@ import physicsUrl from "./physics.js?url";
 import componentsUrl from "./components.js?url";
 import {
   accentRgb,
-  buildGlassWallpaper as buildWallpaper,
-  buildGlassWallpaperComposited,
   cssRgb,
   loadGlassRuntime,
   parseCssColor,
@@ -27,6 +25,7 @@ import {
   type GlassEngineInstance,
   type RGB,
 } from "./runtime";
+import { createWallpaperRefresher } from "./wallpaper-refresh";
 
 interface Item {
   kind: "toggle" | "slider" | "button" | "tabs";
@@ -159,7 +158,6 @@ let settingsDpr = 0;
 let raf = 0;
 let wallpaperW = 0;
 let wallpaperH = 0;
-let wallpaperComposeToken = 0;
 let appearanceTimer = 0;
 let items: Item[] = [];
 let ro: ResizeObserver | null = null;
@@ -1510,6 +1508,15 @@ function resize(): void {
   engineMenu?.resize(window.innerWidth, window.innerHeight, dpr);
 }
 
+/* 壁纸刷新统一走 generation 校验：每次刷新（或销毁）都会作废更早的异步合成，
+ * 避免快速切换主题/背景时旧结果覆盖新结果。 */
+const viewportWallpaper = createWallpaperRefresher({
+  onApplied: () => queueSync(),
+});
+const settingsWallpaper = createWallpaperRefresher({
+  onApplied: () => queueSync(),
+});
+
 /* 墙纸只跟视口尺寸有关：同一尺寸下多个引擎共用一份生成结果，
  * 避免 ResizeObserver 重复触发时为三个上下文反复编码/解码画布。 */
 function refreshWallpaper(force = false): void {
@@ -1518,44 +1525,47 @@ function refreshWallpaper(force = false): void {
   if (!force && w === wallpaperW && h === wallpaperH) return;
   wallpaperW = w;
   wallpaperH = h;
-  // Apply the theme-colored fallback immediately; then composite the user's
-  // background image (fit / repeat / blur / dim) asynchronously when present.
-  const wp = buildWallpaper(w, h);
-  engine?.loadWallpaper(wp);
-  engineTop?.loadWallpaper(wp);
-  engineMenu?.loadWallpaper(wp);
-  const token = ++wallpaperComposeToken;
-  void buildGlassWallpaperComposited(w, h).then((composed) => {
-    if (disposed || token !== wallpaperComposeToken || composed === wp) return;
-    engine?.loadWallpaper(composed);
-    engineTop?.loadWallpaper(composed);
-    engineMenu?.loadWallpaper(composed);
-    if (
-      engineSettings &&
-      settingsPanelEl?.isConnected &&
-      settingsW > 0 &&
-      settingsH > 0
-    ) {
-      const sw = settingsW;
-      const sh = settingsH;
-      void buildGlassWallpaperComposited(sw, sh).then((panelBg) => {
-        if (
-          disposed ||
-          !engineSettings ||
-          !settingsPanelEl?.isConnected ||
-          settingsW !== sw ||
-          settingsH !== sh
-        )
-          return;
-        engineSettings.loadWallpaper(panelBg);
-        queueSync();
-      });
-    }
-    queueSync();
+  // The settings panel has its own engine/size; refresh it independently so a
+  // missing/undecodable background or `composed === wp` cannot skip it.
+  applySettingsWallpaper();
+  const targets = [engine, engineTop, engineMenu].filter(
+    (eng): eng is GlassEngineInstance => !!eng,
+  );
+  void viewportWallpaper.refresh(
+    targets,
+    w,
+    h,
+    () => !disposed && w === wallpaperW && h === wallpaperH,
+  );
+}
+
+/* Sync the panel-local engine with the current theme/background. Loads the
+ * immediate theme fallback, then applies the async composite only if this
+ * request is still the newest one and the engine/size are unchanged. */
+function applySettingsWallpaper(): void {
+  if (
+    !engineSettings ||
+    !settingsPanelEl?.isConnected ||
+    settingsW <= 0 ||
+    settingsH <= 0
+  )
+    return;
+  const w = settingsW;
+  const h = settingsH;
+  const eng = engineSettings;
+  void settingsWallpaper.refresh([eng], w, h, () => {
+    return (
+      !disposed &&
+      engineSettings === eng &&
+      settingsPanelEl?.isConnected === true &&
+      settingsW === w &&
+      settingsH === h
+    );
   });
 }
 
 function disposeSettingsEngine(): void {
+  settingsWallpaper.invalidate();
   try {
     engineSettings?.dispose?.();
   } catch {
@@ -1653,21 +1663,7 @@ function sizeSettingsEngine(): void {
   settingsH = h;
   settingsDpr = dpr;
   engineSettings.resize(w, h, dpr);
-  engineSettings.loadWallpaper(buildWallpaper(w, h));
-  const sw = w;
-  const sh = h;
-  void buildGlassWallpaperComposited(sw, sh).then((composed) => {
-    if (
-      disposed ||
-      !engineSettings ||
-      !settingsPanelEl?.isConnected ||
-      settingsW !== sw ||
-      settingsH !== sh
-    )
-      return;
-    engineSettings.loadWallpaper(composed);
-    queueSync();
-  });
+  applySettingsWallpaper();
 }
 
 /* 早先用 clip-path 把顶层画布裁到每个控件的包围盒 —— 那会留下一条「玻璃之外、
