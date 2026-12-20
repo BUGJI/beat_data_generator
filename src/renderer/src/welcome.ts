@@ -12,6 +12,7 @@ import "./styles/theme-tokens.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
+import { glassThemeSpec } from "./theme";
 import { welcomeText } from "./i18n/welcomeMessages";
 import { initWelcomeGlass, type WelcomeGlassController } from "./welcome-glass";
 import {
@@ -65,7 +66,13 @@ function applyThemeSeed(): void {
 
 /** Paint the user's theme + the appearance knobs the welcome page uses. */
 function applyThemeFromSettings(s: SettingsData): void {
-  const spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  let spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  if (glassMode) {
+    spec = glassThemeSpec(spec, {
+      customAccent:
+        s.themeOverrides?.accent != null && s.themeOverrides.accent !== "",
+    });
+  }
   const root = document.documentElement;
   for (const [name, value] of Object.entries(buildCssVars(spec))) {
     root.style.setProperty(name, value);

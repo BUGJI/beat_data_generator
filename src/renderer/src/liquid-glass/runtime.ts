@@ -168,7 +168,7 @@ export function cssRgb(name: string, fallback: RGB): RGB {
 }
 
 let accentRawCache: string | null = null;
-let accentRgbCache: RGB = [56 / 255, 189 / 255, 248 / 255];
+let accentRgbCache: RGB = [0, 136 / 255, 1];
 
 /** Cached `--bdg-accent-rgb` as normalized channels; re-parsed only when the CSS token changes. */
 export function accentRgb(): RGB {
@@ -181,7 +181,7 @@ export function accentRgb(): RGB {
   if (p.length >= 3 && p.every((v) => Number.isFinite(v))) {
     accentRgbCache = [p[0] / 255, p[1] / 255, p[2] / 255];
   } else {
-    accentRgbCache = [56 / 255, 189 / 255, 248 / 255];
+    accentRgbCache = [0, 136 / 255, 1];
   }
   return accentRgbCache;
 }
@@ -220,7 +220,7 @@ export function buildGlassWallpaper(w: number, h: number): string {
   const rootStyle = getComputedStyle(document.documentElement);
   const bgRaw = rootStyle.getPropertyValue("--bdg-bg").trim();
   const bg = parseCssColor(bgRaw || "#0d0d0e");
-  const acc = cssRgb("--bdg-accent-rgb", [56, 189, 248]);
+  const acc = cssRgb("--bdg-accent-rgb", [0, 136, 255]);
   const bgHex = hexFromRgb([bg[0], bg[1], bg[2]]);
   const glow = hexFromRgb(acc);
   const dark = document.documentElement.classList.contains("dark");

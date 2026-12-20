@@ -25,8 +25,8 @@ window.Components = (() => {
   /* 主题 accent → [r,g,b,1]：按来源数组引用缓存，避免每帧重复分配。 */
   let accentRgbaSource = null;
   let accentRgbaCache = null;
-  const FALLBACK_ACCENT_LIGHT = [56 / 255, 189 / 255, 248 / 255];
-  const FALLBACK_ACCENT_DARK = [56 / 255, 189 / 255, 248 / 255];
+  const FALLBACK_ACCENT_LIGHT = [0, 0.533, 1];
+  const FALLBACK_ACCENT_DARK = [0, 0.533, 1];
   function accentRgba(acc) {
     if (acc !== accentRgbaSource || !accentRgbaCache) {
       accentRgbaSource = acc;

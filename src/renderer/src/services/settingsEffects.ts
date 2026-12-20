@@ -44,7 +44,10 @@ export function applyThemeFromSettings(animate = false): void {
   const s = useSettingsStore().settings;
   if (animate && themeAppliedOnce && s.themeCrossfade && !reduceMotionActive())
     triggerThemeTransition();
-  applyTheme(resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides));
+  const overrides = s.themeOverrides as ThemeOverrides;
+  applyTheme(resolveTheme(s.themePreset, overrides), {
+    customAccent: overrides.accent != null && overrides.accent !== "",
+  });
   themeAppliedOnce = true;
 }
 
