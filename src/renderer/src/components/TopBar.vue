@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Activity,
+  ChevronDown,
   ChevronRight,
   Circle,
   CircleDot,
@@ -13,6 +14,7 @@ import {
   FileText,
   Files,
   FolderOpen,
+  History,
   LayoutGrid,
   LibraryBig,
   Maximize,
@@ -57,13 +59,16 @@ import { useViewStore, zoomBy, fitZoom } from "../stores/view";
 import { MAX_PX_PER_SEC, MIN_PX_PER_SEC } from "../metrics";
 import { useSettingsStore } from "../stores/settings";
 import { useUiStore } from "../stores/ui";
-import GlisseMenu from "./ui/GlisseMenu.vue";
+import UiButton from "./ui/UiButton.vue";
 import UiDropdownItem from "./ui/UiDropdownItem.vue";
 import UiDropdownLabel from "./ui/UiDropdownLabel.vue";
 import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
+import UiMenu from "./ui/UiMenu.vue";
 import UiTooltip from "./ui/UiTooltip.vue";
+import { isGlassTheme } from "../theme-mode";
 
 const { t } = useI18n();
+const isGlass = isGlassTheme();
 const project = useProjectStore();
 const view = useViewStore();
 const settings = useSettingsStore();
@@ -270,13 +275,11 @@ onMounted(() => {
 
 <template>
   <header class="topbar">
-    <GlisseMenu
-      @select="onCmd"
-      @update:open="(v: boolean) => v && loadRecents()"
-    >
+    <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
       <template #trigger>
         <button class="menu-btn">
           <FilePlus class="size-3.5" />{{ t("menu.file") }}
+          <ChevronDown v-if="!isGlass" class="caret" />
         </button>
       </template>
       <UiDropdownItem value="new">
@@ -287,7 +290,10 @@ onMounted(() => {
         <span class="kbd">Ctrl+O</span>
       </UiDropdownItem>
       <UiDropdownItem v-if="recoveryAvailable" value="recover-unsaved">
-        <RotateCcwClock class="size-3.5" />{{ t("menu.recoverUnsaved") }}
+        <RotateCcwClock v-if="isGlass" class="size-3.5" /><History
+          v-else
+          class="size-3.5"
+        />{{ t("menu.recoverUnsaved") }}
       </UiDropdownItem>
       <UiDropdownItem value="open-audio">
         <FileDown class="size-3.5" />{{ t("menu.openAudio") }}
@@ -325,15 +331,13 @@ onMounted(() => {
           <span class="plug-label">{{ localeText(im.def.label) }}</span>
         </UiDropdownItem>
       </template>
-    </GlisseMenu>
+    </UiMenu>
 
-    <GlisseMenu
-      @select="onCmd"
-      @update:open="(v: boolean) => v && historyNonce++"
-    >
+    <UiMenu @select="onCmd" @update:open="(v: boolean) => v && historyNonce++">
       <template #trigger>
         <button class="menu-btn">
           <Pencil class="size-3.5" />{{ t("menu.edit") }}
+          <ChevronDown v-if="!isGlass" class="caret" />
         </button>
       </template>
       <UiDropdownItem value="undo" :disabled="undoDisabled">
@@ -357,23 +361,25 @@ onMounted(() => {
         <Files class="size-3.5" />{{ t("menu.paste") }}
         <span class="kbd">Ctrl+V</span>
       </UiDropdownItem>
-    </GlisseMenu>
+    </UiMenu>
 
-    <GlisseMenu @select="onCmd">
+    <UiMenu @select="onCmd">
       <template #trigger>
         <button class="menu-btn">
           <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
+          <ChevronDown v-if="!isGlass" class="caret" />
         </button>
       </template>
       <UiDropdownItem value="select-all">
         <SquareDashedMousePointer class="size-3.5" />{{ t("menu.selectAll") }}
       </UiDropdownItem>
-    </GlisseMenu>
+    </UiMenu>
 
-    <GlisseMenu v-if="pluginMenu.length" @select="onPluginCmd">
+    <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
       <template #trigger>
         <button class="menu-btn">
           <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
+          <ChevronDown v-if="!isGlass" class="caret" />
         </button>
       </template>
       <template v-for="g in pluginMenu" :key="g.pluginId">
@@ -393,12 +399,13 @@ onMounted(() => {
           <span class="plug-label">{{ ch.label }}</span>
         </UiDropdownItem>
       </template>
-    </GlisseMenu>
+    </UiMenu>
 
-    <GlisseMenu @select="onCmd">
+    <UiMenu @select="onCmd">
       <template #trigger>
         <button class="menu-btn">
           <Download class="size-3.5" />{{ t("menu.exportMenu") }}
+          <ChevronDown v-if="!isGlass" class="caret" />
         </button>
       </template>
       <UiDropdownItem value="export">
@@ -419,7 +426,7 @@ onMounted(() => {
           <span class="plug-label">{{ localeText(ex.def.label) }}</span>
         </UiDropdownItem>
       </template>
-    </GlisseMenu>
+    </UiMenu>
 
     <span
       v-if="project.dirty"
@@ -432,70 +439,116 @@ onMounted(() => {
 
     <div class="grow" />
 
-    <div class="zoom-group" role="group">
-      <button
-        type="button"
-        class="zoom-glass liquid-glass liquid-passive"
-        aria-hidden="true"
-        tabindex="-1"
-      />
-      <UiTooltip :content="t('menu.zoomOut')">
+    <template v-if="isGlass">
+      <div class="zoom-group" role="group">
         <button
           type="button"
-          class="zoom-btn"
-          :disabled="zoomOutDisabled"
-          @click="zoomBy(1 / 1.3)"
-        >
-          <ZoomOut />
-        </button>
-      </UiTooltip>
-      <UiTooltip :content="t('menu.zoomIn')">
-        <button
-          type="button"
-          class="zoom-btn"
-          :disabled="zoomInDisabled"
-          @click="zoomBy(1.3)"
-        >
-          <ZoomIn />
-        </button>
-      </UiTooltip>
-      <UiTooltip :content="t('menu.zoomFit')">
-        <button type="button" class="zoom-btn" @click="onFit">
-          <Maximize />
-        </button>
-      </UiTooltip>
-    </div>
+          class="zoom-glass liquid-glass liquid-passive"
+          aria-hidden="true"
+          tabindex="-1"
+        />
+        <UiTooltip :content="t('menu.zoomOut')">
+          <button
+            type="button"
+            class="zoom-btn"
+            :disabled="zoomOutDisabled"
+            @click="zoomBy(1 / 1.3)"
+          >
+            <ZoomOut />
+          </button>
+        </UiTooltip>
+        <UiTooltip :content="t('menu.zoomIn')">
+          <button
+            type="button"
+            class="zoom-btn"
+            :disabled="zoomInDisabled"
+            @click="zoomBy(1.3)"
+          >
+            <ZoomIn />
+          </button>
+        </UiTooltip>
+        <UiTooltip :content="t('menu.zoomFit')">
+          <button type="button" class="zoom-btn" @click="onFit">
+            <Maximize />
+          </button>
+        </UiTooltip>
+      </div>
 
-    <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
-      <UiTooltip :content="t('settings.cats.audio')">
-        <button
-          type="button"
-          class="ana-btn liquid-glass liquid-passive"
-          :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
-          :aria-pressed="ui.analysisOpen"
+      <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
+        <UiTooltip :content="t('settings.cats.audio')">
+          <button
+            type="button"
+            class="ana-btn liquid-glass liquid-passive"
+            :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
+            :aria-pressed="ui.analysisOpen"
+            @click="ui.analysisOpen = !ui.analysisOpen"
+          >
+            <Activity />
+          </button>
+        </UiTooltip>
+      </div>
+
+      <div class="tb-plain" role="group">
+        <UiTooltip :content="t('settings.title')">
+          <button
+            type="button"
+            class="help-btn liquid-glass liquid-passive"
+            @click="setSettingsOpen(true)"
+          >
+            <Settings />
+          </button>
+        </UiTooltip>
+      </div>
+    </template>
+    <template v-else>
+      <div class="zoom-group">
+        <UiTooltip :content="t('menu.zoomOut')">
+          <UiButton
+            size="sm"
+            :disabled="zoomOutDisabled"
+            @click="zoomBy(1 / 1.3)"
+          >
+            <ZoomOut class="size-4" />
+          </UiButton>
+        </UiTooltip>
+        <UiTooltip :content="t('menu.zoomIn')">
+          <UiButton size="sm" :disabled="zoomInDisabled" @click="zoomBy(1.3)">
+            <ZoomIn class="size-4" />
+          </UiButton>
+        </UiTooltip>
+        <UiTooltip :content="t('menu.zoomFit')">
+          <UiButton size="sm" @click="onFit">
+            <Maximize class="size-4" />
+          </UiButton>
+        </UiTooltip>
+      </div>
+
+      <UiTooltip
+        v-if="settings.settings.audioPanel"
+        :content="t('settings.cats.audio')"
+      >
+        <UiButton
+          class="ana-btn"
+          size="sm"
+          :variant="ui.analysisOpen ? 'soft' : 'ghost'"
           @click="ui.analysisOpen = !ui.analysisOpen"
         >
-          <Activity />
-        </button>
+          <Activity class="size-4" />
+        </UiButton>
       </UiTooltip>
-    </div>
 
-    <div class="tb-plain" role="group">
       <UiTooltip :content="t('settings.title')">
-        <button
-          type="button"
-          class="help-btn liquid-glass liquid-passive"
-          @click="setSettingsOpen(true)"
-        >
-          <Settings />
-        </button>
+        <UiButton class="help-btn" size="sm" @click="setSettingsOpen(true)">
+          <Settings class="size-4" />
+        </UiButton>
       </UiTooltip>
-    </div>
+    </template>
   </header>
 </template>
 
 <style scoped>
-.topbar {
+/* Theme-scoped styles: live glass block, then the preserved classic block. */
+:where(html[data-bdg-theme="glass"]) .topbar {
   height: var(--bdg-toolbar-h);
   display: flex;
   align-items: center;
@@ -505,7 +558,7 @@ onMounted(() => {
   border-bottom: 1px solid var(--bdg-border);
   flex: none;
 }
-.top-dirty {
+:where(html[data-bdg-theme="glass"]) .top-dirty {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -519,13 +572,13 @@ onMounted(() => {
   white-space: nowrap;
   cursor: default;
 }
-.top-dirty-dot {
+:where(html[data-bdg-theme="glass"]) .top-dirty-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
-.menu-btn {
+:where(html[data-bdg-theme="glass"]) .menu-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -550,61 +603,159 @@ onMounted(() => {
     transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background 140ms ease;
 }
-.menu-btn > svg {
+:where(html[data-bdg-theme="glass"]) .menu-btn > svg {
   width: 15px;
   height: 15px;
   color: var(--bdg-accent);
 }
-.menu-btn:hover {
+:where(html[data-bdg-theme="glass"]) .menu-btn:hover {
   background: rgb(var(--bdg-neutral) / 0.2);
 }
-.menu-btn:active {
+:where(html[data-bdg-theme="glass"]) .menu-btn:active {
   transform: scale(0.94);
   background: rgb(var(--bdg-neutral) / 0.26);
 }
-.menu-btn[data-state="open"] {
+:where(html[data-bdg-theme="glass"]) .menu-btn[data-state="open"] {
   background: rgb(var(--bdg-accent-rgb) / 0.18);
   box-shadow: inset 0 0 0 0.5px rgb(var(--bdg-accent-rgb) / 0.5);
 }
-.grow {
+:where(html[data-bdg-theme="glass"]) .grow {
   flex: 1;
 }
-.zoom-group {
+:where(html[data-bdg-theme="glass"]) .zoom-group {
   gap: 2px;
 }
-.help-btn,
-.ana-btn {
+:where(html[data-bdg-theme="glass"]) .help-btn,
+:where(html[data-bdg-theme="glass"]) .ana-btn {
   margin-left: 0;
 }
-.ana-btn.on {
+:where(html[data-bdg-theme="glass"]) .ana-btn.on {
   color: var(--bdg-accent);
 }
-.plug-check {
+:where(html[data-bdg-theme="glass"]) .plug-check {
   display: inline-flex;
   flex: none;
   width: 14px;
   height: 14px;
   color: var(--bdg-accent);
 }
-.plug-label {
+:where(html[data-bdg-theme="glass"]) .plug-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 220px;
 }
-.plug-open {
+:where(html[data-bdg-theme="glass"]) .plug-open {
   color: var(--bdg-accent);
 }
-.recent-title {
+:where(html[data-bdg-theme="glass"]) .recent-title {
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.recent-empty {
+:where(html[data-bdg-theme="glass"]) .recent-empty {
   color: var(--bdg-text-faint);
 }
-.kbd {
+:where(html[data-bdg-theme="glass"]) .kbd {
+  margin-left: auto;
+  padding-left: var(--bdg-space);
+  font-size: var(--bdg-fs-10-5);
+  color: var(--bdg-text-dim);
+  font-family: var(--bdg-font-mono);
+}
+:where(html[data-bdg-theme="classic"]) .topbar {
+  height: var(--bdg-toolbar-h);
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-micro);
+  padding: 0 var(--bdg-space);
+  background: var(--bdg-bg-raised);
+  border-bottom: 1px solid var(--bdg-border);
+  flex: none;
+}
+/* Visible text, not just a colour dot, so the state does not rely on hue. */
+:where(html[data-bdg-theme="classic"]) .top-dirty {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bdg-space-micro);
+  height: 24px;
+  padding: 0 var(--bdg-space-tight);
+  border-radius: 999px;
+  background: rgb(var(--bdg-amber-rgb) / 0.12);
+  color: var(--bdg-amber);
+  font-size: var(--bdg-fs-11);
+  white-space: nowrap;
+  cursor: default;
+}
+:where(html[data-bdg-theme="classic"]) .top-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+:where(html[data-bdg-theme="classic"]) .menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bdg-space-micro);
+  background: transparent;
+  color: var(--bdg-text);
+  border: none;
+  border-radius: var(--bdg-radius, 8px);
+  padding: var(--bdg-space-tight);
+  font-size: var(--bdg-fs-12-5);
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+:where(html[data-bdg-theme="classic"]) .menu-btn:hover {
+  background: rgb(var(--bdg-neutral) / 0.1);
+}
+:where(html[data-bdg-theme="classic"]) .caret {
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
+}
+:where(html[data-bdg-theme="classic"]) .grow {
+  flex: 1;
+}
+:where(html[data-bdg-theme="classic"]) .zoom-group {
+  display: flex;
+  align-items: center;
+  background: rgb(var(--bdg-neutral) / 0.06);
+  border-radius: var(--bdg-radius, 8px);
+  padding: 0 var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .help-btn {
+  margin-left: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .plug-check {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--bdg-accent);
+}
+:where(html[data-bdg-theme="classic"]) .plug-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+:where(html[data-bdg-theme="classic"]) .plug-open {
+  color: var(--bdg-accent);
+}
+:where(html[data-bdg-theme="classic"]) .recent-title {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(html[data-bdg-theme="classic"]) .recent-empty {
+  color: var(--bdg-text-faint);
+}
+:where(html[data-bdg-theme="classic"]) .kbd {
   margin-left: auto;
   padding-left: var(--bdg-space);
   font-size: var(--bdg-fs-10-5);

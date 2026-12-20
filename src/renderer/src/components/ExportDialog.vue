@@ -27,9 +27,11 @@ import UiButton from "./ui/UiButton.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import UiRadioGroup from "./ui/UiRadioGroup.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
+import { isGlassTheme } from "../theme-mode";
 
 const { t } = useI18n();
 const ui = useUiStore();
+const isGlass = isGlassTheme();
 
 const scope = ref<ExportScope>("all");
 const decimals = ref(3);
@@ -144,7 +146,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             <UiRadioGroup
               v-model="ui.exportKind"
               :options="formatOptions"
-              class="row-tabs"
+              :class="isGlass ? 'row-tabs' : ''"
             />
           </div>
           <div class="row">
@@ -152,7 +154,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             <UiRadioGroup
               v-model="scope"
               :options="scopeOptions"
-              class="row-tabs"
+              :class="isGlass ? 'row-tabs' : ''"
             />
           </div>
 
@@ -293,14 +295,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   height: var(--bdg-ctl-sm);
   border: none;
   border-radius: var(--bdg-radius, 8px);
-  /* 底色交给 .liquid-css-glass（CSS 玻璃）；这里只负责图标颜色。
-  * 弹窗是 .mask 里的 z 60 堆叠上下文，WebGL 画布（z 149）会整块盖过来，
-  * 所以弹窗内的控件一律走 CSS 玻璃。 */
+  /* Classic fallback surface; liquid-glass-theme.css overrides the glass
+     circle state (dialog controls use CSS glass inside the .mask layer). */
   background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
 }
 .close-x:hover {
+  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text);
 }
 .body {

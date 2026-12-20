@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { isGlassTheme } from "../../theme-mode";
+
 /**
- * 图标按钮。默认走液态玻璃（LiquidGlassLayer 扫描 .liquid-glass）：
+ * 图标按钮。液态玻璃模式下走液态玻璃（LiquidGlassLayer 扫描 .liquid-glass）：
  * DOM 只留布局与命中，玻璃本体由 WebGL 画布绘制 —— 与参考
  * components.js 的 LiquidButton 同一套。bare 也保留玻璃壳，并在激活时
- * 使用蓝色 tinted 材质（快捷栏/播放键的按下态）。
+ * 使用蓝色 tinted 材质（快捷栏/播放键的按下态）。原版模式保留原生底色。
  */
 withDefaults(
   defineProps<{
@@ -20,6 +22,8 @@ withDefaults(
   }>(),
   { active: false, disabled: false, bare: false },
 );
+
+const isGlass = isGlassTheme();
 </script>
 
 <template>
@@ -28,10 +32,10 @@ withDefaults(
     class="icon-btn"
     :class="[
       {
-        'liquid-glass': true,
+        'liquid-glass': isGlass,
         on: active,
-        'liquid-on': active && !bare,
-        'liquid-tinted': active && bare,
+        'liquid-on': isGlass && active && !bare,
+        'liquid-tinted': isGlass && active && bare,
         'has-label': !!label,
       },
     ]"

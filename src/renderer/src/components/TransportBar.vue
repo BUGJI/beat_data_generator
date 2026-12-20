@@ -429,14 +429,23 @@ onBeforeUnmount(() => {
 .btn-icon {
   width: var(--bdg-ctl-md);
   height: var(--bdg-ctl-md);
-  /* 胶囊/圆形（与原版 LiquidButton 及 Glisse toolbar item 一致）；
-  之前是 8px 方角，玻璃壳照抄后整排走带按钮变成圆角方块。 */
-  border-radius: 999px;
 }
 .btn-icon:hover:not(:disabled) {
-  color: var(--bdg-text);
+  background: rgb(var(--bdg-neutral) / 0.12);
 }
 .btn-icon.on:not(:disabled) {
+  color: var(--bdg-accent);
+  background: rgb(var(--bdg-accent-rgb) / 0.16);
+}
+/* Glass skin: pills/round glass shell drawn by the engine, native fills off. */
+html[data-bdg-theme="glass"] .btn-icon {
+  border-radius: 999px;
+}
+html[data-bdg-theme="glass"] .btn-icon:hover:not(:disabled) {
+  background: transparent;
+  color: var(--bdg-text);
+}
+html[data-bdg-theme="glass"] .btn-icon.on:not(:disabled) {
   color: var(--bdg-accent);
   background: transparent;
 }
@@ -474,15 +483,26 @@ onBeforeUnmount(() => {
   width: var(--bdg-ctl-sm);
   height: var(--bdg-ctl-sm);
 }
+/* Primary action: one flat accent fill, no gradient and no glow. The playing
+   state swaps the icon and adds a ring instead of switching hue. */
 .btn-big {
   width: var(--bdg-ctl-xl);
   height: var(--bdg-ctl-xl);
   border-radius: 50%;
+  background: var(--bdg-accent);
+  color: rgb(var(--bdg-bg-rgb));
+}
+.btn-big:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+/* Glass skin: tinted LiquidButton supplies the accent surface. */
+html[data-bdg-theme="glass"] .btn-big {
   background: transparent;
   color: #fff;
 }
-.btn-big:hover:not(:disabled) {
+html[data-bdg-theme="glass"] .btn-big:hover:not(:disabled) {
   color: #fff;
+  filter: none;
 }
 .btn-big.playing {
   box-shadow:
@@ -525,10 +545,9 @@ button:disabled {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
-  /* 玻璃滑块的 thumb 是 40×24，值在最左时 tx 被钳在 -10px（按下再放大 1.5× →
-  左半截能伸到轨道外 20px），正好压在「音量」最后半个字上。把标签往左挪 4px
-  （只吃掉与静音按钮 8px 间距的一半，不碰圆形玻璃底），右侧补 16px 余量：
-  轨道起点离文字 24px，滑到最左、thumb 放大到 60px 时还留 4px，松手（40px）留 14px。 */
+}
+/* Keep the glass slider thumb (40x24, 60px while pressed) clear of the label. */
+html[data-bdg-theme="glass"] .vol-label {
   margin-left: -4px;
   margin-right: 16px;
 }

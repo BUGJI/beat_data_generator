@@ -37,11 +37,14 @@ import { useBeatFlash } from "./project/useBeatFlash";
 import { useProjectStats } from "./project/useProjectStats";
 import UiButton from "./ui/UiButton.vue";
 import UiCombobox from "./ui/UiCombobox.vue";
-import GlisseMenu from "./ui/GlisseMenu.vue";
+import UiDropdownItem from "./ui/UiDropdownItem.vue";
 import UiIconButton from "./ui/UiIconButton.vue";
+import UiMenu from "./ui/UiMenu.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import PluginBarButtons from "./PluginBarButtons.vue";
+import { isGlassTheme } from "../theme-mode";
 
+const isGlass = isGlassTheme();
 const project = useProjectStore();
 const transport = useTransportStore();
 const settings = useSettingsStore();
@@ -82,25 +85,31 @@ const quickLabel = (key: string): string | undefined =>
   quickLabels.value ? t(key) : undefined;
 
 function onFxSelect(value: string): void {
-  const fx = value as BeatFxId;
-  toggleBeatFxSelected(fx);
-  // Checking an effect from the menu should take effect immediately even if
-  // the session master switch had been turned off by the quick button.
-  if (beatFxSelected(fx) && !settings.settings.beatFxMaster) {
-    void patchSettings({ beatFxMaster: true });
-  }
+  // Checking only fixes the set; the left-click master switch turns it on/off.
+  toggleBeatFxSelected(value as BeatFxId);
 }
 
-/** Left-click always opens/toggles the effect selection menu. */
+/** Left-click master switch for every checked effect. */
 function toggleMasterFx(): void {
-  fxMenuOpen.value = !fxMenuOpen.value;
+  if (fxMenuOpen.value) {
+    fxMenuOpen.value = false;
+    return;
+  }
+  // Nothing checked yet: open the list instead of toggling a dead switch.
+  if (!fxSelectedAny.value) {
+    fxMenuOpen.value = true;
+    return;
+  }
+  void patchSettings({ beatFxMaster: !settings.settings.beatFxMaster });
 }
 
 /**
- * The quick-bar effect button (and the menu it opens) shares one GlisseMenu.
- * Capture-phase handling in the wrapper opens/closes the menu on left click
- * without letting the trigger swallow it; clicks inside the morphing menu
- * card are ignored so menu items can toggle effects and keep the menu open.
+ * Left-click toggles every checked effect; right-click opens the checkbox
+ * list. Capture-phase handling in the wrapper toggles master without letting
+ * the menu trigger swallow the click; clicks inside the morphing menu card
+ * are ignored so menu items can toggle effects and keep the menu open.
+ * Enter/Space are handled directly for the same reason; ArrowDown still opens
+ * the menu.
  */
 function onFxClick(e: MouseEvent): void {
   if (e.button !== 0) return;
@@ -459,6 +468,7 @@ async function onDetectBpm(): Promise<void> {
             <Magnet :size="15" />
           </UiIconButton>
         </div>
+        <span v-if="!isGlass" class="quick-divider" />
         <div class="pb-group" role="group">
           <UiIconButton
             :title="t('follow.quickTip')"
@@ -470,13 +480,14 @@ async function onDetectBpm(): Promise<void> {
           >
             <ListChecks :size="15" />
           </UiIconButton>
+          <span v-if="!isGlass" class="quick-divider" />
           <span
             class="fx-quick"
             @click.capture="onFxClick"
             @keydown.capture="onFxKeydown"
             @contextmenu.prevent="fxMenuOpen = true"
           >
-            <GlisseMenu v-model:open="fxMenuOpen" @select="onFxSelect">
+            <UiMenu v-model:open="fxMenuOpen" @select="onFxSelect">
               <template #trigger>
                 <UiIconButton
                   :title="fxTitle"
@@ -489,24 +500,39 @@ async function onDetectBpm(): Promise<void> {
                   <Sparkles :size="15" />
                 </UiIconButton>
               </template>
-              <button
-                v-for="fx in BEAT_FX_IDS"
-                :key="fx"
-                type="button"
-                role="menuitem"
-                class="fx-item"
-                :class="{ on: beatFxSelected(fx) }"
-                :aria-checked="beatFxSelected(fx)"
-                :title="t('follow.fxTip')"
-                @click.prevent.stop="onFxSelect(fx)"
-              >
-                <Check v-if="beatFxSelected(fx)" :size="14" />
-                <span v-else class="w-[14px]" />
-                <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
-              </button>
-            </GlisseMenu>
+              <template v-if="isGlass">
+                <button
+                  v-for="fx in BEAT_FX_IDS"
+                  :key="fx"
+                  type="button"
+                  role="menuitem"
+                  class="fx-item"
+                  :class="{ on: beatFxSelected(fx) }"
+                  :aria-checked="beatFxSelected(fx)"
+                  :title="t('follow.fxTip')"
+                  @click.prevent.stop="onFxSelect(fx)"
+                >
+                  <Check v-if="beatFxSelected(fx)" :size="14" />
+                  <span v-else class="w-[14px]" />
+                  <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
+                </button>
+              </template>
+              <template v-else>
+                <UiDropdownItem
+                  v-for="fx in BEAT_FX_IDS"
+                  :key="fx"
+                  :value="fx"
+                  keep-open
+                  :title="t('follow.fxTip')"
+                >
+                  <Check v-if="beatFxSelected(fx)" :size="14" />
+                  <span v-else class="w-[14px]" />
+                  <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
+                </UiDropdownItem>
+              </template>
+            </UiMenu>
           </span>
-          <span class="quick-divider" />
+          <span v-if="isGlass" class="quick-divider" />
           <UiIconButton
             :title="t('follow.timeAlignTip')"
             :active="ui.timeAlign"
@@ -533,7 +559,8 @@ async function onDetectBpm(): Promise<void> {
 </template>
 
 <style scoped>
-.projectbar {
+/* Theme-scoped styles: live glass block, then the preserved classic block. */
+:where(html[data-bdg-theme="glass"]) .projectbar {
   flex: none;
   display: flex;
   align-items: stretch;
@@ -541,7 +568,7 @@ async function onDetectBpm(): Promise<void> {
   border-bottom: 1px solid var(--bdg-border);
   min-height: 0;
 }
-.pb-left {
+:where(html[data-bdg-theme="glass"]) .pb-left {
   width: var(--bdg-left-w);
   flex: none;
   padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
@@ -550,96 +577,96 @@ async function onDetectBpm(): Promise<void> {
   flex-direction: column;
   gap: var(--bdg-space-tight);
 }
-.song-row {
+:where(html[data-bdg-theme="glass"]) .song-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.song-info {
+:where(html[data-bdg-theme="glass"]) .song-info {
   flex: 1;
   min-width: 0;
 }
-.song-name {
+:where(html[data-bdg-theme="glass"]) .song-name {
   font-size: var(--bdg-fs-13);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.song-info.none .song-name {
+:where(html[data-bdg-theme="glass"]) .song-info.none .song-name {
   color: var(--bdg-text-dim);
   font-weight: 400;
 }
-.param-grid {
+:where(html[data-bdg-theme="glass"]) .param-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-.field {
+:where(html[data-bdg-theme="glass"]) .field {
   display: flex;
   flex-direction: column;
   /* Label and its control are one unit: micro gap, not a section gap. */
   gap: var(--bdg-space-micro);
 }
-.field-label {
+:where(html[data-bdg-theme="glass"]) .field-label {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.bpm-row {
+:where(html[data-bdg-theme="glass"]) .bpm-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.bpm-input {
+:where(html[data-bdg-theme="glass"]) .bpm-input {
   flex: 1;
   min-width: 0;
 }
-.detect-btn {
+:where(html[data-bdg-theme="glass"]) .detect-btn {
   flex: none;
 }
-.tap-btn {
+:where(html[data-bdg-theme="glass"]) .tap-btn {
   flex: none;
   gap: var(--bdg-space-micro);
 }
-.tap-count {
+:where(html[data-bdg-theme="glass"]) .tap-count {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
-.snap-grid {
+:where(html[data-bdg-theme="glass"]) .snap-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-.snap-ctl {
+:where(html[data-bdg-theme="glass"]) .snap-ctl {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.snap-select {
+:where(html[data-bdg-theme="glass"]) .snap-select {
   flex: 1;
   min-width: 0;
 }
-.beats-input {
+:where(html[data-bdg-theme="glass"]) .beats-input {
   width: 60px;
   flex: none;
 }
-.snap-unit {
+:where(html[data-bdg-theme="glass"]) .snap-unit {
   flex: none;
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
 }
-.warn {
+:where(html[data-bdg-theme="glass"]) .warn {
   font-size: var(--bdg-fs-12);
   color: var(--bdg-amber);
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.pb-right {
+:where(html[data-bdg-theme="glass"]) .pb-right {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -648,83 +675,281 @@ async function onDetectBpm(): Promise<void> {
   gap: var(--bdg-space-tight);
   padding: var(--bdg-space-tight) var(--bdg-space);
 }
-.pb-chips {
+:where(html[data-bdg-theme="glass"]) .pb-chips {
   display: flex;
   align-items: center;
   gap: var(--bdg-space);
   flex-wrap: wrap;
 }
-.pb-quick {
+:where(html[data-bdg-theme="glass"]) .pb-quick {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.pb-group {
+:where(html[data-bdg-theme="glass"]) .pb-group {
   gap: 2px;
   max-width: 100%;
 }
-.pb-quick .fx-quick {
+:where(html[data-bdg-theme="glass"]) .pb-quick .fx-quick {
   display: inline-flex;
   align-items: center;
 }
-.pb-quick.with-labels {
+:where(html[data-bdg-theme="glass"]) .pb-quick.with-labels {
   flex-wrap: wrap;
   row-gap: var(--bdg-space-micro);
 }
-.beat-ind {
+:where(html[data-bdg-theme="glass"]) .beat-ind {
   flex: none;
   width: 16px;
   height: 16px;
   border-radius: var(--bdg-radius-xs);
   background-color: rgb(var(--bdg-neutral) / 0.14);
 }
-.beat-overlap {
+:where(html[data-bdg-theme="glass"]) .beat-overlap {
   border-radius: 50%;
 }
-.quick-divider {
+:where(html[data-bdg-theme="glass"]) .quick-divider {
   width: 1px;
   height: 14px;
   background: rgb(255 255 255 / 0.14);
   margin: 0 2px;
   flex: none;
 }
-.pb-chips.chips-core .chip-extra {
+:where(html[data-bdg-theme="glass"]) .pb-chips.chips-core .chip-extra {
   display: none;
 }
-.chip {
+:where(html[data-bdg-theme="glass"]) .chip {
   display: flex;
   flex-direction: column;
   gap: var(--bdg-space-micro);
 }
-.chip-k {
+:where(html[data-bdg-theme="glass"]) .chip-k {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
-.chip-v {
+:where(html[data-bdg-theme="glass"]) .chip-v {
   font-size: var(--bdg-fs-13);
   color: var(--bdg-text);
   font-weight: 600;
 }
 @media (max-width: 1280px) {
-  .pb-chips {
+  :where(html[data-bdg-theme="glass"]) .pb-chips {
     gap: var(--bdg-space-tight);
   }
 }
 @media (max-width: 1120px) {
-  .pb-right {
+  :where(html[data-bdg-theme="glass"]) .pb-right {
     padding: var(--bdg-space-tight) var(--bdg-space);
   }
-  .pb-chips {
+  :where(html[data-bdg-theme="glass"]) .pb-chips {
     gap: var(--bdg-space-tight);
   }
-  .pb-chips.chips-auto .chip-extra {
+  :where(html[data-bdg-theme="glass"]) .pb-chips.chips-auto .chip-extra {
     display: none;
   }
 }
 @media (max-width: 1024px) {
-  .pb-quick {
+  :where(html[data-bdg-theme="glass"]) .pb-quick {
     flex-wrap: wrap;
     row-gap: var(--bdg-space-micro);
   }
+}
+:where(html[data-bdg-theme="classic"]) .projectbar {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  background: var(--bdg-bg-panel);
+  border-bottom: 1px solid var(--bdg-border);
+  min-height: 0;
+}
+:where(html[data-bdg-theme="classic"]) .pb-left {
+  width: var(--bdg-left-w);
+  flex: none;
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
+  border-right: 1px solid var(--bdg-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .song-row {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .song-info {
+  flex: 1;
+  min-width: 0;
+}
+:where(html[data-bdg-theme="classic"]) .song-name {
+  font-size: var(--bdg-fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(html[data-bdg-theme="classic"]) .song-info.none .song-name {
+  color: var(--bdg-text-dim);
+  font-weight: 400;
+}
+:where(html[data-bdg-theme="classic"]) .param-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .field {
+  display: flex;
+  flex-direction: column;
+  /* Label and its control are one unit: micro gap, not a section gap. */
+  gap: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .field-label {
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(html[data-bdg-theme="classic"]) .bpm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .bpm-input {
+  flex: 1;
+  min-width: 0;
+}
+:where(html[data-bdg-theme="classic"]) .detect-btn {
+  flex: none;
+}
+:where(html[data-bdg-theme="classic"]) .tap-btn {
+  flex: none;
+  gap: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .tap-count {
+  font-size: var(--bdg-fs-10);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="classic"]) .snap-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .snap-ctl {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .snap-select {
+  flex: 1;
+  min-width: 0;
+}
+:where(html[data-bdg-theme="classic"]) .beats-input {
+  width: 60px;
+  flex: none;
+}
+:where(html[data-bdg-theme="classic"]) .snap-unit {
+  flex: none;
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+  white-space: nowrap;
+}
+:where(html[data-bdg-theme="classic"]) .warn {
+  font-size: var(--bdg-fs-12);
+  color: var(--bdg-amber);
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .pb-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--bdg-space-tight);
+  padding: var(--bdg-space-tight) var(--bdg-space);
+}
+:where(html[data-bdg-theme="classic"]) .pb-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space);
+  flex-wrap: wrap;
+}
+:where(html[data-bdg-theme="classic"]) .pb-quick {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+  padding-top: var(--bdg-space-tight);
+  border-top: 1px solid var(--bdg-border);
+}
+/* Labels widen every button, so let the row wrap instead of overflowing. */
+:where(html[data-bdg-theme="classic"]) .pb-quick.with-labels {
+  flex-wrap: wrap;
+  row-gap: var(--bdg-space-micro);
+}
+/* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
+:where(html[data-bdg-theme="classic"]) .beat-ind {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--bdg-radius-xs);
+  background-color: rgb(var(--bdg-neutral) / 0.14);
+}
+:where(html[data-bdg-theme="classic"]) .beat-overlap {
+  border-radius: 50%;
+}
+:where(html[data-bdg-theme="classic"]) .quick-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--bdg-border);
+  margin: 0 var(--bdg-space-micro);
+  flex: none;
+}
+/* Readout chips: "core" always folds the secondary ones; "auto" folds them on
+   narrow windows, where the quick row already wraps. */
+:where(html[data-bdg-theme="classic"]) .pb-chips.chips-core .chip-extra {
+  display: none;
+}
+:where(html[data-bdg-theme="classic"]) .chip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .chip-k {
+  font-size: var(--bdg-fs-10);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="classic"]) .chip-v {
+  font-size: var(--bdg-fs-13);
+  color: var(--bdg-text);
+  font-weight: 600;
+}
+/* Narrow windows: tighten gaps, then let the quick row wrap instead of
+   squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
+@media (max-width: 1280px) {
+  :where(html[data-bdg-theme="classic"]) .pb-chips {
+    gap: var(--bdg-space-tight);
+  }
+}
+@media (max-width: 1120px) {
+  :where(html[data-bdg-theme="classic"]) .pb-right {
+    padding: var(--bdg-space-tight) var(--bdg-space);
+  }
+  :where(html[data-bdg-theme="classic"]) .pb-chips {
+    gap: var(--bdg-space-tight);
+  }
+  :where(html[data-bdg-theme="classic"]) .pb-chips.chips-auto .chip-extra {
+    display: none;
+  }
+}
+@media (max-width: 1024px) {
+  :where(html[data-bdg-theme="classic"]) .pb-quick {
+    flex-wrap: wrap;
+    row-gap: var(--bdg-space-micro);
+  }
+}
+:where(html[data-bdg-theme="classic"]) .tb-plain,
+:where(html[data-bdg-theme="classic"]) .pb-group {
+  display: contents;
 }
 </style>

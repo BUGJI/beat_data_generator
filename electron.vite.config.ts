@@ -4,7 +4,6 @@ import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 import { visualizer } from "rollup-plugin-visualizer";
-import { classicOverlayDev } from "./scripts/classic-overlay-plugin";
 
 const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf-8")) as {
   version: string;
@@ -48,6 +47,6 @@ export default defineConfig({
           : [],
       },
     },
-    plugins: [classicOverlayDev(), vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss()],
   },
 });

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { SwitchRoot, SwitchThumb } from "reka-ui";
+import { isGlassTheme } from "../../theme-mode";
 
 const props = withDefaults(
   defineProps<{
@@ -14,8 +15,11 @@ const props = withDefaults(
 
 const model = defineModel<boolean>({ required: true });
 
+/* Classic keeps the compact switch; glass uses the larger WebGL Toggle shell
+   regardless of the classic call-site defaults. */
+const isGlass = isGlassTheme();
 const sizeCls = computed(() =>
-  props.size === "lg"
+  props.size === "lg" && isGlass
     ? {
         root: "h-7 w-16",
         thumb: "size-6 translate-x-0.5 data-[state=checked]:translate-x-[38px]",

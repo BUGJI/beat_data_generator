@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { ChevronDown, ChevronUp } from "@lucide/vue";
+import { isGlassTheme } from "../../theme-mode";
 
 const props = withDefaults(
   defineProps<{
@@ -16,6 +17,7 @@ const props = withDefaults(
 );
 
 const model = defineModel<number>({ required: true });
+const isGlass = isGlassTheme();
 
 function format(v: number): string {
   if (!Number.isFinite(v)) return "";
@@ -56,7 +58,10 @@ function stepBy(dir: 1 | -1): void {
 <template>
   <div
     class="inline-flex h-[var(--bdg-ctl-md)] items-center overflow-hidden rounded-ui border border-line text-xs transition-colors focus-within:border-line-strong"
-    :class="disabled && 'opacity-[var(--bdg-disabled-opacity)]'"
+    :class="[
+      !isGlass && 'bg-sunken',
+      disabled && 'opacity-[var(--bdg-disabled-opacity)]',
+    ]"
   >
     <input
       v-model="text"

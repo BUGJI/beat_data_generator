@@ -1,3 +1,5 @@
 import "./theme-runtime";
 import "./theme-classic-toggle";
-import "./main";
+import { mountApp } from "./main";
+
+mountApp();

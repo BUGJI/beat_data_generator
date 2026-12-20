@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, type Component } from "vue";
+import { RadioGroupItem, RadioGroupRoot } from "reka-ui";
+import { isGlassTheme } from "../../theme-mode";
 
 export interface RadioOption {
   value: string;
@@ -10,7 +12,10 @@ export interface RadioOption {
 const props = defineProps<{ options: RadioOption[]; disabled?: boolean }>();
 
 const model = defineModel<string>({ required: true });
+const isGlass = isGlassTheme();
 const rootEl = ref<HTMLElement | null>(null);
+
+defineOptions({ inheritAttrs: false });
 
 function buttons(): HTMLButtonElement[] {
   return Array.from(
@@ -73,10 +78,30 @@ function onKeydown(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <!-- liquid-tabs + liquid-tab-native：LiquidGlassLayer 的 BottomTabs 通道接管，
-       thumb 滑块/玻璃由 WebGL 绘制（参考 BottomTabs 页 1:1）。
-       原生按钮直接承载 role=radio，data-label 供引擎绘制标签层。 -->
+  <!-- Classic: reka-ui radio group (unchanged original behaviour). -->
+  <RadioGroupRoot
+    v-if="!isGlass"
+    v-bind="$attrs"
+    v-model="model"
+    :disabled="disabled"
+    class="inline-flex flex-wrap gap-0.5 rounded-ui border border-line bg-sunken p-0.5"
+  >
+    <RadioGroupItem
+      v-for="o in options"
+      :key="o.value"
+      :value="o.value"
+      class="relative cursor-pointer rounded-[4px] px-2.5 py-1 text-xs text-fg-dim transition-colors outline-none select-none data-[state=checked]:bg-accent data-[state=checked]:text-surface"
+    >
+      <span class="relative z-10">{{ o.label }}</span>
+    </RadioGroupItem>
+  </RadioGroupRoot>
+
+  <!-- Glass: liquid-tabs + liquid-tab-native, drawn by LiquidGlassLayer's
+       BottomTabs channel (thumb/glass via WebGL). Native buttons carry
+       role=radio; data-label feeds the engine's label pass. -->
   <div
+    v-else
+    v-bind="$attrs"
     ref="rootEl"
     class="liquid-tabs"
     role="radiogroup"

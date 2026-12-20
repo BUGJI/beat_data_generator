@@ -1772,3 +1772,20 @@
   width: 14px !important;
   height: 14px !important;
 }
+
+/* ===== Settings radio/switch cell sizing (from gallery/settings layout) =====
+   BottomTabs-flavoured radio groups: give the glass bar a settled width.
+   Inline rows hug a 360px control; stacked rows get a wider (but capped) bar. */
+.settings-panel .field-row:not(.col) .radio-cell {
+  width: min(360px, 100%);
+  flex: none;
+}
+/* Single switch hugs its own width so the label column is not squeezed. */
+.settings-panel .field-row:not(.col) .radio-cell.switch-cell {
+  width: auto;
+  align-items: flex-end;
+}
+.settings-panel .field-row.col .radio-cell {
+  width: 100%;
+  max-width: 460px;
+}

@@ -13,8 +13,6 @@ import RecoveryPrompt from "./components/RecoveryPrompt.vue";
 import PluginPanels from "./components/PluginPanels.vue";
 import AnalysisPanel from "./components/AnalysisPanel.vue";
 import UiToaster from "./components/ui/UiToaster.vue";
-import LiquidGlassLayer from "./liquid-glass/LiquidGlassLayer.vue";
-import GlassFilterDefs from "./liquid-glass/GlassFilterDefs.vue";
 import { setScroll, useViewStore, zoomBy, fitZoom } from "./stores/view";
 import { useSettingsStore } from "./stores/settings";
 import { loadSettings, patchSettings } from "./services/settingsPersistence";
@@ -407,8 +405,8 @@ onBeforeUnmount(() => {
          delay per instance via TooltipRoot. -->
     <TooltipProvider :delay-duration="250">
       <div class="app-bg" aria-hidden="true" />
-      <GlassFilterDefs />
-      <LiquidGlassLayer />
+      <!-- Glass entries inject the optional filter defs + WebGL layer here. -->
+      <slot name="glass-layer" />
       <TopBar />
       <ProjectBar />
       <div class="workspace">
