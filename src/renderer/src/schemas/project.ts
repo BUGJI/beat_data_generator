@@ -269,7 +269,7 @@ function parseLegacy(
   const track: MarkerTrack = {
     id: makeId(),
     name: "Marker 1",
-    color: "#0088ff",
+    color: "#38bdf8",
   };
   const markers: Marker[] = [];
   const rawMarkers = Array.isArray(o.markers) ? o.markers : [];

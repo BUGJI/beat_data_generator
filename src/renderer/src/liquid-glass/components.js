@@ -25,8 +25,8 @@ window.Components = (() => {
   /* 主题 accent → [r,g,b,1]：按来源数组引用缓存，避免每帧重复分配。 */
   let accentRgbaSource = null;
   let accentRgbaCache = null;
-  const FALLBACK_ACCENT_LIGHT = [0, 0.533, 1];
-  const FALLBACK_ACCENT_DARK = [0, 0.569, 1];
+  const FALLBACK_ACCENT_LIGHT = [56 / 255, 189 / 255, 248 / 255];
+  const FALLBACK_ACCENT_DARK = [56 / 255, 189 / 255, 248 / 255];
   function accentRgba(acc) {
     if (acc !== accentRgbaSource || !accentRgbaCache) {
       accentRgbaSource = acc;
@@ -972,6 +972,10 @@ window.Components = (() => {
       this.fill.style.width = "0px";
 
       const trackY = base[1] + (24 - 6) / 2;
+      const accentSrc = this.ctx.accent
+        ? this.ctx.accent()
+        : FALLBACK_ACCENT_DARK;
+      const accent = accentRgba(accentSrc);
       const trackEl = {
         type: "solid",
         z: this.z,
@@ -984,7 +988,7 @@ window.Components = (() => {
         z: this.z,
         rect: [base[0], trackY, trackWidth * prog, 6],
         radii: [3, 3, 3, 3],
-        color: [0, 0.533, 1, 1],
+        color: accent,
       };
       /* 源码 Slider 的 backdrop 与 Toggle 同构，但缩放终点不同：
        *   rememberCombinedBackdrop(backdrop,
@@ -1030,7 +1034,7 @@ window.Components = (() => {
             z: this.z,
             rect: [lx, ly, lw * prog, lh],
             radii: [lr, lr, lr, lr],
-            color: [0, 0.533, 1, 1],
+            color: accent,
           });
         }
       }

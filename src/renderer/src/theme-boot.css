@@ -23,7 +23,7 @@ html.bdg-glass-failed .lg-exp-switch {
   background: rgba(255, 255, 255, 0.24) !important;
 }
 html.bdg-glass-failed .lg-exp-switch[aria-checked="true"] {
-  background: rgb(var(--bdg-accent-rgb, 0 136 255) / 0.85) !important;
+  background: rgb(var(--bdg-accent-rgb, 56 189 248) / 0.85) !important;
 }
 
 /* Standalone classic engine overlay host styles */

@@ -12,6 +12,10 @@ function resetRoot(): void {
 afterEach(resetRoot);
 
 describe("glassThemeSpec", () => {
+  it("uses the shared #38bdf8 default accent for both renderer variants", () => {
+    expect(resolveTheme("default", undefined).accent).toBe("#38bdf8");
+    expect(resolveTheme("deepspace-vivid", undefined).accent).toBe("#38bdf8");
+  });
   it("leaves dark specs untouched", () => {
     const dark = resolveTheme("midnight", undefined);
     expect(glassThemeSpec(dark)).toBe(dark);

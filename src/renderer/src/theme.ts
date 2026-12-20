@@ -208,4 +208,6 @@ export function applyTheme(spec: ThemeSpec): void {
   // Glass always keeps dark chrome regardless of the selected preset.
   root.classList.toggle("dark", glass || !isLightColor(effective.bg));
   Object.assign(COLORS, buildCanvasColors(effective));
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new Event("bdg-appearance-changed"));
 }
