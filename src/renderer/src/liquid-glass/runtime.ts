@@ -215,16 +215,21 @@ function hexFromRgb(c: RGB): string {
   return `#${f(c[0])}${f(c[1])}${f(c[2])}`;
 }
 
-/** Theme-aware SVG wallpaper used by the main glass layer, classic toggle and welcome window. */
+/**
+ * Theme-aware SVG wallpaper used by the main glass layer, classic toggle and
+ * welcome window. Glass glows stay neutral (white/black on the theme
+ * background) so lenses still have luminance variation to refract without
+ * painting every glass surface with the accent colour.
+ */
 export function buildGlassWallpaper(w: number, h: number): string {
   const rootStyle = getComputedStyle(document.documentElement);
   const bgRaw = rootStyle.getPropertyValue("--bdg-bg").trim();
   const bg = parseCssColor(bgRaw || "#0d0d0e");
-  const acc = cssRgb("--bdg-accent-rgb", [0, 136, 255]);
   const bgHex = hexFromRgb([bg[0], bg[1], bg[2]]);
-  const glow = hexFromRgb(acc);
   const dark = document.documentElement.classList.contains("dark");
-  const glowOp = dark ? 0.26 : 0.22;
+  const glow = dark ? "#ffffff" : "#000000";
+  const glowOp = dark ? 0.06 : 0.05;
+  const glowOp2 = dark ? 0.03 : 0.025;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(1, Math.round(w))}" height="${Math.max(1, Math.round(h))}">
 <defs>
 <linearGradient id="g" x1="0" y1="0" x2="0.7" y2="1">
@@ -234,7 +239,7 @@ export function buildGlassWallpaper(w: number, h: number): string {
 <stop offset="0" stop-color="${glow}" stop-opacity="${glowOp}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/>
 </radialGradient>
 <radialGradient id="b" cx="0.9" cy="0.95" r="0.65">
-<stop offset="0" stop-color="${glow}" stop-opacity="${dark ? 0.14 : 0.18}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/>
+<stop offset="0" stop-color="${glow}" stop-opacity="${glowOp2}"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/>
 </radialGradient>
 </defs>
 <rect width="100%" height="100%" fill="url(#g)"/>
