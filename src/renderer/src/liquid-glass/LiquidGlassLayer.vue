@@ -2067,13 +2067,14 @@ html.bdg-glass-layer body .lg-canvas.lg-canvas-menu {
 /* 原生按钮里的文字 / 图标由 DOM 绘制，必须浮在顶层玻璃画布（z 25）之上，
  * 否则会被玻璃整块盖住 —— 表现就是「所有按钮只剩玻璃、图标文字全没了」。
  * 26 仍低于弹层菜单（150）与 modal（60）。 */
-html.bdg-glass-layer body button.liquid-native-hidden {
+html.bdg-glass-layer body button.liquid-native-hidden:not(.liquid-passive) {
   position: relative;
   z-index: 26;
   /* The interactive LiquidButton clone lives in .lg-host and must receive the
      pointer for press/drag effects; scoped component rules such as
      .editor-hint-action { pointer-events: auto } must not re-enable hits on
-     the visually hidden native button. */
+     the visually hidden native button. Passive buttons (help, analysis, …)
+     have no interactive clone and must keep their native pointer events. */
   pointer-events: none !important;
 }
 /* 弹窗（.mask）里的控件走 menu 叠加画布（z 149），文字层必须比它更高。
