@@ -2070,6 +2070,11 @@ html.bdg-glass-layer body .lg-canvas.lg-canvas-menu {
 html.bdg-glass-layer body button.liquid-native-hidden {
   position: relative;
   z-index: 26;
+  /* The interactive LiquidButton clone lives in .lg-host and must receive the
+     pointer for press/drag effects; scoped component rules such as
+     .editor-hint-action { pointer-events: auto } must not re-enable hits on
+     the visually hidden native button. */
+  pointer-events: none !important;
 }
 /* 弹窗（.mask）里的控件走 menu 叠加画布（z 149），文字层必须比它更高。
  * 不给这条，导出弹窗的「取消 / 导出」就成了两块没有文字的玻璃片 ——

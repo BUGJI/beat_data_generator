@@ -11,8 +11,7 @@ export default {
       "Not following: auto-follow engages past the threshold; click to follow now",
     stopTip: "Stopped: toggle on to start the next playback already following",
     fxTip: "Check the effects to include; any combination",
-    fxQuickTip:
-      "Left-click toggles all checked effects; right-click checks effects",
+    fxQuickTip: "Left-click opens the effects menu; check any effects you want",
     fxLaneGlow: "Lane glow",
     fxMarkerFlash: "Marker flash",
     quickTip:
