@@ -26,6 +26,7 @@ import {
   type RGB,
 } from "./runtime";
 import { createWallpaperRefresher } from "./wallpaper-refresh";
+import { pickDelegatedButton } from "./button-delegate";
 
 interface Item {
   kind: "toggle" | "slider" | "button" | "tabs";
@@ -507,8 +508,24 @@ function installInner(): void {
        * 点击再转给原生按钮，Vue 的点击逻辑一行不改。 */
       isInteractive: !native.classList.contains("liquid-passive"),
       z: 10,
-      onClick: () => native.click(),
+      onClick: (e?: MouseEvent) => {
+        const delegate = native.dataset.liquidDelegate;
+        if (delegate) {
+          const group = native.parentElement;
+          const target = group
+            ? pickDelegatedButton(
+                group.querySelectorAll<HTMLElement>(delegate),
+                e?.clientX,
+                e?.clientY,
+              )
+            : null;
+          target?.click();
+          return;
+        }
+        native.click();
+      },
     });
+    attachHoverForward(comp.el as HTMLElement, native);
     comp.el.style.left = Math.round(r.left - hostRect.left) + "px";
     comp.el.style.top = Math.round(r.top - hostRect.top) + "px";
     comp.el.style.width = Math.round(r.width) + "px";
@@ -956,6 +973,7 @@ function buttonMaterial(
    * 这里对齐参考的 0.75 实心度，小按钮也保持饱和蓝。 */
   const dim = Math.min(r.width, r.height);
   const sizeFactor = Math.max(0.45, Math.min(1, dim / 44));
+  const clearSurface = n.dataset.liquidClear !== undefined;
   let tintAlpha = 0;
   /* soft 档（.add-btn / UiButton.soft）只留一丝 accent 暗示。 */
   if (tintSoft) tintAlpha = 0.1;
@@ -974,9 +992,11 @@ function buttonMaterial(
     /* 普通玻璃表面：只要一点点冷白薄层托底，别再把深底糊成灰白。 */
     surfaceColor: useTint
       ? null
-      : n.dataset && n.dataset.liquidIcon
-        ? [0.14, 0.14, 0.155, 0.62]
-        : [1, 1, 1, 0.04],
+      : clearSurface
+        ? null
+        : n.dataset && n.dataset.liquidIcon
+          ? [0.14, 0.14, 0.155, 0.62]
+          : [1, 1, 1, 0.04],
   };
 }
 
@@ -1077,7 +1097,91 @@ function syncDeform(): void {
     if (it.kind !== "button") continue;
     const t = it.comp.el.style.transform;
     if (it.native.style.transform !== t) it.native.style.transform = t;
+    const moveSel = it.native.dataset.liquidMove;
+    if (moveSel) {
+      const root = it.native.parentElement;
+      if (root) {
+        for (const el of root.querySelectorAll<HTMLElement>(moveSel)) {
+          if (el.style.transform !== t) el.style.transform = t;
+        }
+      }
+    }
   }
+}
+
+/** Mirror pointer hover from an interactive glass clone to its hidden native
+ *  button (tooltip triggers) or to the delegated child segments. */
+function attachHoverForward(source: HTMLElement, native: HTMLElement): void {
+  const delegateSel = native.dataset.liquidDelegate;
+  const simple = native.dataset.liquidHover !== undefined;
+  if (!delegateSel && !simple) return;
+  let hovered: HTMLElement | null = null;
+  const init = (e: PointerEvent, bubbles: boolean): PointerEventInit => ({
+    bubbles,
+    cancelable: e.cancelable,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    isPrimary: e.isPrimary,
+    clientX: e.clientX,
+    clientY: e.clientY,
+    screenX: e.screenX,
+    screenY: e.screenY,
+    // Mouse `pointermove` reports button=-1 when no button is pressed; Reka's
+    // tooltip hover handlers expect 0 for a plain hover event.
+    button: 0,
+    buttons: 0,
+    ctrlKey: e.ctrlKey,
+    shiftKey: e.shiftKey,
+    altKey: e.altKey,
+    metaKey: e.metaKey,
+  });
+  const send = (
+    target: HTMLElement,
+    type: string,
+    e: PointerEvent,
+    bubbles: boolean,
+  ) => target.dispatchEvent(new PointerEvent(type, init(e, bubbles)));
+  const pick = (e: PointerEvent): HTMLElement | null => {
+    if (!delegateSel) return native;
+    const root = native.parentElement;
+    return root
+      ? pickDelegatedButton(
+          root.querySelectorAll<HTMLElement>(delegateSel),
+          e.clientX,
+          e.clientY,
+        )
+      : null;
+  };
+  const leave = (e: PointerEvent, target: HTMLElement) => {
+    send(target, "pointerout", e, true);
+    send(target, "pointerleave", e, false);
+  };
+  const enter = (e: PointerEvent, target: HTMLElement) => {
+    send(target, "pointerover", e, true);
+    send(target, "pointerenter", e, false);
+    send(target, "pointermove", e, true);
+  };
+  source.addEventListener(
+    "pointermove",
+    (e) => {
+      const next = pick(e);
+      if (next !== hovered) {
+        if (hovered) leave(e, hovered);
+        hovered = next;
+        if (hovered) enter(e, hovered);
+      } else if (hovered) {
+        send(hovered, "pointermove", e, true);
+      }
+    },
+    { passive: true },
+  );
+  const clear = (e: PointerEvent) => {
+    if (!hovered) return;
+    leave(e, hovered);
+    hovered = null;
+  };
+  source.addEventListener("pointerleave", clear, { passive: true });
+  source.addEventListener("pointercancel", clear, { passive: true });
 }
 
 /* 每帧把玻璃壳对齐到原生控件的当前布局框。
@@ -1136,6 +1240,17 @@ function layoutGlass(): void {
   for (const it of items) {
     if (it.kind === "button" && it.native.style.transform)
       it.native.style.transform = "";
+    if (it.kind === "button") {
+      const moveSel = it.native.dataset.liquidMove;
+      if (moveSel) {
+        const root = it.native.parentElement;
+        if (root) {
+          for (const el of root.querySelectorAll<HTMLElement>(moveSel)) {
+            if (el.style.transform) el.style.transform = "";
+          }
+        }
+      }
+    }
   }
   /* 宿主都是 fixed inset:0，视口坐标即宿主坐标；每个通道取一次即可。 */
   const hostRects = new Map<any, DOMRect>();
@@ -1475,7 +1590,8 @@ function queueSync(): void {
 /* 组件里还有弹簧在收敛时必须继续出帧：只靠活动时间定时器可能在动画中途停帧。 */
 function anyAnimating(): boolean {
   for (const it of items) {
-    if (it.comp?.isAnimating?.()) return true;
+    const a = it.comp?.isAnimating;
+    if (typeof a === "function" ? a.call(it.comp) : a) return true;
   }
   return false;
 }

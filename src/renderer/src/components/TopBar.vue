@@ -443,44 +443,51 @@ onMounted(() => {
       <div class="zoom-group" role="group">
         <button
           type="button"
-          class="zoom-glass liquid-glass liquid-passive"
+          class="zoom-glass liquid-glass"
           aria-hidden="true"
           tabindex="-1"
+          data-liquid-delegate=".zoom-btn"
+          data-liquid-move=".zoom-icons"
+          data-liquid-clear
         />
-        <UiTooltip :content="t('menu.zoomOut')">
-          <button
-            type="button"
-            class="zoom-btn"
-            :disabled="zoomOutDisabled"
-            @click="zoomBy(1 / 1.3)"
-          >
-            <ZoomOut />
-          </button>
-        </UiTooltip>
-        <UiTooltip :content="t('menu.zoomIn')">
-          <button
-            type="button"
-            class="zoom-btn"
-            :disabled="zoomInDisabled"
-            @click="zoomBy(1.3)"
-          >
-            <ZoomIn />
-          </button>
-        </UiTooltip>
-        <UiTooltip :content="t('menu.zoomFit')">
-          <button type="button" class="zoom-btn" @click="onFit">
-            <Maximize />
-          </button>
-        </UiTooltip>
+        <div class="zoom-icons">
+          <UiTooltip :content="t('menu.zoomOut')">
+            <button
+              type="button"
+              class="zoom-btn"
+              :disabled="zoomOutDisabled"
+              @click="zoomBy(1 / 1.3)"
+            >
+              <ZoomOut />
+            </button>
+          </UiTooltip>
+          <UiTooltip :content="t('menu.zoomIn')">
+            <button
+              type="button"
+              class="zoom-btn"
+              :disabled="zoomInDisabled"
+              @click="zoomBy(1.3)"
+            >
+              <ZoomIn />
+            </button>
+          </UiTooltip>
+          <UiTooltip :content="t('menu.zoomFit')">
+            <button type="button" class="zoom-btn" @click="onFit">
+              <Maximize />
+            </button>
+          </UiTooltip>
+        </div>
       </div>
 
       <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
         <UiTooltip :content="t('settings.cats.audio')">
           <button
             type="button"
-            class="ana-btn liquid-glass liquid-passive"
+            class="ana-btn liquid-glass"
             :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
             :aria-pressed="ui.analysisOpen"
+            data-liquid-hover
+            data-liquid-clear
             @click="ui.analysisOpen = !ui.analysisOpen"
           >
             <Activity />
@@ -492,7 +499,9 @@ onMounted(() => {
         <UiTooltip :content="t('settings.title')">
           <button
             type="button"
-            class="help-btn liquid-glass liquid-passive"
+            class="help-btn liquid-glass"
+            data-liquid-hover
+            data-liquid-clear
             @click="setSettingsOpen(true)"
           >
             <Settings />

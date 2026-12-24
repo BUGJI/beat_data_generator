@@ -1355,12 +1355,22 @@
   margin: 0 4px 0 0 !important;
   cursor: default !important;
 }
+.topbar .zoom-group .zoom-icons {
+  position: relative !important;
+  z-index: 26 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 100% !important;
+  pointer-events: none !important;
+}
 .topbar .zoom-group .zoom-btn {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   width: 36px !important;
   height: 34px !important;
+  pointer-events: none !important;
   padding: 0 !important;
   margin: 0 !important;
   border: 0 !important;
