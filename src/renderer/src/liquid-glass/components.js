@@ -367,11 +367,33 @@ window.Components = (() => {
       const box = this.el.getBoundingClientRect();
       const p = this._pose;
       if (!p) return box;
-      const w = box.width / p.sx;
-      const h = box.height / p.sy;
+      // CSS transform order: translate(T) rotate(R) scale(S), origin center.
+      // Invert it from the axis-aligned bounding box. Rotation is only used by
+      // GlisseMenu's 2D push rebound (small angles), so the bbox inversion is
+      // well conditioned; fall back to the unrotated form if ever near 45°.
+      const rot = p.rot || 0;
+      let w;
+      let h;
+      if (Math.abs(rot) > 1e-4) {
+        const c = Math.abs(Math.cos(rot));
+        const s = Math.abs(Math.sin(rot));
+        const det = c * c - s * s;
+        if (Math.abs(det) > 0.05) {
+          const a = (box.width * c - box.height * s) / det;
+          const b = (box.height * c - box.width * s) / det;
+          w = a / p.sx;
+          h = b / p.sy;
+        } else {
+          w = box.width / p.sx;
+          h = box.height / p.sy;
+        }
+      } else {
+        w = box.width / p.sx;
+        h = box.height / p.sy;
+      }
       return {
-        left: box.left - p.tx - (w * (1 - p.sx)) / 2,
-        top: box.top - p.ty - (h * (1 - p.sy)) / 2,
+        left: box.left + box.width / 2 - p.tx - w / 2,
+        top: box.top + box.height / 2 - p.ty - h / 2,
         width: w,
         height: h,
       };
@@ -496,6 +518,16 @@ window.Components = (() => {
         scaleBase +
         maxDragScale * Math.abs((Math.sin(angle) * off[1]) / maxDim) * sh;
 
+      // Optional external 2D pose used by GlisseMenu's close rebound: the
+      // whole WebGL glass + native DOM content get the same push/tilt/squash,
+      // so the icon never detaches from the glass while it rebounds.
+      const mp = this._morphPose;
+      const pTx = o[0] + (mp ? mp.tx || 0 : 0);
+      const pTy = o[1] + (mp ? mp.ty || 0 : 0);
+      const pRot = mp ? mp.rot || 0 : 0;
+      const pSx = sx * (mp && mp.sx !== undefined ? mp.sx : 1);
+      const pSy = sy * (mp && mp.sy !== undefined ? mp.sy : 1);
+
       const oTint = this.opts.tint;
       let surf = null;
       if (this.opts.surfaceColor) {
@@ -530,7 +562,7 @@ window.Components = (() => {
         rect: r,
         z: this.z,
         radii: [rad, rad, rad, rad],
-        transform: { tx: o[0], ty: o[1], rot: 0, sx, sy },
+        transform: { tx: pTx, ty: pTy, rot: pRot, sx: pSx, sy: pSy },
         lens: { height: 12 * k, amount: 24 * k, depth: false, chroma: false },
         blur: 2 * k,
         colorMatrix: BUTTON_COLOR_MATRIX,
@@ -548,13 +580,14 @@ window.Components = (() => {
         // 否则折射采样被 FBO 边界 clamp 出框线/裂缝）。
         pad:
           Math.ceil((24 + 24 + 16) * k) +
-          Math.ceil(Math.abs(o[0]) + Math.abs(o[1])),
+          Math.ceil(Math.abs(pTx) + Math.abs(pTy)) +
+          Math.ceil(mp ? Math.max(rect.width, rect.height) * 0.04 : 0),
       };
 
       // DOM 内容跟随形变（文字视觉已搬进 WebGL，这里同步 DOM 命中区，
       // 让点击/命中区域跟着玻璃走）
-      this._pose = { tx: o[0], ty: o[1], sx, sy };
-      this.el.style.transform = `translate(${o[0]}px,${o[1]}px) scale(${sx},${sy})`;
+      this._pose = { tx: pTx, ty: pTy, rot: pRot, sx: pSx, sy: pSy };
+      this.el.style.transform = `translate(${pTx}px,${pTy}px) rotate(${pRot}rad) scale(${pSx},${pSy})`;
 
       // 标签文字 layer：仅在有文字/内置图标时创建并绘制。
       // 普通界面按钮的文字由 DOM 画在玻璃之上，走 WebGL 的是空 label —— 之前每颗
@@ -566,10 +599,10 @@ window.Components = (() => {
           type: "layer",
           z: this.z + 0.05,
           rect: [
-            r[0] + r[2] / 2 + o[0] - (r[2] * sx) / 2,
-            r[1] + r[3] / 2 + o[1] - (r[3] * sy) / 2,
-            r[2] * sx,
-            r[3] * sy,
+            r[0] + r[2] / 2 + pTx - (r[2] * pSx) / 2,
+            r[1] + r[3] / 2 + pTy - (r[3] * pSy) / 2,
+            r[2] * pSx,
+            r[3] * pSy,
           ],
           texture: this._texKey,
           tint: this.opts.textColor || [0, 0, 0, 1],
@@ -582,10 +615,10 @@ window.Components = (() => {
       // drawWithContent 与画布同变换，按钮被 layerBlock 拖走时高光跟着走。
       // 之前 rect 用的是未变换的 r —— 手指拖开时玻璃跑了、高光留在原地，
       // 原位置就留下一块 8% 白亮的圆角矩形，也就是用户看到的「印子」。
-      const tx0 = r[0] + r[2] / 2 + o[0],
-        ty0 = r[1] + r[3] / 2 + o[1];
-      const tw = r[2] * sx,
-        th = r[3] * sy;
+      const tx0 = r[0] + r[2] / 2 + pTx,
+        ty0 = r[1] + r[3] / 2 + pTy;
+      const tw = r[2] * pSx,
+        th = r[3] * pSy;
       const touchRect = [tx0 - tw / 2, ty0 - th / 2, tw, th];
       const touchR = Math.min(tw, th) / 2;
       // 手指坐标同样按「原始 rect -> 变换后 rect」映射，

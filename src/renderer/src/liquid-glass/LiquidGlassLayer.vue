@@ -526,6 +526,25 @@ function installInner(): void {
       },
     });
     attachHoverForward(comp.el as HTMLElement, native);
+    /* GlisseMenu's close rebound hands an optional 2D push pose to the engine
+     * so the WebGL glass and the native icon rebound together (no detached
+     * icon, no bbox-tracked glass stepping). Mask buttons draw their own
+     * label/icon texture, so they keep the native CSS rebound fallback. */
+    if (!inMask) {
+      (native as unknown as Record<string, unknown>).__bdgLiquidMorphPose = (
+        pose: {
+          tx: number;
+          ty: number;
+          rot: number;
+          sx: number;
+          sy: number;
+        } | null,
+      ) => {
+        (comp as unknown as { _morphPose: unknown })._morphPose = pose;
+        markActive(900);
+        queueSync();
+      };
+    }
     comp.el.style.left = Math.round(r.left - hostRect.left) + "px";
     comp.el.style.top = Math.round(r.top - hostRect.top) + "px";
     comp.el.style.width = Math.round(r.width) + "px";
