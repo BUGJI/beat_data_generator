@@ -589,6 +589,7 @@ onMounted(() => {
   background: currentColor;
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -612,6 +613,24 @@ onMounted(() => {
   transition:
     transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background 140ms ease;
+}
+/* InteractiveHighlight.touch equivalent: additive white glow at the press
+   point (base 8% + radial 15%, full inside half the touch radius). */
+:where(html[data-bdg-theme="glass"]) .menu-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle var(--mb-glow-r, 1px) at var(--mb-glow-x, 50%)
+        var(--mb-glow-y, 50%),
+      rgb(255 255 255 / var(--mb-glow-a, 0)) 0%,
+      rgb(255 255 255 / var(--mb-glow-a, 0)) 50%,
+      rgb(255 255 255 / 0) 100%
+    ),
+    rgb(255 255 255 / var(--mb-base-a, 0));
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn > svg {
   width: 15px;

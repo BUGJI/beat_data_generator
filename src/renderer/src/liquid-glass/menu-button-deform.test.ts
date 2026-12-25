@@ -22,13 +22,18 @@ describe("menuButtonDeformTransform", () => {
     expect(t.sy).toBeCloseTo(1 + 4 / 34, 3);
   });
 
-  it("follows small drags but stays bounded for huge raw movement", () => {
+  it("follows drags with bounded translation and raw-offset stretch", () => {
+    const base = parse(menuButtonDeformTransform(75, 34, 1, 0, 0));
     const small = parse(menuButtonDeformTransform(75, 34, 1, 30, 0));
     expect(small.dx).toBeGreaterThan(1);
     expect(small.dx).toBeLessThan(2);
+    // Horizontal pull stretches X more than Y, like LiquidButton.
+    expect(small.sx).toBeGreaterThan(small.sy);
+    expect(small.sx).toBeGreaterThan(base.sx + 0.03);
     const huge = parse(menuButtonDeformTransform(75, 34, 1, 500, 500));
     expect(Math.abs(huge.dx)).toBeLessThan(34);
     expect(Math.abs(huge.dy)).toBeLessThan(34);
+    expect(huge.sx).toBeGreaterThan(small.sx);
   });
 
   it("returns to identity when released", () => {

@@ -42,13 +42,18 @@ export function menuButtonDeformTransform(
   const scaleBase = 1 + (4 / h) * press;
   const maxDragScale = 4 / h;
   const maxDim = Math.max(w, h);
-  const angle = Math.atan2(oy, ox);
+  // LiquidButton computes directional stretch from the raw pointer offset
+  // (not the tanh-bounded translation), which is what makes a drag visibly
+  // pull/stretch the capsule.
+  const angle = Math.atan2(rawDy, rawDx);
   const sw = Math.min(w / h, 1);
   const sh = Math.min(h / w, 1);
   const sx =
-    scaleBase + maxDragScale * Math.abs((Math.cos(angle) * ox) / maxDim) * sw;
+    scaleBase +
+    maxDragScale * Math.abs((Math.cos(angle) * rawDx) / maxDim) * sw;
   const sy =
-    scaleBase + maxDragScale * Math.abs((Math.sin(angle) * oy) / maxDim) * sh;
+    scaleBase +
+    maxDragScale * Math.abs((Math.sin(angle) * rawDy) / maxDim) * sh;
   return `translate(${ox.toFixed(2)}px, ${oy.toFixed(2)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
 }
 
@@ -61,6 +66,8 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
   let pointerId = -1;
   let startX = 0;
   let startY = 0;
+  let touchStartX = 0;
+  let touchStartY = 0;
   let width = 0;
   let height = 0;
   let pressValue = 0;
@@ -83,6 +90,23 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
       rawX,
       rawY,
     );
+    // InteractiveHighlight.touch: additive white base + radial glow at the
+    // clamped pointer position, rendered by the ::before overlay on the button.
+    const tx = Math.min(width, Math.max(0, touchStartX + rawX));
+    const ty = Math.min(height, Math.max(0, touchStartY + rawY));
+    const p = Math.max(0, pressValue);
+    el.style.setProperty("--mb-glow-x", `${tx.toFixed(1)}px`);
+    el.style.setProperty("--mb-glow-y", `${ty.toFixed(1)}px`);
+    el.style.setProperty("--mb-glow-a", (0.15 * p).toFixed(4));
+    el.style.setProperty("--mb-base-a", (0.08 * p).toFixed(4));
+  };
+
+  const clearGlowVars = (): void => {
+    el.style.removeProperty("--mb-glow-x");
+    el.style.removeProperty("--mb-glow-y");
+    el.style.removeProperty("--mb-glow-a");
+    el.style.removeProperty("--mb-base-a");
+    el.style.removeProperty("--mb-glow-r");
   };
 
   const settleOrFinish = (): void => {
@@ -98,6 +122,7 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
     ySpring.stop();
     el.style.transform = "";
     el.style.removeProperty("transition");
+    clearGlowVars();
   };
 
   pressSpring = spring(0, STIFFNESS, DAMPING, (v) => {
@@ -135,6 +160,7 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
     rawY = 0;
     el.style.transition = "none";
     el.style.transform = "";
+    clearGlowVars();
     restoreTransition();
   };
 
@@ -142,7 +168,6 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
   const blocked = (): boolean =>
     el.dataset.state === "open" ||
     el.style.opacity === "0" ||
-    !!el.style.transform ||
     !!el.style.filter;
 
   const onDown = (e: PointerEvent): void => {
@@ -152,6 +177,15 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
       transitionTimer = 0;
     }
     if (suppressClick || blocked()) return;
+    // A fresh press during our own residual return spring starts from a clean
+    // layout box so pointer-local glow coordinates and sizing stay correct.
+    pressSpring.stop();
+    xSpring.stop();
+    ySpring.stop();
+    pressValue = 0;
+    rawX = 0;
+    rawY = 0;
+    el.style.transform = "";
     const rect = el.getBoundingClientRect();
     active = true;
     pointerId = e.pointerId;
@@ -159,11 +193,14 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
     startY = e.clientY;
     width = rect.width;
     height = rect.height;
-    pressValue = 0;
-    rawX = 0;
-    rawY = 0;
+    touchStartX = Math.min(width, Math.max(0, e.clientX - rect.left));
+    touchStartY = Math.min(height, Math.max(0, e.clientY - rect.top));
     dragging = false;
     el.style.transition = "none";
+    el.style.setProperty(
+      "--mb-glow-r",
+      `${(Math.min(width, height) * 1.5).toFixed(1)}px`,
+    );
     paint();
     pressSpring.set(1);
   };
@@ -246,6 +283,7 @@ export function attachMenuButtonDeform(el: HTMLElement): () => void {
     ySpring.stop();
     el.style.removeProperty("transition");
     el.style.removeProperty("transform");
+    clearGlowVars();
   };
 }
 
