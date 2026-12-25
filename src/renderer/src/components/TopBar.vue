@@ -66,7 +66,6 @@ import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiTooltip from "./ui/UiTooltip.vue";
 import { isGlassTheme } from "../theme-mode";
-import { vMenuDeform } from "../liquid-glass/menu-button-deform";
 
 const { t } = useI18n();
 const isGlass = isGlassTheme();
@@ -278,7 +277,12 @@ onMounted(() => {
   <header class="topbar">
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
       <template #trigger>
-        <button v-menu-deform class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <FilePlus class="size-3.5" />{{ t("menu.file") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -336,7 +340,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && historyNonce++">
       <template #trigger>
-        <button v-menu-deform class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <Pencil class="size-3.5" />{{ t("menu.edit") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -366,7 +375,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button v-menu-deform class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -378,7 +392,12 @@ onMounted(() => {
 
     <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
       <template #trigger>
-        <button v-menu-deform class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -404,7 +423,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button v-menu-deform class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <Download class="size-3.5" />{{ t("menu.exportMenu") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -590,23 +614,19 @@ onMounted(() => {
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn {
   position: relative;
+  z-index: 26;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 34px;
   padding: 0 16px 0 12px;
-  background: rgb(var(--bdg-neutral) / 0.16);
+  background: rgb(var(--bdg-neutral) / 0.12);
   color: var(--bdg-text);
   border: 0;
   border-radius: 999px;
-  /* Match LiquidButton's idle bezel rim: thin bright inner edge, strongest on
-     the top/left, with a faint closing ring instead of an even grey border. */
   box-shadow:
-    inset 0 0 0 0.75px rgb(255 255 255 / 0.075),
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    inset 1px 0 0 rgb(255 255 255 / 0.11),
-    inset 0 -1px 0 rgb(255 255 255 / 0.1),
-    inset -1px 0 0 rgb(255 255 255 / 0.085);
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.06);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   font-size: var(--bdg-fs-12-5);
@@ -615,27 +635,34 @@ onMounted(() => {
   font-family: inherit;
   white-space: nowrap;
   will-change: transform;
-  transition:
-    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background 140ms ease;
+  transition: background 140ms ease;
 }
-/* InteractiveHighlight.touch equivalent: additive white glow at the press
-   point (base 8% + radial 15%, full inside half the touch radius). */
-:where(html[data-bdg-theme="glass"]) .menu-btn::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      circle var(--mb-glow-r, 1px) at var(--mb-glow-x, 50%)
-        var(--mb-glow-y, 50%),
-      rgb(255 255 255 / var(--mb-glow-a, 0)) 0%,
-      rgb(255 255 255 / var(--mb-glow-a, 0)) 50%,
-      rgb(255 255 255 / 0) 100%
-    ),
-    rgb(255 255 255 / var(--mb-base-a, 0));
+/* Installed glass trigger: the WebGL LiquidButton paints the idle glass,
+   press light and deformation. Hide the CSS fallback material/noise while the
+   engine owns the button. */
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned),
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned):hover,
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned):active {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+/* GlisseMenu's own morph / close-rebound animation keeps its original CSS
+   material on the native button while it owns the trigger. */
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden.liquid-morph-owned {
+  background: rgb(var(--bdg-neutral) / 0.12) !important;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.06) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
+  backdrop-filter: blur(12px) saturate(1.4) !important;
+  pointer-events: none !important;
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn > svg {
   width: 15px;
