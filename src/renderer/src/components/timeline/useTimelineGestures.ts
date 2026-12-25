@@ -84,6 +84,21 @@ type BoxRect = { x0: number; y0: number; x1: number; y1: number };
  * box-select, scrubbing and panning. Rendering and hit testing live in
  * sibling modules; this only turns pointer events into project edits.
  */
+const INTERACTIVE_POINTER_SELECTOR =
+  "button, a[href], input, textarea, select, option, summary, " +
+  "[contenteditable='true'], [role='button'], [role='switch'], " +
+  "[role='checkbox'], [role='radio'], [role='slider'], [role='combobox'], " +
+  "[role='menuitem'], [role='option'], [role='tab']";
+
+/** True when a pointer press starts on an interactive control, not the canvas. */
+export function isInteractivePointerTarget(
+  target: EventTarget | null,
+): boolean {
+  return (
+    target instanceof Element && !!target.closest(INTERACTIVE_POINTER_SELECTOR)
+  );
+}
+
 export function useTimelineGestures(opts: {
   rootEl: Ref<HTMLElement | null>;
   markDirty: () => void;
@@ -310,6 +325,10 @@ export function useTimelineGestures(opts: {
   }
 
   function onPointerDown(e: PointerEvent): void {
+    // Presses on controls overlaid on the editor (empty-state import button,
+    // notes, plugin buttons, …) belong to those controls; capturing the pointer
+    // on the editor would retarget pointerup and suppress their click.
+    if (isInteractivePointerTarget(e.target)) return;
     // middle-button drag pans the timeline (same as Shift+wheel horizontal scroll)
     if (e.button === 1) {
       selection.cardOpen = false;

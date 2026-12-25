@@ -107,7 +107,7 @@ describe("extractCssUrl", () => {
 });
 
 describe("buildGlassWallpaper", () => {
-  it("follows the active theme background and accent tokens", () => {
+  it("follows the active theme background with neutral glass glows", () => {
     document.documentElement.classList.add("dark");
     document.documentElement.style.setProperty("--bdg-bg", "#102030");
     document.documentElement.style.setProperty("--bdg-accent-rgb", "255 0 0");
@@ -115,7 +115,8 @@ describe("buildGlassWallpaper", () => {
       buildGlassWallpaper(64, 32).split(",")[1] ?? "",
     );
     expect(svg).toContain('stop-color="#102030"');
-    expect(svg).toContain('stop-color="#ff0000"');
+    expect(svg).toContain('stop-color="#ffffff"');
+    expect(svg).not.toContain('stop-color="#ff0000"');
   });
 });
 

@@ -338,7 +338,7 @@ window.Components = (() => {
             return;
           }
           this.ctx.haptic?.();
-          if (this.opts.onClick) this.opts.onClick();
+          if (this.opts.onClick) this.opts.onClick(e);
         });
       }
     }

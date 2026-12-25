@@ -8,7 +8,7 @@ export default {
     offPlayTip: "未跟随：播放越过阈值会自动开启；点击立即跟随",
     stopTip: "停止中：点击置开则下次播放一开始就跟随，保持关则等越过阈值",
     fxTip: "勾选需要启用的效果，可多选",
-    fxQuickTip: "左键一键启用/禁用所有勾选效果；右键勾选效果",
+    fxQuickTip: "左键打开效果菜单；勾选需要启用的效果，可多选",
     fxLaneGlow: "轨道高亮",
     fxMarkerFlash: "踩点亮起",
     quickTip:

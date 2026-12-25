@@ -79,8 +79,10 @@ window.Physics = (() => {
       this._lastTs = now;
       if (!this._animating || rawDt <= 0) return this.value;
       // 解析解本身与步长无关：一帧只需求一次闭式解即可，不需要再细分子步。
-      // dt 上限防止窗口隐藏/空闲很久后恢复时一步跨得过大或 elapsed 失控。
-      const dt = Math.min(rawDt, 0.25);
+      // 空闲时外层 rAF 会休眠，恢复后的第一帧 rawDt 可能是几秒甚至十几秒；
+      // 上限按一帧（最多 30fps 的步长）推进，避免把整段弹簧动画一步跨完 ——
+      // 以前上限 0.25s 会让滑条/按钮松手前「突然暴起」到按压终态。
+      const dt = Math.min(rawDt, 1 / 30);
       this._elapsed += dt;
       this._solve(this._elapsed);
       const th = this.config.visibilityThreshold;
