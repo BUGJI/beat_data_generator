@@ -66,6 +66,7 @@ import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiTooltip from "./ui/UiTooltip.vue";
 import { isGlassTheme } from "../theme-mode";
+import { vMenuDeform } from "../liquid-glass/menu-button-deform";
 
 const { t } = useI18n();
 const isGlass = isGlassTheme();
@@ -277,7 +278,7 @@ onMounted(() => {
   <header class="topbar">
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
       <template #trigger>
-        <button class="menu-btn">
+        <button v-menu-deform class="menu-btn">
           <FilePlus class="size-3.5" />{{ t("menu.file") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -335,7 +336,7 @@ onMounted(() => {
 
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && historyNonce++">
       <template #trigger>
-        <button class="menu-btn">
+        <button v-menu-deform class="menu-btn">
           <Pencil class="size-3.5" />{{ t("menu.edit") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -365,7 +366,7 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button v-menu-deform class="menu-btn">
           <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -377,7 +378,7 @@ onMounted(() => {
 
     <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button v-menu-deform class="menu-btn">
           <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -403,7 +404,7 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button v-menu-deform class="menu-btn">
           <Download class="size-3.5" />{{ t("menu.exportMenu") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
