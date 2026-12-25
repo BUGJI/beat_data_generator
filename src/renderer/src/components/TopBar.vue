@@ -595,13 +595,18 @@ onMounted(() => {
   gap: 7px;
   height: 34px;
   padding: 0 16px 0 12px;
-  background: rgb(var(--bdg-neutral) / 0.12);
+  background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
   border: 0;
   border-radius: 999px;
+  /* Match LiquidButton's idle bezel rim: thin bright inner edge, strongest on
+     the top/left, with a faint closing ring instead of an even grey border. */
   box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
-    inset 0 1px 1px rgb(255 255 255 / 0.06);
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.075),
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 1px 0 0 rgb(255 255 255 / 0.11),
+    inset 0 -1px 0 rgb(255 255 255 / 0.1),
+    inset -1px 0 0 rgb(255 255 255 / 0.085);
   -webkit-backdrop-filter: blur(12px) saturate(1.4);
   backdrop-filter: blur(12px) saturate(1.4);
   font-size: var(--bdg-fs-12-5);

@@ -520,8 +520,8 @@ onBeforeUnmount(() => {
    * 两层叠加：底层是面板色（随进度退到 0），上层是按钮的 -neutral 底色（随进度涌上来）。 */
   background:
     linear-gradient(
-        rgb(var(--bdg-neutral) / calc(0.12 * var(--lg-btnify, 0))),
-        rgb(var(--bdg-neutral) / calc(0.12 * var(--lg-btnify, 0)))
+        rgb(var(--bdg-neutral) / calc(0.16 * var(--lg-btnify, 0))),
+        rgb(var(--bdg-neutral) / calc(0.085 * var(--lg-btnify, 0)))
       )
       border-box,
     rgb(
@@ -532,8 +532,12 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(calc(20px - 8px * var(--lg-btnify, 0)))
     saturate(calc(1.7 - 0.3 * var(--lg-btnify, 0)));
   box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / calc(0.14 - 0.02 * var(--lg-btnify, 0))),
-    inset 0 1px 0 rgb(255 255 255 / calc(0.07 - 0.01 * var(--lg-btnify, 0))),
+    inset 0 0 0 0.75px
+      rgb(255 255 255 / calc(0.14 - 0.065 * var(--lg-btnify, 0))),
+    inset 0 1px 0 rgb(255 255 255 / calc(0.07 + 0.11 * var(--lg-btnify, 0))),
+    inset 1px 0 0 rgb(255 255 255 / calc(0.11 * var(--lg-btnify, 0))),
+    inset 0 -1px 0 rgb(255 255 255 / calc(0.1 * var(--lg-btnify, 0))),
+    inset -1px 0 0 rgb(255 255 255 / calc(0.085 * var(--lg-btnify, 0))),
     0 12px 40px rgb(0 0 0 / calc(0.45 * (1 - var(--lg-btnify, 0))));
   pointer-events: none;
   position: absolute;
