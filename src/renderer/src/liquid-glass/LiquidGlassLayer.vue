@@ -1102,7 +1102,11 @@ function syncDeform(): void {
     if (it.kind !== "button") continue;
     // GlisseMenu's close rebound owns the native trigger's transform until
     // its spring ends; never overwrite it with the engine pose.
-    if (it.native.classList.contains("liquid-morph-owned")) continue;
+    if (
+      it.native.classList.contains("liquid-morph-owned") ||
+      it.native.classList.contains("liquid-morph-rebound")
+    )
+      continue;
     const t = it.comp.el.style.transform;
     if (it.native.style.transform !== t) it.native.style.transform = t;
     const moveSel = it.native.dataset.liquidMove;
@@ -1246,7 +1250,11 @@ function layoutGlass(): void {
   if (items.length === 0) return;
   const accentNow = accentRgb();
   for (const it of items) {
-    if (it.native.classList.contains("liquid-morph-owned")) continue;
+    if (
+      it.native.classList.contains("liquid-morph-owned") ||
+      it.native.classList.contains("liquid-morph-rebound")
+    )
+      continue;
     if (it.kind === "button" && it.native.style.transform)
       it.native.style.transform = "";
     if (it.kind === "button") {

@@ -115,8 +115,9 @@ function stopHit() {
     hitEl.style.transition = "";
     hitEl.style.transform = "";
     hitEl.style.filter = "";
-    // Hand the trigger back to the WebGL glass layer after the rebound ends.
-    hitEl.classList.remove("liquid-morph-owned");
+    // Rebound finished: release the native transform so the WebGL layer can
+    // resume normal pose tracking.
+    hitEl.classList.remove("liquid-morph-rebound");
     hitEl = null;
   }
 }
@@ -135,7 +136,15 @@ function handOff(button: HTMLElement, card: HTMLElement) {
 
 function impactRebound(button: HTMLElement) {
   stopHit();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    button.classList.remove("liquid-morph-owned");
+    return;
+  }
+  // The surface has landed on the trigger: show the WebGL glass again right
+  // now (never a CSS fallback that swaps material after the rebound), while
+  // letting GlisseMenu own the native transform for the impact rebound.
+  button.classList.remove("liquid-morph-owned");
+  button.classList.add("liquid-morph-rebound");
   hitEl = button;
   hitActive = true;
   // CSS 的 transition 会跟内联值抢帧：整个回弹期间交给弹簧逐帧写
@@ -219,6 +228,7 @@ function startOpen() {
     // The WebGL glass layer owns the idle trigger; yield the trigger to
     // GlisseMenu's original morph/re-bound animation and clear any residual
     // engine transform before measuring.
+    button.classList.remove("liquid-morph-rebound");
     button.classList.add("liquid-morph-owned");
     button.style.removeProperty("transform");
     button.style.removeProperty("filter");
@@ -406,7 +416,7 @@ function startClose() {
     parked = true;
     const button = getButton();
     button?.style.removeProperty("opacity");
-    button?.classList.remove("liquid-morph-owned");
+    button?.classList.remove("liquid-morph-owned", "liquid-morph-rebound");
     return;
   }
   closing = true;
@@ -420,7 +430,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(measureRaf);
   anim?.stop();
   stopHit();
-  getButton()?.classList.remove("liquid-morph-owned");
+  getButton()?.classList.remove("liquid-morph-owned", "liquid-morph-rebound");
 });
 </script>
 
@@ -533,8 +543,8 @@ onBeforeUnmount(() => {
    * 两层叠加：底层是面板色（随进度退到 0），上层是按钮的 -neutral 底色（随进度涌上来）。 */
   background:
     linear-gradient(
-        rgb(var(--bdg-neutral) / calc(0.12 * var(--lg-btnify, 0))),
-        rgb(var(--bdg-neutral) / calc(0.085 * var(--lg-btnify, 0)))
+        rgb(var(--bdg-neutral) / calc(0.16 * var(--lg-btnify, 0))),
+        rgb(var(--bdg-neutral) / calc(0.16 * var(--lg-btnify, 0)))
       )
       border-box,
     rgb(
@@ -545,8 +555,12 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(calc(20px - 8px * var(--lg-btnify, 0)))
     saturate(calc(1.7 - 0.3 * var(--lg-btnify, 0)));
   box-shadow:
-    inset 0 0 0 0.5px rgb(255 255 255 / calc(0.14 - 0.02 * var(--lg-btnify, 0))),
-    inset 0 1px 0 rgb(255 255 255 / calc(0.07 - 0.01 * var(--lg-btnify, 0))),
+    inset 0 0 0 0.75px
+      rgb(255 255 255 / calc(0.14 - 0.065 * var(--lg-btnify, 0))),
+    inset 0 1px 0 rgb(255 255 255 / calc(0.07 + 0.11 * var(--lg-btnify, 0))),
+    inset 1px 0 0 rgb(255 255 255 / calc(0.11 * var(--lg-btnify, 0))),
+    inset 0 -1px 0 rgb(255 255 255 / calc(0.1 * var(--lg-btnify, 0))),
+    inset -1px 0 0 rgb(255 255 255 / calc(0.085 * var(--lg-btnify, 0))),
     0 12px 40px rgb(0 0 0 / calc(0.45 * (1 - var(--lg-btnify, 0))));
   pointer-events: none;
   position: absolute;
