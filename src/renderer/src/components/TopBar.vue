@@ -277,7 +277,12 @@ onMounted(() => {
   <header class="topbar">
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
       <template #trigger>
-        <button class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <FilePlus class="size-3.5" />{{ t("menu.file") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -335,7 +340,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd" @update:open="(v: boolean) => v && historyNonce++">
       <template #trigger>
-        <button class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <Pencil class="size-3.5" />{{ t("menu.edit") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -365,7 +375,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -377,7 +392,12 @@ onMounted(() => {
 
     <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -403,7 +423,12 @@ onMounted(() => {
 
     <UiMenu @select="onCmd">
       <template #trigger>
-        <button class="menu-btn">
+        <button
+          class="menu-btn"
+          :class="{ 'liquid-glass': isGlass }"
+          :data-liquid-clear="isGlass ? '' : undefined"
+          :data-liquid-morph="isGlass ? '' : undefined"
+        >
           <Download class="size-3.5" />{{ t("menu.exportMenu") }}
           <ChevronDown v-if="!isGlass" class="caret" />
         </button>
@@ -588,6 +613,8 @@ onMounted(() => {
   background: currentColor;
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn {
+  position: relative;
+  z-index: 26;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -608,9 +635,34 @@ onMounted(() => {
   font-family: inherit;
   white-space: nowrap;
   will-change: transform;
-  transition:
-    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background 140ms ease;
+  transition: background 140ms ease;
+}
+/* Installed glass trigger: the WebGL LiquidButton paints the idle glass,
+   press light and deformation. Hide the CSS fallback material/noise while the
+   engine owns the button. */
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned),
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned):hover,
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden:not(.liquid-morph-owned):active {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+/* GlisseMenu's own morph / close-rebound animation keeps its original CSS
+   material on the native button while it owns the trigger. */
+:where(html[data-bdg-theme="glass"])
+  .menu-btn.liquid-native-hidden.liquid-morph-owned {
+  background: rgb(var(--bdg-neutral) / 0.12) !important;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.06) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(1.4) !important;
+  backdrop-filter: blur(12px) saturate(1.4) !important;
+  pointer-events: none !important;
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn > svg {
   width: 15px;

@@ -435,6 +435,9 @@ const {
   width: 100%;
 }
 .pc-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 24px;
   width: 24px;
   height: 24px;

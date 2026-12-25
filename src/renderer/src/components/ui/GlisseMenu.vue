@@ -115,6 +115,8 @@ function stopHit() {
     hitEl.style.transition = "";
     hitEl.style.transform = "";
     hitEl.style.filter = "";
+    // Hand the trigger back to the WebGL glass layer after the rebound ends.
+    hitEl.classList.remove("liquid-morph-owned");
     hitEl = null;
   }
 }
@@ -213,6 +215,14 @@ function startOpen() {
     const ghost = dom(ghostEl.value);
     const content = dom(contentEl.value);
     if (!button || !card || !surface || !glyph || !ghost || !content) return;
+
+    // The WebGL glass layer owns the idle trigger; yield the trigger to
+    // GlisseMenu's original morph/re-bound animation and clear any residual
+    // engine transform before measuring.
+    button.classList.add("liquid-morph-owned");
+    button.style.removeProperty("transform");
+    button.style.removeProperty("filter");
+    button.style.removeProperty("transition");
 
     syncGlyphIcon();
     syncGhost(button);
@@ -394,7 +404,9 @@ function startClose() {
     const c = dom(cardEl.value);
     if (c) c.style.display = "none";
     parked = true;
-    getButton()?.style.removeProperty("opacity");
+    const button = getButton();
+    button?.style.removeProperty("opacity");
+    button?.classList.remove("liquid-morph-owned");
     return;
   }
   closing = true;
@@ -408,6 +420,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(measureRaf);
   anim?.stop();
   stopHit();
+  getButton()?.classList.remove("liquid-morph-owned");
 });
 </script>
 
@@ -521,7 +534,7 @@ onBeforeUnmount(() => {
   background:
     linear-gradient(
         rgb(var(--bdg-neutral) / calc(0.12 * var(--lg-btnify, 0))),
-        rgb(var(--bdg-neutral) / calc(0.12 * var(--lg-btnify, 0)))
+        rgb(var(--bdg-neutral) / calc(0.085 * var(--lg-btnify, 0)))
       )
       border-box,
     rgb(
