@@ -34,8 +34,9 @@ npm run format:check
 
 ## 测试
 
-- 测试框架是 vitest，目前覆盖纯逻辑层：`tempo.ts`、`schemas/project.ts`、`shared/settings.ts`、`services/history.ts`、`services/projectIO.ts`、`theme.ts`、`stretch/`。
-- 新增或改动纯逻辑时请补测试；提交前跑一遍 `npm test`。
+- 测试框架是 vitest，关键工作流覆盖、回归测试落点与仍需手动/Electron 级验证的清单见 [`docs/testing.md`](docs/testing.md)。
+- 新增或改动纯逻辑时请补测试；修复关键工作流 bug 时尽量补聚焦的回归测试；提交前跑一遍 `npm test`。
+- 工程格式兼容策略与夹具约定见 [`docs/project-format-compatibility.md`](docs/project-format-compatibility.md)。
 
 ## 提交与分支
 
@@ -47,7 +48,7 @@ npm run format:check
 
 - 说明动机、改动点与验证方式（跑过哪些命令、手测步骤）。
 - 有界面改动请附截图或短录屏。
-- PR 请先在本机跑通 `npm run typecheck` 与 `npm test`；CI 启用后（`.github/workflows/ci.yml`）会自动执行同样两项检查。
+- PR 请先在本机跑通 `npm run typecheck` 与 `npm test`；`.github/workflows/ci.yml` 会在 PR 上自动执行类型检查、测试（含覆盖率阈值）、Lint 与格式检查。
 
 ## 插件贡献
 
@@ -62,7 +63,7 @@ npm run format:check
 2. 写 Release notes：中文为主，另附一段 **English summary**（历史 release 只有中文，后续请补上）。
 3. `npm run dist:win` 生成 `release/Beat-Data-Generator-<版本>-setup.exe`。
 4. 打 tag `vX.Y.Z`，在 GitHub Releases 上传安装包（连同 `*.blockmap`、`latest.yml`，供 `electron-updater` 自动更新使用）。
-5. 同步更新 `CHANGELOG.md`。
+5. 同步更新 `CHANGELOG.md`。若影响插件接口或行为，在对应版本下增加 `### 插件兼容性` 小节，按 [`docs/plugin-api-stability.md`](docs/plugin-api-stability.md) 记录新增、变更、弃用、移除与需要插件作者处理的事项。
 6. 正式版发布时取消勾选 “Set as a pre-release”。
 
 ## 许可

@@ -1,14 +1,16 @@
 import { describe, it, expect } from "vitest";
 import {
+  BPM_MAX,
   BPM_MIN,
   buildTempoMap,
   clampBpm,
+  msPerBeat,
   snapBeat,
   beatParts,
   fmtBarBeat,
 } from "./tempo";
 import type { BpmPoint } from "./types";
-import { FREE_NUMBERS } from "@shared/limits";
+import { FREE_NUMBERS, STRICT_NUMBERS } from "@shared/limits";
 
 const point = (
   beat: number,
@@ -28,6 +30,13 @@ describe("clampBpm", () => {
     expect(clampBpm(0, FREE_NUMBERS)).toBe(0);
     expect(clampBpm(-5, FREE_NUMBERS)).toBe(-5);
     expect(clampBpm(5000, FREE_NUMBERS)).toBe(5000);
+  });
+
+  it("repairs non-finite input in strict mode", () => {
+    for (const bad of [Number.NaN, Infinity, -Infinity]) {
+      expect(clampBpm(bad)).toBe(BPM_MIN);
+      expect(Number.isFinite(clampBpm(bad))).toBe(true);
+    }
   });
 });
 
@@ -129,6 +138,123 @@ describe("buildTempoMap", () => {
     for (const b of [0, 1, 3, 4.25, 5.5, 9, 17.125]) {
       expect(map.beatOfTime(map.timeOfBeat(b))).toBeCloseTo(b, 6);
       expect(map.bpmAtTime(map.timeOfBeat(b))).toBeCloseTo(map.bpmAtBeat(b), 6);
+    }
+  });
+
+  it("keeps conversions continuous at tempo-change boundaries and offsets", () => {
+    const offset = 250;
+    const map = buildTempoMap(120, offset, [
+      point(4, "abs", 60),
+      point(8, "mult", 2),
+    ]);
+    // 4 beats @120 = 2000ms after the offset; 4 beats @60 = 4000ms after that.
+    expect(map.timeOfBeat(4)).toBe(offset + 2000);
+    expect(map.timeOfBeat(8)).toBe(offset + 6000);
+    expect(map.beatOfTime(offset + 2000)).toBe(4);
+    expect(map.beatOfTime(offset + 6000)).toBe(8);
+    expect(map.bpmAtBeat(4 - 1e-9)).toBe(120);
+    expect(map.bpmAtBeat(4)).toBe(60);
+    expect(map.bpmAtBeat(8)).toBe(120);
+    expect(map.beatOfTime(offset + 2000 - 1e-6)).toBeLessThan(4);
+    expect(map.beatOfTime(offset + 2000 + 1e-6)).toBeGreaterThan(4);
+    expect(map.timeOfBeat(0)).toBe(offset);
+    expect(map.beatOfTime(offset)).toBe(0);
+  });
+
+  it("keeps beat/time intervals usable for invalid or extreme BPM inputs", () => {
+    const badValues = [0, -1, Number.NaN, Infinity, -Infinity, 1e308, 1e-9];
+    for (const policy of [STRICT_NUMBERS, FREE_NUMBERS]) {
+      for (const bad of badValues) {
+        const map = buildTempoMap(
+          bad,
+          100,
+          [point(1, "abs", bad), point(2, "mult", bad), point(3, "abs", 120)],
+          policy,
+        );
+        for (const seg of map.segments) {
+          expect(Number.isFinite(seg.bpm)).toBe(true);
+          expect(seg.bpm).toBeGreaterThan(0);
+          expect(seg.bpm).toBeLessThanOrEqual(BPM_MAX);
+        }
+        const t1 = map.timeOfBeat(1);
+        const t2 = map.timeOfBeat(2);
+        expect(Number.isFinite(t1)).toBe(true);
+        expect(Number.isFinite(t2)).toBe(true);
+        expect(t2).toBeGreaterThan(t1);
+        for (const b of [0, 1, 2, 3, 4]) {
+          const t = map.timeOfBeat(b);
+          expect(Number.isFinite(t)).toBe(true);
+          expect(map.beatOfTime(t)).toBeCloseTo(b, 9);
+        }
+      }
+    }
+  });
+
+  it("keeps msPerBeat finite and positive for unusable BPMs", () => {
+    for (const bad of [0, -1, Number.NaN, Infinity, -Infinity, 1e308]) {
+      const ms = msPerBeat(bad);
+      expect(Number.isFinite(ms)).toBe(true);
+      expect(ms).toBeGreaterThan(0);
+    }
+  });
+});
+
+/** Deterministic PRNG so generated tempo-map cases are reproducible. */
+function lcg(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 0x1_0000_0000;
+  };
+}
+
+describe("buildTempoMap / generated properties", () => {
+  // Round-trip tolerance is relative to beat magnitude; at the generated
+  // ranges this is well above float noise (~1e-12 beats) yet catches drift.
+  const ROUND_TRIP_TOLERANCE = 1e-9;
+
+  it("round-trips and stays monotonic across generated tempo segments", () => {
+    const rand = lcg(0xbd6);
+    for (let caseIndex = 0; caseIndex < 60; caseIndex++) {
+      const baseBpm = 0.5 + rand() * 320;
+      const offsetMs = Math.floor(rand() * 5000);
+      const count = Math.floor(rand() * 6);
+      const points: BpmPoint[] = [];
+      let beat = 0.5 + rand() * 2;
+      for (let i = 0; i < count; i++) {
+        const abs = rand() < 0.5;
+        points.push({
+          id: `p${caseIndex}-${i}`,
+          beat,
+          mode: abs ? "abs" : "mult",
+          value: abs ? 20 + rand() * 400 : 0.25 + rand() * 3.5,
+        });
+        beat += 0.5 + rand() * 8;
+      }
+      const map = buildTempoMap(baseBpm, offsetMs, points);
+
+      for (const seg of map.segments) {
+        expect(Number.isFinite(seg.bpm)).toBe(true);
+        expect(seg.bpm).toBeGreaterThan(0);
+        expect(seg.bpm).toBeLessThanOrEqual(BPM_MAX);
+      }
+
+      let prevBeat = 0;
+      let prevTime = map.timeOfBeat(0);
+      for (let k = 0; k < 12; k++) {
+        const b = prevBeat + 0.125 + rand() * 6;
+        const t = map.timeOfBeat(b);
+        expect(Number.isFinite(t)).toBe(true);
+        expect(t).toBeGreaterThan(prevTime);
+        const back = map.beatOfTime(t);
+        expect(
+          Math.abs(back - b),
+          `case ${caseIndex}: beat ${b} -> ${t} -> ${back}`,
+        ).toBeLessThanOrEqual(ROUND_TRIP_TOLERANCE * Math.max(1, b));
+        expect(map.bpmAtTime(t)).toBeCloseTo(map.bpmAtBeat(b), 6);
+        prevBeat = b;
+        prevTime = t;
+      }
     }
   });
 });

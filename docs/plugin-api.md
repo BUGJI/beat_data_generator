@@ -9,6 +9,7 @@
 > 因此**不要再用 `registerAction` 重复开关同一个面板——菜单入口只保留一个**。
 
 - 插件结构、扫描目录、`manifest.json`、市场与发布流程见 [`plugin-system.md`](./plugin-system.md)。
+- 接口稳定性等级、弃用与破坏性变更流程见 [`plugin-api-stability.md`](./plugin-api-stability.md)；插件权限、信任假设与校验边界见 [`plugin-trust.md`](./plugin-trust.md)。
 - 示例：`plugins/example-basic`（基础贡献）；音频裁剪插件
   （[bdg_plugin_audiotrim](https://github.com/beat-data-generator/bdg_plugin_audiotrim)）演示叠加层与音频 API。
 

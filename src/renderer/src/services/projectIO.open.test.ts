@@ -112,6 +112,48 @@ describe("openProject", () => {
     expect(p.dirty).toBe(false);
   });
 
+  it("leaves the current project untouched when the file cannot be parsed", async () => {
+    const p = useProjectStore();
+    p.name = "Keep me";
+    p.tracks = [{ id: "keep", name: "Keep", color: "#fff" }];
+    p.markers = [{ id: "km", trackId: "keep", beat: 1 }];
+    const writeProjectFile = vi.fn(async () => true);
+    window.api = {
+      readTextFile: async () => ({
+        canceled: false,
+        filePath: "C:/x/broken.bdg",
+        content: "{ not json",
+      }),
+      writeProjectFile,
+      recordRecent: async () => {},
+    } as unknown as typeof window.api;
+
+    await openProject("C:/x/broken.bdg");
+
+    expect(p.name).toBe("Keep me");
+    expect(p.markers.map((m) => m.id)).toEqual(["km"]);
+    expect(writeProjectFile).not.toHaveBeenCalled();
+  });
+
+  it("rejects a future project version without replacing the current project", async () => {
+    const p = useProjectStore();
+    p.name = "Keep me";
+    p.tracks = [{ id: "keep", name: "Keep", color: "#fff" }];
+    p.markers = [{ id: "km", trackId: "keep", beat: 1 }];
+    const future = {
+      ...projectDoc(null, null),
+      version: 3,
+      name: "Future",
+      markers: [{ id: "fm", trackId: "t1", beat: 2 }],
+    };
+    mockOpenApi(future, null);
+
+    await openProject("C:/x/future.bdg");
+
+    expect(p.name).toBe("Keep me");
+    expect(p.markers.map((m) => m.id)).toEqual(["km"]);
+  });
+
   it("drops an in-flight load when another project is opened mid-check", async () => {
     const p = useProjectStore();
     const tr = useTransportStore();

@@ -852,6 +852,8 @@ export default {
       trustTitle: "Install plugin",
       trustBody:
         "“{name}” will run on this machine with full Node access (files and network). Only install plugins you trust.",
+      trustNotice:
+        "Plugins run with your OS user's privileges (main-process entries have full Node/Electron access), can read/write files and use the network. SHA-256 checks only detect modified downloads; they do not make a plugin trustworthy. Install only plugins you trust.",
       trustConfirm: "Trust & install",
       trustCancel: "Cancel",
       installing: "Installing",
