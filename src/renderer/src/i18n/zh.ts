@@ -788,6 +788,8 @@ export default {
       trustTitle: "安装插件",
       trustBody:
         "“{name}”将以完整 Node 权限在本机运行，可读写文件与访问网络。请只安装你信任来源的插件。",
+      trustNotice:
+        "插件以当前系统用户权限运行（主进程入口拥有完整 Node/Electron 能力），可读写文件并访问网络。SHA-256 校验只用于发现下载内容是否被改动，不代表插件可信；请只安装你信任来源的插件。",
       trustConfirm: "信任并安装",
       trustCancel: "取消",
       installing: "安装中",

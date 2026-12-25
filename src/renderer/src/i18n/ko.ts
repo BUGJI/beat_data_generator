@@ -842,6 +842,8 @@ export default {
       trustTitle: "플러그인 설치",
       trustBody:
         "“{name}”은(는) 이 컴퓨터에서 전체 Node 권한(파일 및 네트워크)으로 실행돼요. 신뢰하는 플러그인만 설치하세요.",
+      trustNotice:
+        "플러그인은 현재 시스템 사용자 권한으로 실행되며(메인 프로세스 진입점은 전체 Node/Electron 권한) 파일을 읽고 쓰고 네트워크에 접근할 수 있어요. SHA-256 검증은 다운로드 내용이 변경되었는지만 확인하며 플러그인의 신뢰성을 보장하지 않아요. 신뢰하는 출처의 플러그인만 설치하세요.",
       trustConfirm: "신뢰하고 설치",
       trustCancel: "취소",
       installing: "설치 중",

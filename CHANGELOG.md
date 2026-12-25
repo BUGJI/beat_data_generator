@@ -4,6 +4,8 @@
 
 版本号遵循语义化版本；`0.x` 阶段仍可能有破坏性改动（如工程文件 schema 升级）。
 
+插件相关版本会在对应小节下使用 **`### 插件兼容性`** 记录新增 / 变更 / 弃用 / 移除与需要插件作者处理的事项，约定见 [`docs/plugin-api-stability.md`](docs/plugin-api-stability.md)。工程格式兼容策略见 [`docs/project-format-compatibility.md`](docs/project-format-compatibility.md)。
+
 ## [0.3.19] - 2026-12-11 · 单击定位、恢复卡片与浓郁主题
 
 时间线

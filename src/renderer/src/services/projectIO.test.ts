@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useProjectStore } from "../stores/project";
 import { selectSingleMarker } from "../stores/selection";
+import { parseProjectDocument } from "../schemas/project";
+import projectV2 from "../schemas/__fixtures__/project-v2.json";
 import {
   duplicateCount,
   edlContent,
@@ -206,6 +208,22 @@ describe("saveProjectQuick", () => {
 
     expect(p.dirty).toBe(true);
   });
+
+  it("keeps the project dirty when the write reports failure", async () => {
+    const p = useProjectStore();
+    p.name = "Song";
+    p.projectPath = "C:/x/song.bdg";
+    p.dirty = true;
+    window.api = {
+      writeProjectFile: async () => false,
+      recordRecent: async () => {},
+    } as unknown as typeof window.api;
+
+    await saveProjectQuick();
+
+    expect(p.dirty).toBe(true);
+    expect(p.projectPath).toBe("C:/x/song.bdg");
+  });
 });
 
 describe("projectJson", () => {
@@ -225,5 +243,29 @@ describe("projectJson", () => {
     expect(raw.beatsPerBar).toBe(4);
     expect(raw.markers).toHaveLength(1);
     expect(raw.bpmPoints[0].value).toBe(130);
+  });
+
+  it("preserves plugin-owned tracks and attrs through save and reload", () => {
+    const parsed = parseProjectDocument(projectV2);
+    expect(parsed).not.toBeNull();
+    const doc = parsed!.doc;
+    const p = setupProject();
+    p.name = doc.name;
+    p.baseBpm = doc.baseBpm;
+    p.offsetMs = doc.offsetMs;
+    p.beatsPerBar = doc.beatsPerBar;
+    p.gridDiv = doc.gridDiv;
+    p.audioName = doc.audioName;
+    p.audioMd5 = doc.audioMd5;
+    p.bpmLocked = doc.bpmLocked === true;
+    p.tracks = structuredClone(doc.tracks);
+    p.markers = structuredClone(doc.markers);
+    p.bpmPoints = structuredClone(doc.bpmPoints);
+    p.notes = structuredClone(doc.notes);
+
+    const saved = JSON.parse(projectJson()) as unknown;
+    const reloaded = parseProjectDocument(saved);
+    expect(reloaded).not.toBeNull();
+    expect(reloaded!.doc).toEqual(doc);
   });
 });

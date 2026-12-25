@@ -1,0 +1,15 @@
+{
+  "app": "beat-data-generator",
+  "version": 1,
+  "name": "Legacy Song",
+  "bpm": 120,
+  "offsetMs": 250,
+  "audioPath": "C:/Music/legacy-song.mp3",
+  "audioMd5": "legacy-md5",
+  "markers": [
+    { "id": "m1", "timeMs": 250 },
+    { "id": "m2", "timeMs": 1250 },
+    { "id": "m3", "timeMs": 2250 }
+  ],
+  "notes": [{ "id": "n1", "timeMs": 500, "y": 12, "text": "legacy note" }]
+}
