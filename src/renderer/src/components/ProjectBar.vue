@@ -85,25 +85,31 @@ const quickLabel = (key: string): string | undefined =>
   quickLabels.value ? t(key) : undefined;
 
 function onFxSelect(value: string): void {
-  const fx = value as BeatFxId;
-  toggleBeatFxSelected(fx);
-  // Checking an effect in the menu must take effect immediately even if the
-  // session master switch had been turned off from the settings panel.
-  if (beatFxSelected(fx) && !settings.settings.beatFxMaster) {
-    void patchSettings({ beatFxMaster: true });
-  }
+  // Checking only fixes the set; the left-click master switch turns it on/off.
+  toggleBeatFxSelected(value as BeatFxId);
 }
 
-/** Left-click always opens or closes the effect selection menu. */
+/** Left-click master switch for every checked effect. */
 function toggleMasterFx(): void {
-  fxMenuOpen.value = !fxMenuOpen.value;
+  if (fxMenuOpen.value) {
+    fxMenuOpen.value = false;
+    return;
+  }
+  // Nothing checked yet: open the list instead of toggling a dead switch.
+  if (!fxSelectedAny.value) {
+    fxMenuOpen.value = true;
+    return;
+  }
+  void patchSettings({ beatFxMaster: !settings.settings.beatFxMaster });
 }
 
 /**
- * The quick-bar effect button and the menu it opens share one menu wrapper.
- * Capture-phase handling in the wrapper opens/closes the menu on left click
- * without letting the trigger swallow it; clicks inside the morphing menu
- * card are ignored so menu items can toggle effects and keep the menu open.
+ * Left-click toggles every checked effect; right-click opens the checkbox
+ * list. Capture-phase handling in the wrapper toggles master without letting
+ * the menu trigger swallow the click; clicks inside the morphing menu card
+ * are ignored so menu items can toggle effects and keep the menu open.
+ * Enter/Space are handled directly for the same reason; ArrowDown still opens
+ * the menu.
  */
 function onFxClick(e: MouseEvent): void {
   if (e.button !== 0) return;

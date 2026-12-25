@@ -57,6 +57,17 @@ let hitAnim: ReturnType<typeof spring> | null = null;
 let hitTimer = 0;
 let hitEl: HTMLElement | null = null;
 let hitActive = false;
+let hitEnginePose:
+  | ((
+      pose: {
+        tx: number;
+        ty: number;
+        rot: number;
+        sx: number;
+        sy: number;
+      } | null,
+    ) => void)
+  | null = null;
 /** 一次收起只弹一次（applyFrame 在 l≈0 时会被连续多帧调用） */
 let hitPlayed = false;
 /** 面板已撤下（收起彻底结束）：此后 morph 弹簧若还有余帧，一律不许再写 DOM ——
@@ -110,6 +121,10 @@ function stopHit() {
   hitAnim?.stop();
   hitAnim = null;
   hitActive = false;
+  if (hitEnginePose) {
+    hitEnginePose(null);
+    hitEnginePose = null;
+  }
   if (hitEl) {
     // 还原 CSS 那套 420ms 弹簧：从当前位置平滑接回去，不会硬切
     hitEl.style.transition = "";
@@ -141,26 +156,60 @@ function impactRebound(button: HTMLElement) {
     return;
   }
   // The surface has landed on the trigger: show the WebGL glass again right
-  // now (never a CSS fallback that swaps material after the rebound), while
-  // letting GlisseMenu own the native transform for the impact rebound.
+  // now (never a CSS fallback that swaps material after the rebound).
   button.classList.remove("liquid-morph-owned");
-  button.classList.add("liquid-morph-rebound");
+  const enginePose = (
+    button as unknown as {
+      __bdgLiquidMorphPose?: (
+        pose: {
+          tx: number;
+          ty: number;
+          rot: number;
+          sx: number;
+          sy: number;
+        } | null,
+      ) => void;
+    }
+  ).__bdgLiquidMorphPose;
   hitEl = button;
   hitActive = true;
   // CSS 的 transition 会跟内联值抢帧：整个回弹期间交给弹簧逐帧写
   button.style.transition = "none";
-  hitAnim = spring(0, HIT_STIFF, HIT_DAMP, (v) => {
-    if (!hitEl) return;
-    // 衰减到几乎看不见时收尾：从渐变末端交回 CSS，避免硬切出「顿一下」
-    if (Math.abs(v) < HIT_STOP) {
-      stopHit();
-      return;
-    }
-    const k = Math.min(1, Math.abs(v) / HIT_PEAK);
-    hitEl.style.transform = pushTransform(v);
-    // 陷进去的那一下带一点失焦：倍率很小（峰值 0.45px），只是「虚了一丁点」
-    hitEl.style.filter = `blur(${(HIT_BLUR * k).toFixed(2)}px)`;
-  });
+  if (typeof enginePose === "function") {
+    /* WebGL glass button: drive the 2D push (translate + z-rotate + squash)
+     * through the engine pose. Glass and native icon stay pixel-locked. */
+    hitEnginePose = enginePose;
+    hitAnim = spring(0, HIT_STIFF, HIT_DAMP, (v) => {
+      if (!hitEl) return;
+      if (Math.abs(v) < HIT_STOP) {
+        stopHit();
+        return;
+      }
+      const k = Math.min(1, Math.abs(v) / HIT_PEAK);
+      enginePose({
+        tx: closeDir.x * v,
+        ty: closeDir.y * v,
+        rot: (HIT_TILT * closeDir.x * k * Math.PI) / 180,
+        sx: 1 - HIT_SQUASH * k,
+        sy: 1 - HIT_SQUASH * k,
+      });
+    });
+  } else {
+    /* CSS/fallback trigger: original native 3D push + blur rebound. */
+    button.classList.add("liquid-morph-rebound");
+    hitAnim = spring(0, HIT_STIFF, HIT_DAMP, (v) => {
+      if (!hitEl) return;
+      // 衰减到几乎看不见时收尾：从渐变末端交回 CSS，避免硬切出「顿一下」
+      if (Math.abs(v) < HIT_STOP) {
+        stopHit();
+        return;
+      }
+      const k = Math.min(1, Math.abs(v) / HIT_PEAK);
+      hitEl.style.transform = pushTransform(v);
+      // 陷进去的那一下带一点失焦：倍率很小（峰值 0.45px），只是「虚了一丁点」
+      hitEl.style.filter = `blur(${(HIT_BLUR * k).toFixed(2)}px)`;
+    });
+  }
   hitAnim.set(0, false, HIT_VEL);
   hitTimer = window.setTimeout(stopHit, HIT_MS);
 }

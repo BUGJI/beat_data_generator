@@ -230,6 +230,12 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   pointer-events: none;
+  /* The engine syncs its press/rebound pose onto this native node. Keep it
+     on a stable compositor layer: without it the DOM/SVG raster snaps up or
+     down ~1px whenever the transform is non-identity and only returns once
+     the spring lands exactly on scale(1), which reads as the icon sagging
+     on press and floating back a second after release. */
+  will-change: transform;
 }
 
 /* toggle / slider：整体隐去，保留布局与命中 */
