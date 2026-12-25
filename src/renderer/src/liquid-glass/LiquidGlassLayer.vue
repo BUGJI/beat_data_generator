@@ -526,6 +526,24 @@ function installInner(): void {
       },
     });
     attachHoverForward(comp.el as HTMLElement, native);
+    /* The engine clone receives the pointer; forward contextmenu back to the
+     * hidden native trigger so existing right-click handlers (e.g. the FX
+     * quick button's "right-click checks effects") keep working. */
+    comp.el.addEventListener("contextmenu", (e: MouseEvent) => {
+      const forwarded = new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        screenX: e.screenX,
+        screenY: e.screenY,
+        button: 2,
+        buttons: e.buttons,
+      });
+      const notCancelled = native.dispatchEvent(forwarded);
+      if (!notCancelled || forwarded.defaultPrevented) e.preventDefault();
+    });
     /* GlisseMenu's close rebound hands an optional 2D push pose to the engine
      * so the WebGL glass and the native icon rebound together (no detached
      * icon, no bbox-tracked glass stepping). Mask buttons draw their own

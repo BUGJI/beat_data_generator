@@ -161,6 +161,9 @@ window.Components = (() => {
     el.addEventListener(
       "pointerdown",
       (e) => {
+        // Only primary button/touch drives press/drag; right-click opens the
+        // native button's context menu without starting a glass press.
+        if (e.button !== 0) return;
         active = true;
         dragging = false;
         pointerId = e.pointerId;
