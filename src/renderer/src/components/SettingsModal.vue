@@ -588,18 +588,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
                         <span v-if="!hit.available" class="sr-unavailable">
                           {{ t("settings.searchUnavailable") }}
                         </span>
-                        <span v-if="hit.desc" class="sr-desc">
-                          <template
-                            v-for="(p, pi) in highlightParts(
-                              hit.desc,
-                              searchQuery,
-                            )"
-                            :key="pi"
-                          >
-                            <mark v-if="p.hit">{{ p.text }}</mark>
-                            <template v-else>{{ p.text }}</template>
-                          </template>
-                        </span>
                       </button>
                     </template>
                     <div v-if="searchResults.length === 0" class="search-empty">
@@ -642,18 +630,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
                       </span>
                       <span v-if="!hit.available" class="sr-unavailable">
                         {{ t("settings.searchUnavailable") }}
-                      </span>
-                      <span v-if="hit.desc" class="sr-desc">
-                        <template
-                          v-for="(p, pi) in highlightParts(
-                            hit.desc,
-                            searchQuery,
-                          )"
-                          :key="pi"
-                        >
-                          <mark v-if="p.hit">{{ p.text }}</mark>
-                          <template v-else>{{ p.text }}</template>
-                        </template>
                       </span>
                     </button>
                   </template>
@@ -1093,13 +1069,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
   font-size: var(--bdg-fs-10);
   font-weight: 600;
   color: var(--bdg-amber);
-}
-:where(html[data-bdg-theme="glass"]) .sr-desc {
-  font-size: var(--bdg-fs-11);
-  color: var(--bdg-text-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 :where(html[data-bdg-theme="glass"]) .search-empty {
   padding: var(--bdg-space);
@@ -1618,13 +1587,6 @@ function onPanelKeydown(e: KeyboardEvent): void {
   font-size: var(--bdg-fs-10);
   font-weight: 600;
   color: var(--bdg-amber);
-}
-:where(html[data-bdg-theme="classic"]) .sr-desc {
-  font-size: var(--bdg-fs-11);
-  color: var(--bdg-text-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 :where(html[data-bdg-theme="classic"]) .search-empty {
   padding: var(--bdg-space);

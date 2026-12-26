@@ -67,8 +67,6 @@ export type FieldControl =
       get: () => string;
       set: (v: string) => void;
       options: () => ColOption[];
-      /** Optional one-line hint (e.g. a live example) shown under the group. */
-      hint?: () => string;
     }
   | {
       type: "number";
@@ -129,7 +127,6 @@ export const sw = (
 export const radio = (
   m: RefLike<string>,
   options: () => ColOption[],
-  hint?: () => string,
 ): FieldControl => ({
   type: "radio",
   get: () => m.value,
@@ -137,7 +134,6 @@ export const radio = (
     m.value = v;
   },
   options,
-  hint,
 });
 
 export const num = (

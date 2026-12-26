@@ -242,8 +242,6 @@ function onImportTheme(): void {
           {{ t("settings.theme.reset") }}
         </UiButton>
       </div>
-      <p class="muted theme-hint">{{ t("settings.theme.hint") }}</p>
-
       <div v-if="contrastIssues.length" class="contrast-warn">
         <div class="contrast-warn-title">
           {{ t("settings.theme.contrastTitle") }}
@@ -313,7 +311,6 @@ function onImportTheme(): void {
     <template #aside>
       <div class="sub-head">{{ t("settings.theme.preview") }}</div>
       <ThemePreview :spec="themeSpec" variant="panel" />
-      <p class="muted theme-hint">{{ t("settings.theme.previewHint") }}</p>
     </template>
   </SettingsPage>
 </template>
@@ -425,9 +422,6 @@ function onImportTheme(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.theme-hint {
-  margin: 0 0 var(--bdg-space-tight);
 }
 /* Contrast callout: a neutral surface with the warning carried by the title
    text only — no amber-tinted block competing with the page. */

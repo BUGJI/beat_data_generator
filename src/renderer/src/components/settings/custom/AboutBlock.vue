@@ -70,7 +70,6 @@ async function onCheckUpdates(): Promise<void> {
         @blur="commitAppName"
         @keydown.enter="commitAppName"
       />
-      <div class="muted">{{ t("app.hint") }}</div>
     </div>
   </div>
   <div class="about-update">
@@ -82,7 +81,6 @@ async function onCheckUpdates(): Promise<void> {
     >
       {{ t("settings.about.checkUpdates") }}
     </UiButton>
-    <p class="muted">{{ t("settings.about.checkUpdatesDesc") }}</p>
   </div>
   <dl class="about-meta">
     <dt>{{ t("settings.about.version") }}</dt>
@@ -135,10 +133,6 @@ async function onCheckUpdates(): Promise<void> {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--bdg-space-tight);
-}
-.about-update p {
-  margin: 0;
-  font-size: var(--bdg-fs-12);
 }
 .about-logo {
   font-size: var(--bdg-fs-34);

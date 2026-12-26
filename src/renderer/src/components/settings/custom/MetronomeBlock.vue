@@ -74,7 +74,6 @@ onMounted(refreshMetronomeFiles);
   <div class="metronome-block">
     <div class="field-info">
       <span class="field-name">{{ t("settings.audio.metronome") }}</span>
-      <span class="field-desc">{{ t("settings.audio.metronomeDesc") }}</span>
     </div>
     <div class="metronome-actions">
       <UiButton size="sm" @click="openMetronomeFolder()">

@@ -10,7 +10,6 @@ const busy = ref(false);
 const isGlass =
   document.documentElement.getAttribute("data-bdg-theme") === "glass";
 const label = computed(() => t("settings.experimental.liquidGlass"));
-const desc = computed(() => t("settings.experimental.liquidGlassDesc"));
 const tip = computed(() =>
   isGlass
     ? t("settings.experimental.disableTip")
@@ -37,11 +36,9 @@ async function toggleTheme(): Promise<void> {
 
 <template>
   <div class="experimental-panel">
-    <p class="experimental-intro">{{ t("settings.experimental.intro") }}</p>
     <div class="field-row" :data-search="label">
       <div class="field-info">
         <span class="field-name">{{ label }}</span>
-        <span class="field-desc">{{ desc }}</span>
       </div>
       <div class="radio-cell switch-cell">
         <button
@@ -60,13 +57,6 @@ async function toggleTheme(): Promise<void> {
 </template>
 
 <style scoped>
-.experimental-intro {
-  margin: 0;
-  padding: 0 0 var(--bdg-space-tight);
-  font-size: var(--bdg-fs-12);
-  line-height: 1.55;
-  color: var(--bdg-text-dim);
-}
 .field-row {
   border-bottom: none;
 }

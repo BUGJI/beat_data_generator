@@ -8,7 +8,6 @@ import UiSwitch from "../ui/UiSwitch.vue";
 
 const props = defineProps<{
   label: string;
-  desc?: string;
   /** Translated unit label rendered next to a `number` control with `unitKey`. */
   unit?: string;
   col?: boolean;
@@ -42,7 +41,6 @@ function onSliderCommit(v: number): void {
   <div v-if="!showIf || showIf()" class="field-row" :class="{ col: col }">
     <div class="field-info">
       <span class="field-name">{{ label }}</span>
-      <span v-if="desc" class="field-desc">{{ desc }}</span>
     </div>
 
     <div v-if="control.type === 'switch'" class="radio-cell switch-cell">
@@ -65,7 +63,6 @@ function onSliderCommit(v: number): void {
         :aria-label="label"
         @update:model-value="(v: string) => setRadio(control, v)"
       />
-      <span v-if="control.hint" class="field-hint">{{ control.hint() }}</span>
     </div>
     <div
       v-else-if="control.type === 'number' && control.presets"

@@ -233,16 +233,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     },
   ]);
 
-  /** One-line explanation of what the selected mixing mode does. */
-  const beatOverlapHint = (): string =>
-    t(
-      beatOverlap.value === "merge"
-        ? "settings.audio.beatOverlapMergeHint"
-        : beatOverlap.value === "stack"
-          ? "settings.audio.beatOverlapStackHint"
-          : "settings.audio.beatOverlapLimitHint",
-    );
-
   const nudgeStepOptions = computed<ColOption[]>(() => [
     { value: "grid", label: t("settings.edit.nudgeGrid"), icon: Grid3x3 },
     { value: "1", label: "1/1", icon: Hash },
@@ -306,14 +296,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     },
   ]);
 
-  /** One-line tip for the currently selected time-stretch engine. */
-  const stretchEngineHint = (): string =>
-    t(
-      stretchEngine.value === "signalsmith"
-        ? "settings.audio.engineSignalsmithHint"
-        : "settings.audio.engineSoundtouchHint",
-    );
-
   const language = computed<string>({
     get: () => i18n.global.locale.value,
     set: (v: string) => {
@@ -342,16 +324,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     { value: "close", label: t("settings.general.modeClose"), icon: X },
   ]);
 
-  /** Behavior tip for the selected window-close mode. */
-  const closeModeHint = (): string =>
-    t(
-      closeMode.value === "minimize"
-        ? "settings.general.modeMinimizeHint"
-        : closeMode.value === "close"
-          ? "settings.general.modeCloseHint"
-          : "settings.general.modeAskHint",
-    );
-
   const alignRoundingOptions = computed<ColOption[]>(() => [
     {
       value: "round",
@@ -370,25 +342,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     },
   ]);
 
-  // A concrete worked example so the rounding mode + precision are legible at a
-  // glance, e.g. `1.3765 → 1.38`.
-  const ROUND_SAMPLE = 1.3765;
-  const alignRoundingHint = (): string => {
-    const d = alignDecimals.value;
-    const f = 10 ** d;
-    const mode = alignRounding.value;
-    const r =
-      mode === "floor"
-        ? Math.floor(ROUND_SAMPLE * f) / f
-        : mode === "ceil"
-          ? Math.ceil(ROUND_SAMPLE * f) / f
-          : Math.round(ROUND_SAMPLE * f) / f;
-    return t("settings.edit.roundExample", {
-      from: ROUND_SAMPLE.toFixed(4),
-      to: r.toFixed(d),
-    });
-  };
-
   /** Dev options gate: fields that only make sense when dev mode is on. */
   const devOnly = (): boolean => !devEnabled.value;
   const freeMin = (min: number) => (): number | undefined =>
@@ -402,7 +355,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     languageOptions,
     closeMode,
     closeModeOptions,
-    closeModeHint,
     showWelcome,
     rememberWindow,
     customTitleBar,
@@ -420,14 +372,12 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     gridMetronome,
     beatOverlap,
     beatOverlapOptions,
-    beatOverlapHint,
     beatAccent,
     beatAccentGain,
     outputProtection,
     alignDecimals,
     alignRounding,
     alignRoundingOptions,
-    alignRoundingHint,
     autoSave,
     autoSaveMinutes,
     defaultGridDiv,
@@ -460,7 +410,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     analysisWindowMinutes,
     stretchEngine,
     stretchEngineOptions,
-    stretchEngineHint,
     stretchCacheMb,
     gridAutoHide,
     bpmSegmentColors,

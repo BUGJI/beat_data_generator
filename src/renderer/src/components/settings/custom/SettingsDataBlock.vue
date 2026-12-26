@@ -77,7 +77,6 @@ async function onImportSettings(): Promise<void> {
   <div class="data-block" :data-search="t('settings.general.settingsData')">
     <div class="data-head">
       <span class="field-name">{{ t("settings.data.manage") }}</span>
-      <span class="muted">{{ t("settings.data.manageDesc") }}</span>
     </div>
     <div class="data-actions">
       <UiButton size="sm" @click="onExportSettings()">

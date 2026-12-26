@@ -138,7 +138,7 @@ watch(
         >
           {{ t("settings.plugins.marketRefresh") }}
         </UiButton>
-        <label class="ttl-field" :title="t('settings.plugins.cacheTtlDesc')">
+        <label class="ttl-field">
           <span class="muted">{{ t("settings.plugins.cacheTtl") }}</span>
           <UiSelect
             v-model="market.cacheTtl"

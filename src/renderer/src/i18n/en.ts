@@ -39,7 +39,6 @@ export default {
   },
   app: {
     name: "Beat Data Generator",
-    hint: "Beat markers · Grid aligned",
   },
   color: {
     pick: "Pick a color from the screen",
@@ -249,11 +248,7 @@ export default {
   settings: {
     title: "Settings",
     experimental: {
-      intro:
-        "These features are still in development. They may be unstable, change behavior, or be removed at any time. They are off by default; enable them when you need them.",
       liquidGlass: "Liquid Glass",
-      liquidGlassDesc:
-        "Switches the whole interface to the WebGL Liquid Glass renderer. Switching reloads the settings window and tries to restore the current project; if rendering fails, the app falls back to the classic theme.",
       enableTip: "Enable the Liquid Glass theme",
       disableTip: "Turn off Liquid Glass and restore the classic theme",
       saveFailed:
@@ -334,18 +329,15 @@ export default {
     },
     preview: {
       title: "Live preview",
-      hint: "Toggle the switches below to see the effect here.",
       replay: "Replay animation",
     },
     theme: {
       subs: { preset: "Presets", custom: "Custom" },
       custom: "Custom colors",
-      hint: "Tweak any color on top of the preset; changes are kept when you switch presets. Use the reset button next to a color to restore it.",
       reset: "Reset preset",
       resetGroup: "Reset group",
       accentPick: "Quick accent",
       preview: "Live preview",
-      previewHint: "Updates as you edit the colors.",
       modeLight: "Light",
       share: "Share / import",
       export: "Copy code",
@@ -399,167 +391,79 @@ export default {
     },
     general: {
       simpleMode: "Simple mode",
-      simpleModeDesc:
-        "Hide advanced options and categories, keeping only the common settings",
       settingsData: "Data & backup",
-      settingsDataDesc: "Export, import or reset your settings.",
       language: "Language",
-      languageDesc: "Switch UI language (applies immediately)",
       closeMode: "Default window close mode",
-      closeModeDesc: "Applies to window X and all quit paths",
       modeAsk: "Ask",
-      modeAskHint: "Show a confirmation prompt before quitting.",
       modeMinimize: "Minimize",
-      modeMinimizeHint: "Minimize to the taskbar on X; the app keeps running.",
       modeClose: "Close",
-      modeCloseHint: "Quit the app immediately on X.",
       showWelcome: "Show welcome window at startup",
-      showWelcomeDesc:
-        "Open a separate welcome window on launch with new / open / recent project options.",
       rememberWindow: "Remember window size & position",
-      rememberWindowDesc:
-        "Keep the last window size and maximized state, restored on restart",
       customTitleBar: "Custom title bar (hide native title bar)",
-      customTitleBarDesc:
-        "Draw the window title bar and minimize / maximize / close buttons inside the app instead of the system title bar (macOS keeps the native traffic lights). Switching recreates the window and tries to restore the current project.",
       titleBarShowAppName: "Show app name in title bar",
-      titleBarShowAppNameDesc:
-        "Show the app name next to the icon in the custom title bar; turn off to show only the app icon.",
       customTitleBarApplyFailed:
         "Could not switch the title bar because the current project could not be prepared for reload.",
       checkUpdates: "Silently check for updates on startup",
-      checkUpdatesDesc:
-        "Check for a new version quietly at startup; when one is found you get a notification that opens the download page.",
     },
     edit: {
       autoFollow: "Auto-scroll while playing",
-      autoFollowDesc: "Scroll the timeline to follow the playhead",
       followPercent: "Auto-scroll safe-zone right edge",
-      followPercentDesc:
-        "Follow once the playhead passes this % from the left; re-anchor when it returns to the symmetric left edge",
       followMode: "Follow behaviour",
-      followModeDesc:
-        "Smooth eases the viewport toward the playhead; jump-by-beats moves it instantly every N beats; jump-by-page shifts one page once the playhead reaches the right safe zone — jumps never animate",
       followModeSmooth: "Smooth follow",
       followModeStep: "Jump by beats",
       followModePage: "Jump by page",
       followStepBeats: "Beats per jump",
-      followStepBeatsDesc:
-        "In jump mode, advance the view by this many beats per step; the playhead snaps back to the left safe-zone edge each time",
       followStepBeatsUnit: "beats (1–16)",
       followStepPresetBeat: "{n} beat(s)",
       followStepPresetBar: "1 bar",
       autoSave: "Auto-save",
-      autoSaveDesc: "Automatically save the project on an interval",
       autoSaveMinutes: "Auto-save interval",
       autoSaveMinutesUnit: "minutes (1–60)",
       defaultGridDiv: "Default grid for new projects",
-      defaultGridDivDesc:
-        "Grid subdivision (1/N) used when creating a project; existing projects keep their own setting.",
       snapByDefault: "Start with grid snapping",
-      snapByDefaultDesc:
-        "Enable grid snapping by default on every launch / new session.",
       magnetByDefault: "Start with magnet",
-      magnetByDefaultDesc:
-        "Enable magnet snapping by default on every launch / new session.",
       magnetThresholdPx: "Magnet distance",
-      magnetThresholdPxDesc:
-        "How close (in pixels) the pointer must be to trigger magnet snapping.",
       magnetThresholdPxUnit: "px",
       magnetMarkers: "Snap to markers",
-      magnetMarkersDesc: "Snap to nearby markers while dragging.",
       magnetPlayhead: "Snap to playhead",
-      magnetPlayheadDesc:
-        "Snap to the current playhead position while dragging.",
       magnetLoopEdges: "Snap to loop edges",
-      magnetLoopEdgesDesc: "Snap to the loop region's start and end edges.",
       magnetNotes: "Snap to notes",
-      magnetNotesDesc: "Snap to nearby notes while dragging.",
       selectAfterPlace: "Select after placing",
-      selectAfterPlaceDesc: "Select a marker right after it is placed.",
       openCardAfterPlace: "Open card after placing",
-      openCardAfterPlaceDesc:
-        "Open the property card right after placing a marker (BPM points already do).",
       clickEmptyLaneSeeks: "Click empty lane to seek",
-      clickEmptyLaneSeeksDesc:
-        "When on, clicking empty space on the BPM or marker lanes jumps the playhead instead of placing a point; locked lanes always seek, and quick-place mode still places.",
       quickPlaceByDefault: "Start in quick-place mode",
-      quickPlaceByDefaultDesc:
-        "Start each session with the quick draw/erase brush enabled.",
       timeAlignByDefault: "Start with time alignment",
-      timeAlignByDefaultDesc:
-        "Start each session with markers pinned to absolute time.",
       nudgeStep: "Nudge step",
-      nudgeStepDesc:
-        "Step used by the arrow-key nudge: follow the grid or a fixed 1/N beat.",
       nudgeGrid: "Follow grid",
       pitchFollowByDefault: "Start with pitch preservation",
-      pitchFollowByDefaultDesc:
-        "Start each session with pitch preserved during speed changes.",
       defaultRate: "Default playback rate",
-      defaultRateDesc: "Initial playback rate for a new session (1 = normal).",
       defaultZoom: "Default zoom",
-      defaultZoomDesc: "Initial timeline zoom for a new session (px/second).",
       defaultZoomUnit: "px/s",
       wheelZoomStep: "Wheel zoom step",
-      wheelZoomStepDesc:
-        "Zoom factor per Ctrl/⌘ + wheel notch; larger zooms faster.",
       wheelSeek: "Wheel moves the playhead",
-      wheelSeekDesc:
-        "When on, a plain wheel seeks like FL Studio; off (default) scrolls the timeline. Ctrl/⌘ zoom and Shift pan always work.",
       undoLimit: "Undo step limit",
-      undoLimitDesc:
-        "Undo steps kept in memory (20–1000); the oldest are dropped beyond that.",
       undoLimitUnit: "steps",
       countInBars: "Count-in",
-      countInBarsDesc:
-        "Play this many bars of clicks before starting (0 = off), using the current BPM and 4/4.",
       countInBarsUnit: "bars",
       gridMetronome: "Grid metronome",
-      gridMetronomeDesc:
-        "Click every beat while playing (accented downbeat); independent of marker clicks.",
       ctrlSpeedPlay: "Hold Ctrl to play at speed",
-      ctrlSpeedPlayDesc:
-        "When on, Ctrl+Space plays at the current rate and Space plays at 1x; when off, both play at the current rate.",
       alignDecimals: "Decimal places",
-      alignDecimalsDesc:
-        'Decimal places kept when the "Align" button rounds marker beats (0–6).',
       alignRounding: "Rounding mode",
-      alignRoundingDesc:
-        'How the "Align" button rounds each beat to the chosen precision.',
       roundRound: "Round",
       roundFloor: "Floor",
       roundCeil: "Ceil",
-      roundExample: "Example: {from} → {to}",
     },
     audio: {
-      tagline:
-        "Audio analysis by pleco-xa. Each feature is an independent switch.",
       autoBpm: "Auto-detect BPM",
-      autoBpmDesc:
-        "On load, detect the tempo and apply it to the project BPM (skipped while BPM is locked).",
       autoBeats: "Beat marker placement",
-      autoBeatsDesc:
-        "On load, place a marker at every detected beat on a dedicated “Auto Beat” track (keeps other tracks unchanged).",
       autoBeatTrackName: "Auto Beat",
       loopDetect: "Smart loop detection",
-      loopDetectDesc:
-        "On load, find the best looping segment and show its time range as a hint in the analysis panel.",
       liveBpm: "Live BPM",
-      liveBpmDesc:
-        "While playing, refresh a real-time BPM readout in the panel. Never modifies the project.",
       spectrum: "Spectrum panel",
-      spectrumDesc:
-        "Compute a mel spectrogram and render it in the audio analysis panel.",
       panel: "Analysis panel button",
-      panelDesc: "Show the audio analysis panel button in the top bar.",
       analysisWindowMinutes: "Analysis length limit",
       analysisWindowMinutesUnit: "minutes (1–60)",
-      analysisWindowMinutesDesc:
-        "Analyse only this much from the start of the audio (BPM / beats / loop / spectrum). Whole-track spectral analysis uses a lot of memory on long audio, so limiting the window prevents stalls or crashes; playback and the waveform are unaffected.",
       metronome: "Metronome click",
-      metronomeDesc:
-        "Drop sounds into the metronome folder, then pick one here (none = disabled). A click plays each time a marker is passed; coincident markers are mixed by the “Coincident clicks” policy below instead of getting louder per marker.",
       metronomeOpenFolder: "Open metronome folder",
       metronomeRefresh: "Refresh list",
       metronomeNone: "No metronome",
@@ -569,26 +473,12 @@ export default {
       metronomeVolume: "Metronome volume",
       metronomePreview: "Preview",
       beatOverlap: "Coincident clicks",
-      beatOverlapDesc:
-        "How one instant with markers on several tracks is mixed into a single click.",
       beatOverlapMerge: "Merge to one",
-      beatOverlapMergeHint:
-        "Plays once at a constant level — the quietest option.",
       beatOverlapLimit: "Limited gain",
-      beatOverlapLimitHint:
-        "Gets slightly louder with the count, then caps, keeping output headroom.",
       beatOverlapStack: "Stack",
-      beatOverlapStackHint:
-        "Adds every marker (old behaviour); peak protection limits the result.",
       beatAccent: "Bar-start accent",
-      beatAccentDesc:
-        "Clicks on a bar line (and grid metronome downbeats) play louder.",
       beatAccentGain: "Accent strength",
-      beatAccentGainDesc:
-        "Gain of a bar-start click relative to a normal click (100% = none).",
       outputProtection: "Output protection",
-      outputProtectionDesc:
-        "Soft-limits the final music + click mix so loud volume or stacked clicks cannot clip or pop.",
       reanalyze: "Re-analyze",
       applyBpm: "Apply BPM",
       genBeats: "Generate Auto Beat track",
@@ -605,33 +495,17 @@ export default {
       addBeats: "Add beat track",
       playbackTitle: "Playback",
       stretchEngine: "Time-stretch engine",
-      stretchEngineDesc:
-        "Engine used for off-speed playback with pitch preserved; the default works best for most users.",
       engineSoundtouch: "SoundTouch",
       engineSignalsmith: "Signalsmith",
-      engineSoundtouchHint: "Default engine; most compatible, lower overhead.",
-      engineSignalsmithHint: "Higher-quality time-stretching; higher CPU cost.",
       stretchCacheMb: "Stretch cache limit",
-      stretchCacheMbDesc:
-        "Upper bound for cached pitch-preserving stretch results; more cache means faster rate switching at the cost of memory.",
       stretchCacheMbUnit: "MB",
     },
     display: {
       autoHideGrid: "Auto-hide grid lines",
-      autoHideGridDesc:
-        "Hides fine grid lines when zoomed out to keep scrolling smooth. Display only \u2014 snapping and beat/bar lines are unchanged.",
       bpmSegmentColors: "BPM segment colors",
-      bpmSegmentColorsDesc:
-        "Alternates two theme colors across BPM segments and marks each start, making sections easier to scan. Display only.",
       bpmSegmentIntensity: "Segment fill strength",
-      bpmSegmentIntensityDesc:
-        "0% keeps only the top bar and boundaries; 100% is the strongest tint. Waveform and grid are unaffected.",
       quickBarLabels: "Quick button labels",
-      quickBarLabelsDesc:
-        "Show each quick-action button's name beside its icon in the project bar; turn off to show icons only.",
       projectBarChips: "Project bar readouts",
-      projectBarChipsDesc:
-        "How many readouts the project bar shows; Auto folds secondary ones (zoom, duration, sample rate) on narrow windows. The quick-action row is unaffected.",
       projectBarChipsAuto: "Auto",
       projectBarChipsAll: "Show all",
       projectBarChipsCore: "Core only",
@@ -641,106 +515,53 @@ export default {
       motionRuler: "Time ruler labels",
       motionFx: "Playback FX",
       editor: "Zoom / pan animations",
-      editorDesc:
-        "Ease the timeline when zooming or panning (interruptible, never blocks input)",
       rulerLabelCrossfade: "Label tier crossfade",
-      rulerLabelCrossfadeDesc:
-        "Fade the old ruler labels out and the new set in when zoom crosses a tick step; bar numbers also fade in with their slot width.",
       rulerLabelFractionFade: "Fraction fade-in",
-      rulerLabelFractionFadeDesc:
-        "At sub-second zoom the fractional digits fade down into place instead of the text jumping longer.",
       rulerEdgeFade: "Edge fade",
-      rulerEdgeFadeDesc:
-        "Fade labels near the left and right viewport edges so scrolling never pops them in.",
       rulerTickTransition: "Tick transition",
-      rulerTickTransitionDesc:
-        "Crossfade the tick marks with the labels when the step changes.",
       followSmooth: "Smooth playback follow",
-      followSmoothDesc:
-        "Ease the viewport while it follows the playhead during playback; turn off to snap",
       followSmoothHint: "Only used in smooth-follow mode",
       uiMotion: "Panel transitions",
-      uiMotionDesc:
-        "Animate the settings panel (slide / fade) and other panel transitions",
       themeCrossfade: "Theme crossfade",
-      themeCrossfadeDesc: "Crossfade colors when switching themes or presets",
       menuMotion: "Menu / toast motion",
-      menuMotionDesc:
-        "Enter and exit transitions for menus, notifications and floating cards",
       performancePreset: "Performance preset",
-      performancePresetDesc:
-        "One-click visual cost switch; audio, grid metronome and marker clicks are untouched.",
       performanceStandard: "Standard",
       performanceLight: "Light",
       performanceActive: "Active",
-      performancePresetHint:
-        "Light turns off lane glow and marker bloom, switches follow to jump-by-page, and caps effects per instant; playback and clicks keep working.",
       beatFxDensity: "Effect density",
-      beatFxDensityDesc:
-        "How many glow / flash targets may draw at once; light caps it lower for dense projects.",
       beatFxDensityFull: "Full",
       beatFxDensityLight: "Reduced",
       beatFxMaster: "Playback FX master",
-      beatFxMasterDesc:
-        "Master switch for the checked playback effects; the effects button in the project bar also stops showing active",
       laneGlow: "Lane glow",
-      laneGlowDesc:
-        "Briefly light the marker's track when playback crosses a beat",
       markerFlash: "Marker flash",
-      markerFlashDesc:
-        "Briefly flash and bloom the marker when playback crosses it",
       beatPulse: "Beat indicator pulse",
-      beatPulseDesc: "Pulse the beat / overlap lights in the project bar",
       motionSpeed: "Animation speed",
-      motionSpeedDesc:
-        "Scales every animation duration; slow is gentler, fast is snappier",
       motionSlow: "Slow",
       motionNormal: "Normal",
       motionFast: "Fast",
       reduceMotion: "Reduce motion",
-      reduceMotionDesc:
-        "Follow the OS reduce-motion preference, or force it on / ignore it",
       reduceMotionSystem: "Follow system",
       reduceMotionOn: "Always reduce",
       reduceMotionOff: "Full motion",
       appearance: {
         bgImage: "Background image",
-        bgImageDesc:
-          "Pick a local image as the app background; tune it with the blur, dim and panel opacity controls below.",
         bgPick: "Choose image",
         bgClear: "Clear",
         bgFit: "Fill mode",
-        bgFitDesc: "How the image fills the window",
         fitCover: "Cover",
         fitContain: "Contain",
         fitTile: "Tile",
         bgBlur: "Background blur",
-        bgBlurDesc: "Gaussian blur applied to the background image (0–40px)",
         bgDim: "Background dim",
-        bgDimDesc:
-          "Darken the image with the theme surface for readability (0–100%)",
         surfaceOpacity: "Panel opacity",
-        surfaceOpacityDesc:
-          "How visible panels are over the background (20–100%); lower shows more of the image",
         uiBlur: "Interface blur",
-        uiBlurDesc:
-          "Backdrop blur behind overlays. Turn off to remove all blur effects",
         uiBlurAmount: "Blur strength",
-        uiBlurAmountDesc: "Backdrop blur radius in px (0–24)",
         uiRadius: "Corner radius",
-        uiRadiusDesc:
-          "Corner radius of buttons, inputs, cards and panels (0–20px)",
         uiShadow: "Shadow strength",
-        uiShadowDesc:
-          "Depth of panel and overlay shadows; 0 is completely flat",
       },
       scale: {
         uiZoom: "Interface scale",
-        uiZoomDesc:
-          "Scale the whole UI including the timeline and all panels (75–150%)",
         uiFontScale: "Text scale",
-        uiFontScaleDesc:
-          "Scale text only, leaving control and layout sizes unchanged (85–150%)",
       },
     },
     shortcuts: {
@@ -812,22 +633,14 @@ export default {
     advanced: {
       developer: "Developer",
       master: "Developer options",
-      masterDesc: "When off, devtools are disabled and the entry is hidden",
       freeInput: "Remove input limits",
-      freeInputDesc:
-        "When on, numeric inputs drop their min/max/precision so any positive or negative number can be typed",
       logToFile: "Record logs to file",
-      logToFileDesc:
-        "Write runtime logs to logs/main.log in the user data folder (main process and renderer console together; off by default).",
       openTools: "Open browser DevTools",
-      openToolsDesc: "Closes first, then reopens the DevTools window.",
       disabledNote:
         "Developer options are off. Enable the switch to use DevTools.",
     },
     data: {
       manage: "Settings management",
-      manageDesc:
-        "Export, import or reset your settings. Import accepts this app's settings JSON only.",
       export: "Export settings",
       exportTitle: "Export settings",
       exportOk: "Settings exported",
@@ -844,8 +657,6 @@ export default {
     about: {
       page: "About & updates",
       checkUpdates: "Check for updates",
-      checkUpdatesDesc:
-        "Check for a new version now. The silent startup check can be turned off under General → Window & Startup.",
       upToDate: "You are on the latest version",
       updateAvailable:
         "New version v{version} is available — download it from GitHub Releases.",
@@ -899,8 +710,6 @@ export default {
       latest: "Latest v{version}",
       installedVer: "Installed v{version}",
       cacheTtl: "Cache lifetime",
-      cacheTtlDesc:
-        "The market uses its local cache first and only refetches once it expires.",
       importZip: "Install from ZIP",
       zipOk: "Installed “{name}” from ZIP",
       ttl: {
@@ -920,17 +729,13 @@ export default {
     },
     network: {
       proxy: "Proxy",
-      proxyDesc: "Proxy source used for marketplace and update requests.",
       proxySystem: "System",
       proxyEnv: "Env vars",
       proxyEnvHint:
         "Reads HTTP_PROXY / HTTPS_PROXY / ALL_PROXY; falls back to system when unset.",
       proxyOff: "None",
       ghProxy: "GitHub acceleration",
-      ghProxyDesc:
-        "Rewrite GitHub download URLs through a gh-proxy mirror for faster access.",
       ghProxyHost: "Mirror",
-      ghProxyHostDesc: "Pick a preset mirror, or enter a custom gh-proxy URL.",
       ghProxyHostInvalid:
         "Enter a valid address, e.g. ghfast.top or https://ghfast.top",
       ghProxyCustom: "Custom",

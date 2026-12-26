@@ -16,7 +16,6 @@ export interface SettingsRowBindings {
   languageOptions: RefLike<ColOption[]>;
   closeMode: RefLike<string>;
   closeModeOptions: RefLike<ColOption[]>;
-  closeModeHint: () => string;
   showWelcome: RefLike<boolean>;
   rememberWindow: RefLike<boolean>;
   customTitleBar: RefLike<boolean>;
@@ -33,14 +32,12 @@ export interface SettingsRowBindings {
   gridMetronome: RefLike<boolean>;
   beatOverlap: RefLike<string>;
   beatOverlapOptions: RefLike<ColOption[]>;
-  beatOverlapHint: () => string;
   beatAccent: RefLike<boolean>;
   beatAccentGain: RefLike<number>;
   outputProtection: RefLike<boolean>;
   alignDecimals: RefLike<number>;
   alignRounding: RefLike<string>;
   alignRoundingOptions: RefLike<ColOption[]>;
-  alignRoundingHint: () => string;
   autoSave: RefLike<boolean>;
   autoSaveMinutes: RefLike<number>;
   defaultGridDiv: RefLike<number>;
@@ -73,7 +70,6 @@ export interface SettingsRowBindings {
   analysisWindowMinutes: RefLike<number>;
   stretchEngine: RefLike<string>;
   stretchEngineOptions: RefLike<ColOption[]>;
-  stretchEngineHint: () => string;
   stretchCacheMb: RefLike<number>;
   gridAutoHide: RefLike<boolean>;
   bpmSegmentColors: RefLike<boolean>;
@@ -123,7 +119,6 @@ export function buildFieldGroups(
     languageOptions,
     closeMode,
     closeModeOptions,
-    closeModeHint,
     showWelcome,
     rememberWindow,
     customTitleBar,
@@ -140,14 +135,12 @@ export function buildFieldGroups(
     gridMetronome,
     beatOverlap,
     beatOverlapOptions,
-    beatOverlapHint,
     beatAccent,
     beatAccentGain,
     outputProtection,
     alignDecimals,
     alignRounding,
     alignRoundingOptions,
-    alignRoundingHint,
     autoSave,
     autoSaveMinutes,
     defaultGridDiv,
@@ -180,7 +173,6 @@ export function buildFieldGroups(
     analysisWindowMinutes,
     stretchEngine,
     stretchEngineOptions,
-    stretchEngineHint,
     stretchCacheMb,
     gridAutoHide,
     bpmSegmentColors,
@@ -233,11 +225,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "closeMode",
             col: true,
-            control: radio(
-              closeMode,
-              () => closeModeOptions.value,
-              closeModeHint,
-            ),
+            control: radio(closeMode, () => closeModeOptions.value),
           },
         ],
       },
@@ -481,11 +469,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "alignRounding",
             col: true,
-            control: radio(
-              alignRounding,
-              () => alignRoundingOptions.value,
-              alignRoundingHint,
-            ),
+            control: radio(alignRounding, () => alignRoundingOptions.value),
           },
         ],
       },
@@ -512,7 +496,6 @@ export function buildFieldGroups(
       {
         key: "analysis",
         rows: [
-          { kind: "custom", id: "audio.tagline" },
           { kind: "field", key: "autoBpm", control: sw(audioAutoBpm) },
           { kind: "field", key: "autoBeats", control: sw(audioAutoBeats) },
           { kind: "field", key: "loopDetect", control: sw(audioLoopDetect) },
@@ -541,11 +524,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "beatOverlap",
             col: true,
-            control: radio(
-              beatOverlap,
-              () => beatOverlapOptions.value,
-              beatOverlapHint,
-            ),
+            control: radio(beatOverlap, () => beatOverlapOptions.value),
           },
           { kind: "field", key: "beatAccent", control: sw(beatAccent) },
           {
@@ -570,11 +549,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "stretchEngine",
             col: true,
-            control: radio(
-              stretchEngine,
-              () => stretchEngineOptions.value,
-              stretchEngineHint,
-            ),
+            control: radio(stretchEngine, () => stretchEngineOptions.value),
           },
           {
             kind: "field",
