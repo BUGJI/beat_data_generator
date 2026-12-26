@@ -17,7 +17,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ selectGroup: [key: string] }>();
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 
 const groupItems = computed(() =>
   props.groups.map((g) => ({
@@ -65,11 +65,6 @@ function rowKey(row: RowDef): string {
       <SettingsFieldRow
         v-else-if="row.kind === 'field'"
         :label="t(`settings.${catKey}.${row.key}`)"
-        :desc="
-          te(`settings.${catKey}.${row.key}Desc`)
-            ? t(`settings.${catKey}.${row.key}Desc`)
-            : undefined
-        "
         :unit="
           row.control.type === 'number' && row.control.unitKey
             ? t(`settings.${catKey}.${row.control.unitKey}`)
@@ -84,13 +79,6 @@ function rowKey(row: RowDef): string {
     <template v-if="preview" #aside>
       <div class="sub-head">{{ t("settings.preview.title") }}</div>
       <component :is="preview" :cat="catKey" />
-      <p class="muted preview-hint">{{ t("settings.preview.hint") }}</p>
     </template>
   </SettingsPage>
 </template>
-
-<style scoped>
-.preview-hint {
-  margin: var(--bdg-space-tight) 0 0;
-}
-</style>

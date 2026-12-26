@@ -117,7 +117,6 @@ async function testProxies(): Promise<void> {
     <div class="field-row col">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.proxy") }}</span>
-        <span class="field-desc">{{ t("settings.network.proxyDesc") }}</span>
       </div>
       <UiRadioGroup
         :model-value="settings.settings.proxyMode"
@@ -136,7 +135,6 @@ async function testProxies(): Promise<void> {
     <div class="field-row">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.ghProxy") }}</span>
-        <span class="field-desc">{{ t("settings.network.ghProxyDesc") }}</span>
       </div>
       <UiSwitch
         :model-value="settings.settings.githubProxy"
@@ -149,9 +147,6 @@ async function testProxies(): Promise<void> {
     <div v-if="settings.settings.githubProxy" class="field-row col">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.ghProxyHost") }}</span>
-        <span class="field-desc">{{
-          t("settings.network.ghProxyHostDesc")
-        }}</span>
       </div>
       <div class="ghproxy-list">
         <button

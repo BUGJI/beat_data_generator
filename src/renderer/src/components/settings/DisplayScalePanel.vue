@@ -55,7 +55,6 @@ onBeforeUnmount(() => {
 <template>
   <AppearanceSliderRow
     :label="t('settings.display.scale.uiZoom')"
-    :desc="t('settings.display.scale.uiZoomDesc')"
     :model-value="uiZoomDraft"
     :min="75"
     :max="150"
@@ -68,7 +67,6 @@ onBeforeUnmount(() => {
 
   <AppearanceSliderRow
     :label="t('settings.display.scale.uiFontScale')"
-    :desc="t('settings.display.scale.uiFontScaleDesc')"
     :model-value="uiFontScale"
     :min="85"
     :max="150"

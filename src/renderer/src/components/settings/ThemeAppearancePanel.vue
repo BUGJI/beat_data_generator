@@ -104,9 +104,6 @@ const uiShadow = computed({
       <span class="field-name">{{
         t("settings.display.appearance.bgImage")
       }}</span>
-      <span class="field-desc">{{
-        t("settings.display.appearance.bgImageDesc")
-      }}</span>
     </div>
     <div class="bg-pick">
       <span
@@ -145,9 +142,6 @@ const uiShadow = computed({
         <span class="field-name">{{
           t("settings.display.appearance.bgFit")
         }}</span>
-        <span class="field-desc">{{
-          t("settings.display.appearance.bgFitDesc")
-        }}</span>
       </div>
       <UiRadioGroup
         :model-value="backgroundFit"
@@ -159,7 +153,6 @@ const uiShadow = computed({
 
     <AppearanceSliderRow
       :label="t('settings.display.appearance.bgBlur')"
-      :desc="t('settings.display.appearance.bgBlurDesc')"
       :model-value="backgroundBlur"
       :min="0"
       :max="40"
@@ -171,7 +164,6 @@ const uiShadow = computed({
 
     <AppearanceSliderRow
       :label="t('settings.display.appearance.bgDim')"
-      :desc="t('settings.display.appearance.bgDimDesc')"
       :model-value="backgroundDim"
       :min="0"
       :max="100"
@@ -184,7 +176,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.surfaceOpacity')"
-    :desc="t('settings.display.appearance.surfaceOpacityDesc')"
     :model-value="surfaceOpacity"
     :min="20"
     :max="100"
@@ -199,9 +190,6 @@ const uiShadow = computed({
       <span class="field-name">{{
         t("settings.display.appearance.uiBlur")
       }}</span>
-      <span class="field-desc">{{
-        t("settings.display.appearance.uiBlurDesc")
-      }}</span>
     </div>
     <UiSwitch
       :model-value="uiBlur"
@@ -215,7 +203,6 @@ const uiShadow = computed({
   <AppearanceSliderRow
     v-if="uiBlur && !simpleMode"
     :label="t('settings.display.appearance.uiBlurAmount')"
-    :desc="t('settings.display.appearance.uiBlurAmountDesc')"
     :model-value="uiBlurAmount"
     :min="0"
     :max="24"
@@ -227,7 +214,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.uiRadius')"
-    :desc="t('settings.display.appearance.uiRadiusDesc')"
     :model-value="uiRadius"
     :min="0"
     :max="20"
@@ -239,7 +225,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.uiShadow')"
-    :desc="t('settings.display.appearance.uiShadowDesc')"
     :model-value="uiShadow"
     :min="0"
     :max="100"

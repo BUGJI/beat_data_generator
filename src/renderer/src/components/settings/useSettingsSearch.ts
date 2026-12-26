@@ -7,7 +7,6 @@ import { animationsEnabled } from "../../services/motion";
 
 type Hit = SearchEntry & {
   label: string;
-  desc: string;
   /** False when a showIf gate currently hides the row. */
   available: boolean;
 };
@@ -25,7 +24,7 @@ export function useSettingsSearch(opts: {
 }) {
   const rows = useSettingsRowsStore();
   const { simpleMode, uiMotion } = storeToRefs(rows);
-  const { t, te } = useI18n();
+  const { t } = useI18n();
 
   const search = ref("");
   const activeIndex = ref(0);
@@ -49,21 +48,13 @@ export function useSettingsSearch(opts: {
       if (simpleMode.value && entry.expert) continue;
       const key = labelKeyOf(entry);
       const label = t(key);
-      const descKey = `${key}Desc`;
-      const desc = te(descKey) ? t(descKey) : "";
-      const haystack = [
-        label,
-        desc,
-        catLabel(entry.cat),
-        ...(entry.keywords ?? []),
-      ]
+      const haystack = [label, catLabel(entry.cat), ...(entry.keywords ?? [])]
         .join(" ")
         .toLowerCase();
       if (haystack.includes(q))
         hits.push({
           ...entry,
           label,
-          desc,
           available: !entry.visible || entry.visible(),
         });
     }
