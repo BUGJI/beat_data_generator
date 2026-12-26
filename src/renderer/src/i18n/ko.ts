@@ -79,6 +79,12 @@ export default {
   toolbar: {
     unsavedDot: "저장 안 됨",
   },
+  titleBar: {
+    minimize: "최소화",
+    maximize: "최대화",
+    restore: "이전 크기로 복원",
+    close: "닫기",
+  },
   sidebar: {
     project: "프로젝트",
     song: "노래",
@@ -412,6 +418,14 @@ export default {
       rememberWindow: "창 크기와 위치 기억",
       rememberWindowDesc:
         "마지막 창 크기와 최대화 상태를 기억해 재시작 시 복원해요",
+      customTitleBar: "사용자 지정 제목 표시줄(시스템 제목 표시줄 숨기기)",
+      customTitleBarDesc:
+        "시스템 제목 표시줄 대신 창 제목 표시줄과 최소화 / 최대화 / 닫기 버튼을 앱이 직접 그려요(macOS는 시스템 신호등 버튼 유지). 전환 시 창을 다시 만들고 현재 프로젝트 복원을 시도해요.",
+      titleBarShowAppName: "제목 표시줄에 앱 이름 표시",
+      titleBarShowAppNameDesc:
+        "사용자 지정 제목 표시줄의 아이콘 옆에 앱 이름을 표시해요. 끄면 앱 아이콘만 표시해요.",
+      customTitleBarApplyFailed:
+        "현재 프로젝트를 창 다시 불러오기에 대비하지 못해 제목 표시줄을 전환할 수 없어요.",
       checkUpdates: "시작할 때 조용히 업데이트 확인",
       checkUpdatesDesc:
         "시작할 때 새 버전을 조용히 확인하고, 발견되면 다운로드 페이지를 여는 알림을 보여줘요.",

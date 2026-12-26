@@ -17,7 +17,7 @@ import {
   History,
   LayoutGrid,
   LibraryBig,
-  Maximize,
+  MoveHorizontal,
   Pencil,
   Redo2,
   RotateCcwClock,
@@ -66,6 +66,9 @@ import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiTooltip from "./ui/UiTooltip.vue";
 import { isGlassTheme } from "../theme-mode";
+import appIconUrl from "../assets/app-icon.png";
+import { useWindowChrome } from "../composables/useWindowChrome";
+import TitleBarControls from "./TitleBarControls.vue";
 
 const { t } = useI18n();
 const isGlass = isGlassTheme();
@@ -73,6 +76,11 @@ const project = useProjectStore();
 const view = useViewStore();
 const settings = useSettingsStore();
 const ui = useUiStore();
+const { chrome, control, hasCustomTitleBar, isMac, isRestore } =
+  useWindowChrome();
+const appName = computed(
+  () => settings.settings.appName.trim() || t("app.name"),
+);
 
 interface PluginMenuChild {
   kind: "action" | "panel";
@@ -255,6 +263,25 @@ function onFit(): void {
   fitZoom(window.innerWidth * 0.62);
 }
 
+/**
+ * Draggable regions swallow pointer events, so Electron handles double-click
+ * on the empty bar natively. This catches double-clicks that land on the
+ * non-drag gaps inside the menu / action clusters and keeps the behaviour
+ * consistent across the whole bar (macOS keeps its system double-click pref).
+ */
+function onHeaderDblClick(e: MouseEvent): void {
+  if (!hasCustomTitleBar || isMac || chrome.value.fullscreen) return;
+  if (e.button !== 0) return;
+  const target = e.target as Element | null;
+  if (
+    target?.closest(
+      "button, a, input, textarea, select, [role='menu'], [role='menubar']",
+    )
+  )
+    return;
+  control("toggleMaximize");
+}
+
 const zoomInDisabled = computed(() => view.pxPerSec >= MAX_PX_PER_SEC);
 const zoomOutDisabled = computed(() => view.pxPerSec <= MIN_PX_PER_SEC);
 
@@ -274,309 +301,369 @@ onMounted(() => {
 </script>
 
 <template>
-  <header class="topbar">
-    <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
-      <template #trigger>
-        <button
-          class="menu-btn"
-          :class="{ 'liquid-glass': isGlass }"
-          :data-liquid-clear="isGlass ? '' : undefined"
-          :data-liquid-morph="isGlass ? '' : undefined"
-        >
-          <FilePlus class="size-3.5" />{{ t("menu.file") }}
-          <ChevronDown v-if="!isGlass" class="caret" />
-        </button>
-      </template>
-      <UiDropdownItem value="new">
-        <FilePlus class="size-3.5" />{{ t("menu.new") }}
-      </UiDropdownItem>
-      <UiDropdownItem value="open-project">
-        <FolderOpen class="size-3.5" />{{ t("menu.openProject") }}
-        <span class="kbd">Ctrl+O</span>
-      </UiDropdownItem>
-      <UiDropdownItem v-if="recoveryAvailable" value="recover-unsaved">
-        <RotateCcwClock v-if="isGlass" class="size-3.5" /><History
-          v-else
-          class="size-3.5"
-        />{{ t("menu.recoverUnsaved") }}
-      </UiDropdownItem>
-      <UiDropdownItem value="open-audio">
-        <FileDown class="size-3.5" />{{ t("menu.openAudio") }}
-        <span class="kbd">Ctrl+Shift+O</span>
-      </UiDropdownItem>
-      <UiDropdownItem
-        v-for="(r, i) in recents"
-        :key="r.path"
-        :value="`recent-${i}`"
-      >
-        <Files class="size-3.5" />
-        <span class="recent-title" :title="r.path">{{ r.title }}</span>
-      </UiDropdownItem>
-      <UiDropdownItem v-if="!recents.length" value="no-recent" disabled>
-        <span class="recent-empty">{{ t("menu.noRecent") }}</span>
-      </UiDropdownItem>
-      <UiDropdownSeparator />
-      <UiDropdownItem value="save">
-        <FileText class="size-3.5" />{{ t("menu.saveProject") }}
-        <span class="kbd">Ctrl+S</span>
-      </UiDropdownItem>
-      <UiDropdownItem value="save-as">
-        <Copy class="size-3.5" />{{ t("menu.saveProjectAs") }}
-        <span class="kbd">Ctrl+Shift+S</span>
-      </UiDropdownItem>
-      <template v-if="pluginImporters.length">
-        <UiDropdownSeparator />
-        <UiDropdownLabel>{{ t("menu.import") }}</UiDropdownLabel>
-        <UiDropdownItem
-          v-for="im in pluginImporters"
-          :key="`imp-${im.uid}`"
-          :value="`imp-${im.uid}`"
-        >
-          <FileDown class="size-3.5" />
-          <span class="plug-label">{{ localeText(im.def.label) }}</span>
-        </UiDropdownItem>
-      </template>
-    </UiMenu>
-
-    <UiMenu @select="onCmd" @update:open="(v: boolean) => v && historyNonce++">
-      <template #trigger>
-        <button
-          class="menu-btn"
-          :class="{ 'liquid-glass': isGlass }"
-          :data-liquid-clear="isGlass ? '' : undefined"
-          :data-liquid-morph="isGlass ? '' : undefined"
-        >
-          <Pencil class="size-3.5" />{{ t("menu.edit") }}
-          <ChevronDown v-if="!isGlass" class="caret" />
-        </button>
-      </template>
-      <UiDropdownItem value="undo" :disabled="undoDisabled">
-        <Undo2 class="size-3.5" />{{ t("menu.undo") }}
-        <span class="kbd">Ctrl+Z</span>
-      </UiDropdownItem>
-      <UiDropdownItem value="redo" :disabled="redoDisabled">
-        <Redo2 class="size-3.5" />{{ t("menu.redo") }}
-        <span class="kbd">Ctrl+Shift+Z</span>
-      </UiDropdownItem>
-      <UiDropdownSeparator />
-      <UiDropdownItem value="cut">
-        <Scissors class="size-3.5" />{{ t("menu.cut") }}
-        <span class="kbd">Ctrl+X</span>
-      </UiDropdownItem>
-      <UiDropdownItem value="copy">
-        <Copy class="size-3.5" />{{ t("menu.copy") }}
-        <span class="kbd">Ctrl+C</span>
-      </UiDropdownItem>
-      <UiDropdownItem value="paste">
-        <Files class="size-3.5" />{{ t("menu.paste") }}
-        <span class="kbd">Ctrl+V</span>
-      </UiDropdownItem>
-    </UiMenu>
-
-    <UiMenu @select="onCmd">
-      <template #trigger>
-        <button
-          class="menu-btn"
-          :class="{ 'liquid-glass': isGlass }"
-          :data-liquid-clear="isGlass ? '' : undefined"
-          :data-liquid-morph="isGlass ? '' : undefined"
-        >
-          <SquareDashedMousePointer class="size-3.5" />{{ t("menu.select") }}
-          <ChevronDown v-if="!isGlass" class="caret" />
-        </button>
-      </template>
-      <UiDropdownItem value="select-all">
-        <SquareDashedMousePointer class="size-3.5" />{{ t("menu.selectAll") }}
-      </UiDropdownItem>
-    </UiMenu>
-
-    <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
-      <template #trigger>
-        <button
-          class="menu-btn"
-          :class="{ 'liquid-glass': isGlass }"
-          :data-liquid-clear="isGlass ? '' : undefined"
-          :data-liquid-morph="isGlass ? '' : undefined"
-        >
-          <LayoutGrid class="size-3.5" />{{ t("menu.plugins") }}
-          <ChevronDown v-if="!isGlass" class="caret" />
-        </button>
-      </template>
-      <template v-for="g in pluginMenu" :key="g.pluginId">
-        <UiDropdownLabel>{{ g.name }}</UiDropdownLabel>
-        <UiDropdownItem
-          v-for="ch in g.children"
-          :key="`${g.pluginId}-${ch.uid}`"
-          :value="(ch.kind === 'action' ? 'a' : 'p') + ch.uid"
-          :class="{ 'plug-open': ch.kind === 'panel' && ch.open }"
-        >
-          <CircleDot
-            v-if="ch.kind === 'panel' && ch.open"
-            class="plug-check size-3.5"
-          />
-          <Circle v-else-if="ch.kind === 'panel'" class="plug-check size-3.5" />
-          <ChevronRight v-else class="plug-check size-3.5" />
-          <span class="plug-label">{{ ch.label }}</span>
-        </UiDropdownItem>
-      </template>
-    </UiMenu>
-
-    <UiMenu @select="onCmd">
-      <template #trigger>
-        <button
-          class="menu-btn"
-          :class="{ 'liquid-glass': isGlass }"
-          :data-liquid-clear="isGlass ? '' : undefined"
-          :data-liquid-morph="isGlass ? '' : undefined"
-        >
-          <Download class="size-3.5" />{{ t("menu.exportMenu") }}
-          <ChevronDown v-if="!isGlass" class="caret" />
-        </button>
-      </template>
-      <UiDropdownItem value="export">
-        <Download class="size-3.5" />{{ t("menu.export") }}
-      </UiDropdownItem>
-      <UiDropdownItem value="export-edl">
-        <LibraryBig class="size-3.5" />{{ t("menu.exportEdl") }}
-      </UiDropdownItem>
-      <template v-if="pluginExporters.length">
-        <UiDropdownSeparator />
-        <UiDropdownLabel>{{ t("menu.pluginExports") }}</UiDropdownLabel>
-        <UiDropdownItem
-          v-for="ex in pluginExporters"
-          :key="`exp-${ex.uid}`"
-          :value="`exp-${ex.uid}`"
-        >
-          <Download class="size-3.5" />
-          <span class="plug-label">{{ localeText(ex.def.label) }}</span>
-        </UiDropdownItem>
-      </template>
-    </UiMenu>
-
-    <span
-      v-if="project.dirty"
-      class="top-dirty"
-      :title="t('toolbar.unsavedDot')"
+  <header
+    class="topbar"
+    :class="{
+      'is-custom-frame': hasCustomTitleBar,
+      'is-blurred': hasCustomTitleBar && !chrome.focused,
+      'is-fullscreen': hasCustomTitleBar && chrome.fullscreen,
+      'platform-darwin': hasCustomTitleBar && isMac,
+    }"
+    @dblclick="onHeaderDblClick"
+  >
+    <div
+      v-if="hasCustomTitleBar && !chrome.fullscreen"
+      class="titlebar-brand"
+      :class="{ 'has-title': settings.settings.titleBarShowAppName }"
     >
-      <span class="top-dirty-dot" aria-hidden="true" />
-      {{ t("toolbar.unsavedDot") }}
-    </span>
+      <img class="titlebar-icon" :src="appIconUrl" alt="" draggable="false" />
+      <span
+        v-if="settings.settings.titleBarShowAppName"
+        class="titlebar-title"
+        :title="appName"
+        >{{ appName }}</span
+      >
+    </div>
+    <div class="topbar-menus">
+      <UiMenu @select="onCmd" @update:open="(v: boolean) => v && loadRecents()">
+        <template #trigger>
+          <button
+            class="menu-btn"
+            :class="{ 'liquid-glass': isGlass }"
+            :data-liquid-clear="isGlass ? '' : undefined"
+            :data-liquid-morph="isGlass ? '' : undefined"
+            :aria-label="t('menu.file')"
+            :title="t('menu.file')"
+          >
+            <FilePlus class="size-3.5" /><span class="menu-label">{{
+              t("menu.file")
+            }}</span>
+            <ChevronDown class="caret" />
+          </button>
+        </template>
+        <UiDropdownItem value="new">
+          <FilePlus class="size-3.5" />{{ t("menu.new") }}
+        </UiDropdownItem>
+        <UiDropdownItem value="open-project">
+          <FolderOpen class="size-3.5" />{{ t("menu.openProject") }}
+          <span class="kbd">Ctrl+O</span>
+        </UiDropdownItem>
+        <UiDropdownItem v-if="recoveryAvailable" value="recover-unsaved">
+          <RotateCcwClock v-if="isGlass" class="size-3.5" /><History
+            v-else
+            class="size-3.5"
+          />{{ t("menu.recoverUnsaved") }}
+        </UiDropdownItem>
+        <UiDropdownItem value="open-audio">
+          <FileDown class="size-3.5" />{{ t("menu.openAudio") }}
+          <span class="kbd">Ctrl+Shift+O</span>
+        </UiDropdownItem>
+        <UiDropdownItem
+          v-for="(r, i) in recents"
+          :key="r.path"
+          :value="`recent-${i}`"
+        >
+          <Files class="size-3.5" />
+          <span class="recent-title" :title="r.path">{{ r.title }}</span>
+        </UiDropdownItem>
+        <UiDropdownItem v-if="!recents.length" value="no-recent" disabled>
+          <span class="recent-empty">{{ t("menu.noRecent") }}</span>
+        </UiDropdownItem>
+        <UiDropdownSeparator />
+        <UiDropdownItem value="save">
+          <FileText class="size-3.5" />{{ t("menu.saveProject") }}
+          <span class="kbd">Ctrl+S</span>
+        </UiDropdownItem>
+        <UiDropdownItem value="save-as">
+          <Copy class="size-3.5" />{{ t("menu.saveProjectAs") }}
+          <span class="kbd">Ctrl+Shift+S</span>
+        </UiDropdownItem>
+        <template v-if="pluginImporters.length">
+          <UiDropdownSeparator />
+          <UiDropdownLabel>{{ t("menu.import") }}</UiDropdownLabel>
+          <UiDropdownItem
+            v-for="im in pluginImporters"
+            :key="`imp-${im.uid}`"
+            :value="`imp-${im.uid}`"
+          >
+            <FileDown class="size-3.5" />
+            <span class="plug-label">{{ localeText(im.def.label) }}</span>
+          </UiDropdownItem>
+        </template>
+      </UiMenu>
 
-    <div class="grow" />
+      <UiMenu
+        @select="onCmd"
+        @update:open="(v: boolean) => v && historyNonce++"
+      >
+        <template #trigger>
+          <button
+            class="menu-btn"
+            :class="{ 'liquid-glass': isGlass }"
+            :data-liquid-clear="isGlass ? '' : undefined"
+            :data-liquid-morph="isGlass ? '' : undefined"
+            :aria-label="t('menu.edit')"
+            :title="t('menu.edit')"
+          >
+            <Pencil class="size-3.5" /><span class="menu-label">{{
+              t("menu.edit")
+            }}</span>
+            <ChevronDown class="caret" />
+          </button>
+        </template>
+        <UiDropdownItem value="undo" :disabled="undoDisabled">
+          <Undo2 class="size-3.5" />{{ t("menu.undo") }}
+          <span class="kbd">Ctrl+Z</span>
+        </UiDropdownItem>
+        <UiDropdownItem value="redo" :disabled="redoDisabled">
+          <Redo2 class="size-3.5" />{{ t("menu.redo") }}
+          <span class="kbd">Ctrl+Shift+Z</span>
+        </UiDropdownItem>
+        <UiDropdownSeparator />
+        <UiDropdownItem value="cut">
+          <Scissors class="size-3.5" />{{ t("menu.cut") }}
+          <span class="kbd">Ctrl+X</span>
+        </UiDropdownItem>
+        <UiDropdownItem value="copy">
+          <Copy class="size-3.5" />{{ t("menu.copy") }}
+          <span class="kbd">Ctrl+C</span>
+        </UiDropdownItem>
+        <UiDropdownItem value="paste">
+          <Files class="size-3.5" />{{ t("menu.paste") }}
+          <span class="kbd">Ctrl+V</span>
+        </UiDropdownItem>
+      </UiMenu>
 
-    <template v-if="isGlass">
-      <div class="zoom-group" role="group">
-        <button
-          type="button"
-          class="zoom-glass liquid-glass"
-          aria-hidden="true"
-          tabindex="-1"
-          data-liquid-delegate=".zoom-btn"
-          data-liquid-move=".zoom-icons"
-          data-liquid-clear
-        />
-        <div class="zoom-icons">
-          <UiTooltip :content="t('menu.zoomOut')">
+      <UiMenu @select="onCmd">
+        <template #trigger>
+          <button
+            class="menu-btn"
+            :class="{ 'liquid-glass': isGlass }"
+            :data-liquid-clear="isGlass ? '' : undefined"
+            :data-liquid-morph="isGlass ? '' : undefined"
+            :aria-label="t('menu.select')"
+            :title="t('menu.select')"
+          >
+            <SquareDashedMousePointer class="size-3.5" /><span
+              class="menu-label"
+              >{{ t("menu.select") }}</span
+            >
+            <ChevronDown class="caret" />
+          </button>
+        </template>
+        <UiDropdownItem value="select-all">
+          <SquareDashedMousePointer class="size-3.5" />{{ t("menu.selectAll") }}
+        </UiDropdownItem>
+      </UiMenu>
+
+      <UiMenu v-if="pluginMenu.length" @select="onPluginCmd">
+        <template #trigger>
+          <button
+            class="menu-btn"
+            :class="{ 'liquid-glass': isGlass }"
+            :data-liquid-clear="isGlass ? '' : undefined"
+            :data-liquid-morph="isGlass ? '' : undefined"
+            :aria-label="t('menu.plugins')"
+            :title="t('menu.plugins')"
+          >
+            <LayoutGrid class="size-3.5" /><span class="menu-label">{{
+              t("menu.plugins")
+            }}</span>
+            <ChevronDown class="caret" />
+          </button>
+        </template>
+        <template v-for="g in pluginMenu" :key="g.pluginId">
+          <UiDropdownLabel>{{ g.name }}</UiDropdownLabel>
+          <UiDropdownItem
+            v-for="ch in g.children"
+            :key="`${g.pluginId}-${ch.uid}`"
+            :value="(ch.kind === 'action' ? 'a' : 'p') + ch.uid"
+            :class="{ 'plug-open': ch.kind === 'panel' && ch.open }"
+          >
+            <CircleDot
+              v-if="ch.kind === 'panel' && ch.open"
+              class="plug-check size-3.5"
+            />
+            <Circle
+              v-else-if="ch.kind === 'panel'"
+              class="plug-check size-3.5"
+            />
+            <ChevronRight v-else class="plug-check size-3.5" />
+            <span class="plug-label">{{ ch.label }}</span>
+          </UiDropdownItem>
+        </template>
+      </UiMenu>
+
+      <UiMenu @select="onCmd">
+        <template #trigger>
+          <button
+            class="menu-btn"
+            :class="{ 'liquid-glass': isGlass }"
+            :data-liquid-clear="isGlass ? '' : undefined"
+            :data-liquid-morph="isGlass ? '' : undefined"
+            :aria-label="t('menu.exportMenu')"
+            :title="t('menu.exportMenu')"
+          >
+            <Download class="size-3.5" /><span class="menu-label">{{
+              t("menu.exportMenu")
+            }}</span>
+            <ChevronDown class="caret" />
+          </button>
+        </template>
+        <UiDropdownItem value="export">
+          <Download class="size-3.5" />{{ t("menu.export") }}
+        </UiDropdownItem>
+        <UiDropdownItem value="export-edl">
+          <LibraryBig class="size-3.5" />{{ t("menu.exportEdl") }}
+        </UiDropdownItem>
+        <template v-if="pluginExporters.length">
+          <UiDropdownSeparator />
+          <UiDropdownLabel>{{ t("menu.pluginExports") }}</UiDropdownLabel>
+          <UiDropdownItem
+            v-for="ex in pluginExporters"
+            :key="`exp-${ex.uid}`"
+            :value="`exp-${ex.uid}`"
+          >
+            <Download class="size-3.5" />
+            <span class="plug-label">{{ localeText(ex.def.label) }}</span>
+          </UiDropdownItem>
+        </template>
+      </UiMenu>
+    </div>
+
+    <div class="grow">
+      <span
+        v-if="project.dirty"
+        class="top-dirty"
+        :title="t('toolbar.unsavedDot')"
+      >
+        <span class="top-dirty-dot" aria-hidden="true" />
+        <span class="top-dirty-label">{{ t("toolbar.unsavedDot") }}</span>
+      </span>
+    </div>
+
+    <div class="topbar-actions">
+      <template v-if="isGlass">
+        <div class="zoom-group" role="group">
+          <button
+            type="button"
+            class="zoom-glass liquid-glass"
+            aria-hidden="true"
+            tabindex="-1"
+            data-liquid-delegate=".zoom-btn"
+            data-liquid-move=".zoom-icons"
+            data-liquid-clear
+          />
+          <div class="zoom-icons">
+            <UiTooltip :content="t('menu.zoomOut')">
+              <button
+                type="button"
+                class="zoom-btn"
+                :disabled="zoomOutDisabled"
+                @click="zoomBy(1 / 1.3)"
+              >
+                <ZoomOut />
+              </button>
+            </UiTooltip>
+            <UiTooltip :content="t('menu.zoomIn')">
+              <button
+                type="button"
+                class="zoom-btn"
+                :disabled="zoomInDisabled"
+                @click="zoomBy(1.3)"
+              >
+                <ZoomIn />
+              </button>
+            </UiTooltip>
+            <UiTooltip :content="t('menu.zoomFit')">
+              <button type="button" class="zoom-btn" @click="onFit">
+                <MoveHorizontal />
+              </button>
+            </UiTooltip>
+          </div>
+        </div>
+
+        <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
+          <UiTooltip :content="t('settings.cats.audio')">
             <button
               type="button"
-              class="zoom-btn"
-              :disabled="zoomOutDisabled"
-              @click="zoomBy(1 / 1.3)"
+              class="ana-btn liquid-glass"
+              :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
+              :aria-pressed="ui.analysisOpen"
+              data-liquid-hover
+              data-liquid-clear
+              @click="ui.analysisOpen = !ui.analysisOpen"
             >
-              <ZoomOut />
-            </button>
-          </UiTooltip>
-          <UiTooltip :content="t('menu.zoomIn')">
-            <button
-              type="button"
-              class="zoom-btn"
-              :disabled="zoomInDisabled"
-              @click="zoomBy(1.3)"
-            >
-              <ZoomIn />
-            </button>
-          </UiTooltip>
-          <UiTooltip :content="t('menu.zoomFit')">
-            <button type="button" class="zoom-btn" @click="onFit">
-              <Maximize />
+              <Activity />
             </button>
           </UiTooltip>
         </div>
-      </div>
 
-      <div v-if="settings.settings.audioPanel" class="tb-plain" role="group">
-        <UiTooltip :content="t('settings.cats.audio')">
-          <button
-            type="button"
-            class="ana-btn liquid-glass"
-            :class="{ on: ui.analysisOpen, 'liquid-tinted': ui.analysisOpen }"
-            :aria-pressed="ui.analysisOpen"
-            data-liquid-hover
-            data-liquid-clear
+        <div class="tb-plain" role="group">
+          <UiTooltip :content="t('settings.title')">
+            <button
+              type="button"
+              class="help-btn liquid-glass"
+              data-liquid-hover
+              data-liquid-clear
+              @click="setSettingsOpen(true)"
+            >
+              <Settings />
+            </button>
+          </UiTooltip>
+        </div>
+      </template>
+      <template v-else>
+        <div class="zoom-group">
+          <UiTooltip :content="t('menu.zoomOut')">
+            <UiButton
+              size="sm"
+              :disabled="zoomOutDisabled"
+              @click="zoomBy(1 / 1.3)"
+            >
+              <ZoomOut class="size-4" />
+            </UiButton>
+          </UiTooltip>
+          <UiTooltip :content="t('menu.zoomIn')">
+            <UiButton size="sm" :disabled="zoomInDisabled" @click="zoomBy(1.3)">
+              <ZoomIn class="size-4" />
+            </UiButton>
+          </UiTooltip>
+          <UiTooltip :content="t('menu.zoomFit')">
+            <UiButton size="sm" @click="onFit">
+              <MoveHorizontal class="size-4" />
+            </UiButton>
+          </UiTooltip>
+        </div>
+
+        <UiTooltip
+          v-if="settings.settings.audioPanel"
+          :content="t('settings.cats.audio')"
+        >
+          <UiButton
+            class="ana-btn"
+            size="sm"
+            :variant="ui.analysisOpen ? 'soft' : 'ghost'"
             @click="ui.analysisOpen = !ui.analysisOpen"
           >
-            <Activity />
-          </button>
+            <Activity class="size-4" />
+          </UiButton>
         </UiTooltip>
-      </div>
 
-      <div class="tb-plain" role="group">
         <UiTooltip :content="t('settings.title')">
-          <button
-            type="button"
-            class="help-btn liquid-glass"
-            data-liquid-hover
-            data-liquid-clear
-            @click="setSettingsOpen(true)"
-          >
-            <Settings />
-          </button>
-        </UiTooltip>
-      </div>
-    </template>
-    <template v-else>
-      <div class="zoom-group">
-        <UiTooltip :content="t('menu.zoomOut')">
-          <UiButton
-            size="sm"
-            :disabled="zoomOutDisabled"
-            @click="zoomBy(1 / 1.3)"
-          >
-            <ZoomOut class="size-4" />
+          <UiButton class="help-btn" size="sm" @click="setSettingsOpen(true)">
+            <Settings class="size-4" />
           </UiButton>
         </UiTooltip>
-        <UiTooltip :content="t('menu.zoomIn')">
-          <UiButton size="sm" :disabled="zoomInDisabled" @click="zoomBy(1.3)">
-            <ZoomIn class="size-4" />
-          </UiButton>
-        </UiTooltip>
-        <UiTooltip :content="t('menu.zoomFit')">
-          <UiButton size="sm" @click="onFit">
-            <Maximize class="size-4" />
-          </UiButton>
-        </UiTooltip>
-      </div>
+      </template>
+    </div>
 
-      <UiTooltip
-        v-if="settings.settings.audioPanel"
-        :content="t('settings.cats.audio')"
-      >
-        <UiButton
-          class="ana-btn"
-          size="sm"
-          :variant="ui.analysisOpen ? 'soft' : 'ghost'"
-          @click="ui.analysisOpen = !ui.analysisOpen"
-        >
-          <Activity class="size-4" />
-        </UiButton>
-      </UiTooltip>
-
-      <UiTooltip :content="t('settings.title')">
-        <UiButton class="help-btn" size="sm" @click="setSettingsOpen(true)">
-          <Settings class="size-4" />
-        </UiButton>
-      </UiTooltip>
-    </template>
+    <TitleBarControls
+      v-if="hasCustomTitleBar && !isMac && !chrome.fullscreen"
+      :restore="isRestore"
+      :dimmed="!chrome.focused"
+      @control="control"
+    />
   </header>
 </template>
 
@@ -669,12 +756,26 @@ onMounted(() => {
   height: 15px;
   color: var(--bdg-accent);
 }
+:where(html[data-bdg-theme="glass"]) .menu-btn > svg.caret {
+  width: 12px;
+  height: 12px;
+  margin-left: -3px;
+  color: currentColor;
+  opacity: 0.55;
+}
 :where(html[data-bdg-theme="glass"]) .menu-btn:hover {
   background: rgb(var(--bdg-neutral) / 0.2);
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn:active {
   transform: scale(0.94);
   background: rgb(var(--bdg-neutral) / 0.26);
+}
+:where(html[data-bdg-theme="glass"]) .menu-btn:focus-visible,
+:where(html[data-bdg-theme="glass"]) .zoom-btn:focus-visible,
+:where(html[data-bdg-theme="glass"]) .ana-btn:focus-visible,
+:where(html[data-bdg-theme="glass"]) .help-btn:focus-visible {
+  outline: 2px solid var(--bdg-accent);
+  outline-offset: 2px;
 }
 :where(html[data-bdg-theme="glass"]) .menu-btn[data-state="open"] {
   background: rgb(var(--bdg-accent-rgb) / 0.18);
@@ -773,6 +874,10 @@ onMounted(() => {
 :where(html[data-bdg-theme="classic"]) .menu-btn:hover {
   background: rgb(var(--bdg-neutral) / 0.1);
 }
+:where(html[data-bdg-theme="classic"]) .menu-btn:focus-visible {
+  outline: 2px solid var(--bdg-accent);
+  outline-offset: 2px;
+}
 :where(html[data-bdg-theme="classic"]) .caret {
   width: 10px;
   height: 10px;
@@ -822,5 +927,144 @@ onMounted(() => {
   font-size: var(--bdg-fs-10-5);
   color: var(--bdg-text-dim);
   font-family: var(--bdg-font-mono);
+}
+
+/* ── Merged title bar (only while the OS frame is hidden) ─────────────── */
+.topbar.is-custom-frame {
+  -webkit-app-region: drag;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.topbar.is-custom-frame.is-fullscreen {
+  /* Native fullscreen has nothing to drag; keep toolbar controls clickable. */
+  -webkit-app-region: no-drag;
+}
+
+.topbar-menus,
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-micro);
+  flex: none;
+}
+
+/* The flexible middle doubles as the window drag area; the unsaved pill sits
+   centered there instead of crowding the Export menu. */
+.topbar .grow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.topbar.is-custom-frame .topbar-menus,
+.topbar.is-custom-frame .topbar-actions {
+  -webkit-app-region: no-drag;
+}
+
+/* Flush caption buttons reach the top-right corner like the native frame.
+   Leave padding intact when no caption buttons are shown (macOS / fullscreen). */
+.topbar.is-custom-frame:not(.platform-darwin):not(.is-fullscreen) {
+  padding-right: 0;
+}
+
+.topbar.is-custom-frame .menu-label {
+  white-space: nowrap;
+}
+
+/* Leave room for the native macOS traffic lights (hiddenInset). */
+.topbar.is-custom-frame.platform-darwin:not(.is-fullscreen) {
+  padding-left: 72px;
+}
+
+.titlebar-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+  flex: none;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  color: var(--bdg-text-dim);
+  font-size: var(--bdg-fs-12);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: color 140ms ease;
+}
+
+.titlebar-brand.has-title {
+  padding: 0 12px 0 4px;
+}
+
+.titlebar-brand.has-title::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1px;
+  height: 18px;
+  transform: translateY(-50%);
+  background: var(--bdg-border-strong);
+}
+
+.titlebar-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 5px;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  transition:
+    opacity 140ms ease,
+    filter 140ms ease;
+}
+
+.titlebar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+
+/* Inactive window: dim like a native title bar. */
+.topbar.is-blurred .titlebar-brand {
+  color: var(--bdg-text-faint);
+}
+
+.topbar.is-blurred .titlebar-icon {
+  opacity: 0.6;
+  filter: saturate(0.6);
+}
+
+/* Narrow windows: compact brand + unsaved indicator. The menu row keeps its
+   text labels at high zoom/compact widths (icons are dropped instead) so the
+   menus never turn into ambiguous unlabeled glyphs. */
+@media (max-width: 1180px) {
+  .topbar.is-custom-frame .titlebar-title,
+  .topbar.is-custom-frame .titlebar-brand.has-title::after {
+    display: none;
+  }
+
+  .topbar.is-custom-frame .titlebar-brand,
+  .topbar.is-custom-frame .titlebar-brand.has-title {
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar.is-custom-frame {
+    padding-left: 10px;
+  }
+
+  .topbar.is-custom-frame .menu-btn {
+    gap: 0;
+    padding: 0 10px;
+  }
+
+  .topbar.is-custom-frame .menu-btn > svg {
+    display: none;
+  }
 }
 </style>

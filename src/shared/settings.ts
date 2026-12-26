@@ -305,6 +305,14 @@ const createSettingsSchema = (policy: NumberPolicy) =>
     rememberWindow: bool(true),
     /** show the standalone welcome window at startup. */
     showWelcome: bool(true),
+    /**
+     * Hide the OS-drawn title bar and let the app render its own title bar
+     * (with drag region, minimize / maximize / close buttons). Applied when
+     * the main window is created; toggling recreates that window.
+     */
+    customTitleBar: bool(false),
+    /** Show the app name beside the icon in the custom title bar. */
+    titleBarShowAppName: bool(true),
     autoSave: bool(true),
     autoSaveMinutes: intInRange(policy, 5, 1, 60),
     /** default beat-grid subdivision for a newly created project (1/N). */

@@ -75,6 +75,12 @@ export default {
   toolbar: {
     unsavedDot: "未保存",
   },
+  titleBar: {
+    minimize: "最小化",
+    maximize: "最大化",
+    restore: "还原",
+    close: "关闭",
+  },
   sidebar: {
     project: "工程属性",
     song: "歌曲",
@@ -384,6 +390,14 @@ export default {
         "启动时弹出独立的欢迎窗口，提供新建 / 打开 / 最近工程入口。",
       rememberWindow: "记住窗口大小与位置",
       rememberWindowDesc: "保留上次窗口尺寸与最大化状态，重启时恢复",
+      customTitleBar: "自定义标题栏（隐藏系统标题栏）",
+      customTitleBarDesc:
+        "由应用自行绘制窗口标题栏及最小化 / 最大化 / 关闭按钮，隐藏系统原生标题栏（macOS 保留系统红黄绿交通灯）。切换时会重建窗口并尝试恢复当前工程。",
+      titleBarShowAppName: "在标题栏显示应用名",
+      titleBarShowAppNameDesc:
+        "在自定义标题栏左侧图标旁显示应用名称；关闭后仅显示应用图标。",
+      customTitleBarApplyFailed:
+        "无法切换标题栏：未能为窗口重载准备当前工程的恢复快照。",
       checkUpdates: "打开时静默检测更新",
       checkUpdatesDesc:
         "应用启动时静默检查是否有新版本；发现新版本会弹出通知，点击可打开下载页面。",

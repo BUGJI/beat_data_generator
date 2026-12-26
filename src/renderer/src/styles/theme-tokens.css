@@ -25,6 +25,10 @@
   --bdg-marker: #38bdf8;
   --bdg-marker-selected: #fbbf24;
   --bdg-playhead: #fb7185;
+  /* Window caption close-button states (TitleBarControls.vue). */
+  --bdg-window-close-hover: #e81123;
+  --bdg-window-close-active: #c50f1f;
+  --bdg-window-close-fg: #ffffff;
   /* Space-separated RGB triples for `rgb(var(--x) / <alpha>)` */
   --bdg-bg-rgb: 13 13 14;
   --bdg-panel-rgb: 22 22 23;

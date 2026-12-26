@@ -17,6 +17,8 @@ describe("useSettingsRowsStore / search index", () => {
     expect(keys).toContain("audio.beatOverlap");
     expect(keys).toContain("audio.outputProtection");
     expect(keys).toContain("general.simpleMode");
+    expect(keys).toContain("general.customTitleBar");
+    expect(keys).toContain("general.titleBarShowAppName");
     expect(keys).toContain("edit.defaultGridDiv");
     expect(keys).toContain("edit.followMode");
     expect(keys).toContain("edit.followStepBeats");
