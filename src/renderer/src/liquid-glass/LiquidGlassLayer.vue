@@ -55,6 +55,8 @@ interface Item {
   accentRef?: RGB;
   /** 是否有不透明祖先遮住底层画布（如 .editor / .prop-card），需要改画到顶层叠加画布。 */
   needsTop?: boolean;
+  /** 分段器原生选项节点缓存：DOM 扫描帧刷新，避免每帧 querySelectorAll。 */
+  tabNatives?: HTMLElement[];
   /** 弹窗内文字按钮（raised 通道）：原生文字色 [r,g,b]，用于 disabled 时把
    *  WebGL 文字贴图压灰。 */
   labelColor?: [number, number, number];
@@ -838,6 +840,7 @@ function installInner(): void {
       lane,
       hidden: false,
       needsTop: lane === "tabs" && needsTopLayer(native),
+      tabNatives: opts,
     });
   }
 
@@ -890,6 +893,7 @@ function syncFromNative(): boolean {
         it.comp.setSelected(raw === "true", now);
       } else if (it.kind === "tabs") {
         const opts =
+          it.tabNatives ??
           it.native.querySelectorAll<HTMLElement>(".liquid-tab-native");
         let idx = 0;
         for (let i = 0; i < opts.length; i++) {
@@ -1132,21 +1136,24 @@ function ensureInstalled(): boolean {
   const scanDom = checkStyle || ++installScanCountdown >= 12;
   if (scanDom) installScanCountdown = 0;
   let changed = false;
-  const known = new Set<HTMLElement>();
+  const known = scanDom ? new Set<HTMLElement>() : null;
   let stale = false;
   for (const it of items) {
     if (!it.native.isConnected) {
       stale = true;
       break;
     }
-    known.add(it.native);
     if (!scanDom) continue;
+    known?.add(it.native);
     if (it.kind === "tabs") {
-      const n = it.native.querySelectorAll(".liquid-tab-native").length;
-      if (!n || n !== it.comp.count) {
+      const tabNatives = Array.from(
+        it.native.querySelectorAll<HTMLElement>(".liquid-tab-native"),
+      );
+      if (!tabNatives.length || tabNatives.length !== it.comp.count) {
         stale = true;
         break;
       }
+      it.tabNatives = tabNatives;
     }
     // getComputedStyle 是同步样式读取：只在扫描帧校验一次按钮圆角。
     else if (it.kind === "button" && buttonSig(it.native) !== it.sig) {
@@ -1156,7 +1163,7 @@ function ensureInstalled(): boolean {
   }
   if (scanDom && !stale) {
     for (const r of document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)) {
-      if (known.has(r) || !trackAsControl(r)) continue;
+      if (known?.has(r) || !trackAsControl(r)) continue;
       const b = r.getBoundingClientRect();
       if (b.width >= 4 && b.height >= 4) {
         stale = true;
@@ -1535,9 +1542,7 @@ function layoutGlass(): boolean {
          * drag.animateToValue 欠阻尼弹簧），而不是重建组件。
          * 重建会把弹簧从 0 重新初始化，指示器直接瞬移到终点：就是用户说的
          * 「液态玻璃直接跳在那个按钮上，中间动画帧全丢了」。 */
-        const optsNow = Array.from(
-          it.native.querySelectorAll<HTMLElement>(".liquid-tab-native"),
-        );
+        const optsNow = it.tabNatives ?? [];
         const selNow = optsNow.findIndex(
           (o) => o.getAttribute("aria-checked") === "true",
         );
