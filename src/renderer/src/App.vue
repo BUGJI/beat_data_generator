@@ -405,6 +405,8 @@ onBeforeUnmount(() => {
          delay per instance via TooltipRoot. -->
     <TooltipProvider :delay-duration="250">
       <div class="app-bg" aria-hidden="true" />
+      <!-- Glass entries inject the optional filter defs + WebGL layer here. -->
+      <slot name="glass-layer" />
       <TopBar />
       <ProjectBar />
       <div class="workspace">

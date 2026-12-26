@@ -45,11 +45,13 @@ function onSliderCommit(v: number): void {
       <span v-if="desc" class="field-desc">{{ desc }}</span>
     </div>
 
-    <div v-if="control.type === 'switch'" class="radio-cell">
+    <div v-if="control.type === 'switch'" class="radio-cell switch-cell">
       <UiSwitch
         :model-value="control.get()"
         :disabled="control.disabled?.() ?? false"
         :aria-label="label"
+        size="lg"
+        class="liquid-switch"
         @update:model-value="(v: boolean) => setSwitch(control, v)"
       />
       <span v-if="control.hint?.()" class="field-hint">{{

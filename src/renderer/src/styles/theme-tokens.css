@@ -92,10 +92,18 @@
   --bdg-disabled-opacity: 0.45;
   /* Central stacking order, lowest → highest, so layers never fight. */
   --bdg-z-bg: -1;
+  /* 属性浮卡保持 20（低于顶层玻璃画布 25）：卡片里的 Toggle / BottomTabs 走
+   * tabs 通道，画在卡片之上，所以卡片本体必须待在这些画布下面。
+   * 主界面那些会被卡片遮住的控件由 layoutGlass 的重叠判定直接不画，
+   * 这样既不会「导入音频穿模」，卡片里也照常是满的。 */
   --bdg-z-card: 20;
   --bdg-z-menu: 30;
   --bdg-z-panel: 40;
   --bdg-z-panel-raised: 45;
+  /* 弹窗（.mask）保持 60：玻璃的 menu 叠加画布在 149，若把 .mask 抬到 149 之上
+   * 整块弹窗（含面板底色）会盖住画布 —— 表现为「玻璃全没了、只剩字」。
+   * 弹窗内的按钮因此不走 WebGL，改用 .liquid-css-glass（backdrop-filter 玻璃，
+   * 与 GlisseMenu 面板同一套材质，绝对定位稳定）。 */
   --bdg-z-modal: 60;
   --bdg-z-popover: 150;
   --bdg-z-tooltip: 200;

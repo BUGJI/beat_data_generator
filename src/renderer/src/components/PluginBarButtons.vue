@@ -2,14 +2,24 @@
 import { computed } from "vue";
 import { barButtons, localeText } from "../plugins/registry";
 import { useSettingsStore } from "../stores/settings";
+import UiIconButton from "./ui/UiIconButton.vue";
 
 /**
- * Renders plugin-contributed quick-action buttons into the project bar. Kept
- * visually consistent with UiIconButton; the icon is plugin-authored inline SVG.
+ * Renders plugin-contributed quick-action buttons into the project bar through
+ * UiIconButton so they use the exact same liquid-glass / classic pipeline as
+ * the built-in quick buttons (WebGL glass, press/rebound, active tint, labels).
+ * The icon is plugin-authored inline SVG; text-only plugins pass their title as
+ * the label and therefore always show it, even when quick labels are off.
  */
 
 const settings = useSettingsStore();
 const showLabels = computed(() => settings.settings.quickBarLabels);
+
+function buttonLabel(b: (typeof barButtons)[number]): string | undefined {
+  // Text-only buttons must stay readable even when quick-bar labels are off.
+  if (!b.def.icon) return localeText(b.def.title);
+  return showLabels.value ? localeText(b.def.title) : undefined;
+}
 
 function onClick(b: (typeof barButtons)[number]): void {
   if (b.def.toggle) b.active = !b.active;
@@ -24,74 +34,30 @@ function onClick(b: (typeof barButtons)[number]): void {
 
 <template>
   <span v-if="barButtons.length" class="quick-divider" />
-  <button
+  <UiIconButton
     v-for="b in barButtons"
     :key="`${b.pluginId}:${b.uid}`"
-    type="button"
-    class="icon-btn"
-    :class="{
-      on: b.active,
-      'has-text': !b.def.icon,
-      'has-label': !!b.def.icon && showLabels,
-    }"
     :title="localeText(b.def.title)"
-    :aria-label="localeText(b.def.title)"
-    :aria-pressed="b.def.toggle ? b.active : undefined"
+    :active="b.active"
+    :pressed="b.def.toggle ? b.active : undefined"
+    bare
+    :label="buttonLabel(b)"
+    class="plugin-bar-btn"
     @click="onClick(b)"
   >
     <span v-if="b.def.icon" class="pb-btn-ico" v-html="b.def.icon" />
-    <span v-else class="pb-btn-txt">{{ localeText(b.def.title) }}</span>
-    <span v-if="b.def.icon && showLabels" class="pb-btn-txt pb-btn-lbl">{{
-      localeText(b.def.title)
-    }}</span>
-  </button>
+  </UiIconButton>
 </template>
 
 <style scoped>
-.icon-btn {
-  width: var(--bdg-ctl-md);
-  height: var(--bdg-ctl-md);
-  border-radius: var(--bdg-radius, 8px);
-  border: none;
-  background: rgb(var(--bdg-neutral) / 0.08);
-  color: var(--bdg-text-dim);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  font-family: inherit;
-  transition:
-    background-color 0.12s ease,
-    color 0.12s ease;
+/* Long plugin labels stay inside the quick row; the title tooltip still
+   exposes the full name. */
+.plugin-bar-btn :deep(.icon-btn-label) {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.icon-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.16);
-  color: var(--bdg-text);
-}
-/* Engaged state: accent tint fill only — no outline, no glow. */
-.icon-btn.on {
-  color: var(--bdg-accent);
-  background: rgb(var(--bdg-accent-rgb) / 0.16);
-}
-.icon-btn.on:hover {
-  background: rgb(var(--bdg-accent-rgb) / 0.22);
-  color: var(--bdg-accent);
-}
-/* Text-only plugin buttons grow with their label instead of overflowing the
-   fixed-width icon square. */
-.icon-btn.has-text {
-  width: auto;
-  min-width: var(--bdg-ctl-md);
-  padding: 0 var(--bdg-space-tight);
-}
-/* Icon buttons with a visible label grow and keep icon + text on one line. */
-.icon-btn.has-label {
-  width: auto;
-  min-width: var(--bdg-ctl-md);
-  padding: 0 var(--bdg-space-tight);
-  gap: var(--bdg-space-micro);
-}
+
 .pb-btn-ico {
   display: inline-flex;
   width: 15px;
@@ -103,10 +69,6 @@ function onClick(b: (typeof barButtons)[number]): void {
   display: block;
   /* Plugin icons follow the same 1.5px line weight as the built-in set. */
   stroke-width: 1.5;
-}
-.pb-btn-txt {
-  font-size: var(--bdg-fs-11);
-  white-space: nowrap;
 }
 .quick-divider {
   width: 1px;

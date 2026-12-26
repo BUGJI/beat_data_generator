@@ -119,6 +119,8 @@ watch(
               :model-value="entry.enabled"
               :disabled="pluginBusy === entry.id || !entry.compatible"
               :aria-label="pluginName(entry)"
+              size="lg"
+              class="liquid-switch"
               @update:model-value="() => void onTogglePlugin(entry)"
             />
           </div>

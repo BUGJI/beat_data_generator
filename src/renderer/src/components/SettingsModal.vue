@@ -12,6 +12,7 @@ import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
 import {
   Blocks,
+  FlaskConical,
   Info,
   Keyboard,
   Maximize,
@@ -42,10 +43,14 @@ import { useSettingsRowsStore } from "./settings/useSettingsRows";
 import { useSettingsLayout } from "./settings/useSettingsLayout";
 import { useSettingsSearch } from "./settings/useSettingsSearch";
 import { animationsEnabled } from "../services/motion";
+// @ts-ignore -- menu-morph 是纯 JS 模块（引擎侧负责补类型声明）
+import { spring } from "../liquid-glass/menu-morph";
 import type { CatKey } from "./settings/types";
 import UiButton from "./ui/UiButton.vue";
+import { isGlassTheme } from "../theme-mode";
 
 const settings = useSettingsStore();
+const isGlass = isGlassTheme();
 const rows = useSettingsRowsStore();
 const { simpleMode, uiMotion } = storeToRefs(rows);
 const panelMotion = computed(() => uiMotion.value && animationsEnabled());
@@ -67,6 +72,7 @@ const NAV_ICONS: Record<NavCat, Component> = {
   shortcuts: Keyboard,
   plugins: Blocks,
   network: Network,
+  experimental: FlaskConical,
   advanced: Wrench,
   about: Info,
 };
@@ -79,6 +85,7 @@ const NAV_GROUP_OF: Record<NavCat, NavSection> = {
   shortcuts: "edit",
   plugins: "extras",
   network: "extras",
+  experimental: "extras",
   advanced: "extras",
   about: "extras",
 };
@@ -261,6 +268,135 @@ const {
 
 const searching = computed(() => search.value.trim().length > 0);
 
+let searchSpring: ReturnType<typeof spring> | null = null;
+let searchAt = 0;
+let searchGone: number | null = null;
+let searchObserver: MutationObserver | null = null;
+let searchScrollHandler: (() => void) | null = null;
+let searchScrollEl: HTMLElement | null = null;
+let searchPlateLit = false;
+
+function syncSearchPlate(el: HTMLElement): void {
+  const list = el.querySelector<HTMLElement>(".sr-list");
+  const plate = el.querySelector<HTMLElement>(".sr-plate");
+  if (!list || !plate) return;
+  const row = list.querySelector<HTMLElement>(".search-result.active");
+  if (!row) {
+    plate.style.opacity = "0";
+    searchPlateLit = false;
+    return;
+  }
+  const first = !searchPlateLit;
+  plate.style.height = `${row.offsetHeight}px`;
+  if (first) plate.style.transition = "none";
+  plate.style.transform = `translateY(${row.offsetTop}px)`;
+  plate.style.opacity = "1";
+  if (first) {
+    void plate.offsetWidth;
+    plate.style.transition = "";
+  }
+  searchPlateLit = true;
+}
+
+function teardownSearchObservers(): void {
+  if (searchObserver) {
+    searchObserver.disconnect();
+    searchObserver = null;
+  }
+  if (searchScrollEl && searchScrollHandler) {
+    searchScrollEl.removeEventListener("scroll", searchScrollHandler);
+  }
+  searchScrollEl = null;
+  searchScrollHandler = null;
+}
+
+function paintSearchResults(el: HTMLElement, value: number): void {
+  searchAt = value;
+  const t = Math.min(1, Math.max(0, value));
+  const fade =
+    searchGone === null
+      ? 1
+      : Math.min(1, Math.max(0, (value - searchGone) / 0.2));
+  const settled = value === 1;
+  const scale = settled ? "" : `scale(${0.5 + 0.5 * t})`;
+  const surface = el.querySelector<HTMLElement>(".sr-surface");
+  const list = el.querySelector<HTMLElement>(".sr-list");
+  if (surface) {
+    surface.style.transform = scale;
+    surface.style.opacity = String(Math.min(1, t / 0.5) * fade);
+  }
+  if (list) {
+    list.style.transform = scale;
+    list.style.opacity = String(
+      Math.max(0, Math.min(1, (t - 0.2) / 0.6)) * fade * fade,
+    );
+    list.style.filter = t === 1 ? "" : `blur(${4 * (1 - t)}px)`;
+  }
+}
+
+function animateSearchEnter(el: Element, done: () => void): void {
+  const root = el as HTMLElement;
+  teardownSearchObservers();
+  if (searchSpring) searchSpring.stop();
+  searchGone = null;
+  searchPlateLit = false;
+  root.style.pointerEvents = "";
+  paintSearchResults(root, 0);
+  const list = root.querySelector<HTMLElement>(".sr-list");
+  if (list) {
+    searchObserver = new MutationObserver(() => syncSearchPlate(root));
+    searchObserver.observe(list, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+      childList: true,
+    });
+    searchScrollEl = list;
+    searchScrollHandler = () => syncSearchPlate(root);
+    list.addEventListener("scroll", searchScrollHandler, { passive: true });
+    syncSearchPlate(root);
+  }
+  searchSpring = spring(0, 1296, 72, (v: number) =>
+    paintSearchResults(root, v),
+  );
+  searchSpring.set(1, false, 8);
+  done();
+}
+
+function animateSearchLeave(el: Element, done: () => void): void {
+  const root = el as HTMLElement;
+  if (searchSpring) searchSpring.stop();
+  root.style.pointerEvents = "none";
+  const goneAt = searchAt - 0.2;
+  searchGone = goneAt;
+  searchSpring = spring(searchAt, 1296, 72, (v: number) => {
+    paintSearchResults(root, v);
+    const fade = Math.min(1, Math.max(0, (v - goneAt) / 0.2));
+    if (fade < 0.03) {
+      if (searchSpring) searchSpring.stop();
+      teardownSearchObservers();
+      done();
+    }
+  });
+  searchSpring.set(goneAt, false, 0);
+}
+
+function onSearchEnter(el: Element, done: () => void): void {
+  if (!isGlass) {
+    done();
+    return;
+  }
+  animateSearchEnter(el, done);
+}
+
+function onSearchLeave(el: Element, done: () => void): void {
+  if (!isGlass) {
+    done();
+    return;
+  }
+  animateSearchLeave(el, done);
+}
+
 /** Clear the query and keep focus in the search box (the clear button vanishes). */
 function clearSearch(): void {
   search.value = "";
@@ -336,7 +472,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
           />
           <header class="head">
             <span class="title">{{ t("settings.title") }}</span>
-            <div class="search" role="search">
+            <div v-if="!isGlass" class="search" role="search">
               <Search class="search-icon size-3.5" />
               <input
                 ref="searchEl"
@@ -369,7 +505,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
             </div>
             <div class="head-actions">
               <button
-                class="icon-btn"
+                class="icon-btn liquid-glass liquid-icon-btn"
+                data-liquid-icon="sidebar"
                 :title="
                   layout === 'drawer'
                     ? t('settings.expand')
@@ -386,7 +523,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 <Maximize v-else class="size-3.5" />
               </button>
               <button
-                class="close-x"
+                class="close-x liquid-glass liquid-icon-btn"
+                data-liquid-icon="close"
                 :aria-label="t('settings.close')"
                 @click="setSettingsOpen(false)"
               >
@@ -396,63 +534,135 @@ function onPanelKeydown(e: KeyboardEvent): void {
           </header>
 
           <div class="body">
-            <div
-              v-if="searching"
-              id="settings-search-results"
-              class="search-results"
-              role="listbox"
-              :aria-label="t('settings.searchResults')"
+            <Transition
+              :css="false"
+              @enter="onSearchEnter"
+              @leave="onSearchLeave"
             >
-              <template v-for="group in searchGroups" :key="group.cat">
-                <div class="sr-group" role="presentation">
-                  <span>{{ group.label }}</span>
-                  <span class="sr-count">{{ group.hits.length }}</span>
-                </div>
-                <button
-                  v-for="{ hit, index } in group.hits"
-                  :id="`settings-hit-${index}`"
-                  :key="`${hit.cat}.${hit.key}`"
-                  type="button"
-                  role="option"
-                  class="search-result"
-                  :class="{ active: index === activeIndex }"
-                  :aria-selected="index === activeIndex"
-                  @click="goToSetting(hit)"
-                  @mouseenter="activeIndex = index"
-                >
-                  <span class="sr-head">
-                    <span class="sr-label">
-                      <template
-                        v-for="(p, pi) in highlightParts(
-                          hit.label,
-                          searchQuery,
-                        )"
-                        :key="pi"
+              <div
+                v-if="searching"
+                id="settings-search-results"
+                class="search-results"
+                role="listbox"
+                :aria-label="t('settings.searchResults')"
+              >
+                <template v-if="isGlass">
+                  <span
+                    class="sr-surface lg-menu-surface lg-glass"
+                    aria-hidden="true"
+                  />
+                  <div class="sr-list">
+                    <span class="sr-plate" aria-hidden="true" />
+                    <template v-for="group in searchGroups" :key="group.cat">
+                      <div class="sr-group" role="presentation">
+                        <span>{{ group.label }}</span>
+                        <span class="sr-count">{{ group.hits.length }}</span>
+                      </div>
+                      <button
+                        v-for="{ hit, index } in group.hits"
+                        :id="`settings-hit-${index}`"
+                        :key="`${hit.cat}.${hit.key}`"
+                        type="button"
+                        role="option"
+                        class="search-result"
+                        :class="{ active: index === activeIndex }"
+                        :aria-selected="index === activeIndex"
+                        @click="goToSetting(hit)"
+                        @mouseenter="activeIndex = index"
                       >
-                        <mark v-if="p.hit">{{ p.text }}</mark>
-                        <template v-else>{{ p.text }}</template>
-                      </template>
-                    </span>
-                    <span class="sr-cat">{{ catLabel(hit.cat) }}</span>
-                  </span>
-                  <span v-if="!hit.available" class="sr-unavailable">
-                    {{ t("settings.searchUnavailable") }}
-                  </span>
-                  <span v-if="hit.desc" class="sr-desc">
-                    <template
-                      v-for="(p, pi) in highlightParts(hit.desc, searchQuery)"
-                      :key="pi"
-                    >
-                      <mark v-if="p.hit">{{ p.text }}</mark>
-                      <template v-else>{{ p.text }}</template>
+                        <span class="sr-head">
+                          <span class="sr-label">
+                            <template
+                              v-for="(p, pi) in highlightParts(
+                                hit.label,
+                                searchQuery,
+                              )"
+                              :key="pi"
+                            >
+                              <mark v-if="p.hit">{{ p.text }}</mark>
+                              <template v-else>{{ p.text }}</template>
+                            </template>
+                          </span>
+                          <span class="sr-cat">{{ catLabel(hit.cat) }}</span>
+                        </span>
+                        <span v-if="!hit.available" class="sr-unavailable">
+                          {{ t("settings.searchUnavailable") }}
+                        </span>
+                        <span v-if="hit.desc" class="sr-desc">
+                          <template
+                            v-for="(p, pi) in highlightParts(
+                              hit.desc,
+                              searchQuery,
+                            )"
+                            :key="pi"
+                          >
+                            <mark v-if="p.hit">{{ p.text }}</mark>
+                            <template v-else>{{ p.text }}</template>
+                          </template>
+                        </span>
+                      </button>
                     </template>
-                  </span>
-                </button>
-              </template>
-              <div v-if="searchResults.length === 0" class="search-empty">
-                {{ t("settings.searchNoResults") }}
+                    <div v-if="searchResults.length === 0" class="search-empty">
+                      {{ t("settings.searchNoResults") }}
+                    </div>
+                  </div>
+                </template>
+                <template v-else>
+                  <template v-for="group in searchGroups" :key="group.cat">
+                    <div class="sr-group" role="presentation">
+                      <span>{{ group.label }}</span>
+                      <span class="sr-count">{{ group.hits.length }}</span>
+                    </div>
+                    <button
+                      v-for="{ hit, index } in group.hits"
+                      :id="`settings-hit-${index}`"
+                      :key="`${hit.cat}.${hit.key}`"
+                      type="button"
+                      role="option"
+                      class="search-result"
+                      :class="{ active: index === activeIndex }"
+                      :aria-selected="index === activeIndex"
+                      @click="goToSetting(hit)"
+                      @mouseenter="activeIndex = index"
+                    >
+                      <span class="sr-head">
+                        <span class="sr-label">
+                          <template
+                            v-for="(p, pi) in highlightParts(
+                              hit.label,
+                              searchQuery,
+                            )"
+                            :key="pi"
+                          >
+                            <mark v-if="p.hit">{{ p.text }}</mark>
+                            <template v-else>{{ p.text }}</template>
+                          </template>
+                        </span>
+                        <span class="sr-cat">{{ catLabel(hit.cat) }}</span>
+                      </span>
+                      <span v-if="!hit.available" class="sr-unavailable">
+                        {{ t("settings.searchUnavailable") }}
+                      </span>
+                      <span v-if="hit.desc" class="sr-desc">
+                        <template
+                          v-for="(p, pi) in highlightParts(
+                            hit.desc,
+                            searchQuery,
+                          )"
+                          :key="pi"
+                        >
+                          <mark v-if="p.hit">{{ p.text }}</mark>
+                          <template v-else>{{ p.text }}</template>
+                        </template>
+                      </span>
+                    </button>
+                  </template>
+                  <div v-if="searchResults.length === 0" class="search-empty">
+                    {{ t("settings.searchNoResults") }}
+                  </div>
+                </template>
               </div>
-            </div>
+            </Transition>
 
             <nav
               ref="navEl"
@@ -462,33 +672,70 @@ function onPanelKeydown(e: KeyboardEvent): void {
                 'can-right': navCanRight,
               }"
               :aria-label="t('settings.navLabel')"
-              :inert="searching"
-              :aria-hidden="searching || undefined"
+              :inert="!isGlass && searching"
+              :aria-hidden="(!isGlass && searching) || undefined"
               @scroll.passive="updateNavScroll"
             >
-              <template v-for="group in navGroups" :key="group.titleKey">
-                <div class="nav-group-title">{{ t(group.titleKey) }}</div>
+              <div v-if="isGlass" class="nav-search search" role="search">
+                <Search class="search-icon size-3.5" />
+                <input
+                  ref="searchEl"
+                  v-model="search"
+                  class="search-input"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  :aria-expanded="searching"
+                  :aria-controls="
+                    searching ? 'settings-search-results' : undefined
+                  "
+                  :aria-activedescendant="
+                    searching && searchResults.length
+                      ? `settings-hit-${activeIndex}`
+                      : undefined
+                  "
+                  :placeholder="t('settings.searchPlaceholder')"
+                  :aria-label="t('settings.searchPlaceholder')"
+                  @keydown="onSearchKeydown"
+                />
                 <button
-                  v-for="c in group.items"
-                  :key="c.key"
-                  class="nav-item"
-                  :class="{ active: cat === c.key }"
-                  :aria-current="cat === c.key ? 'page' : undefined"
-                  @click="cat = c.key"
+                  v-if="search"
+                  class="search-clear"
+                  :title="t('settings.searchClear')"
+                  :aria-label="t('settings.searchClear')"
+                  @click="clearSearch()"
                 >
-                  <span class="nav-icon">
-                    <component :is="c.icon" class="size-3.5" />
-                  </span>
-                  <span class="nav-label">{{ catLabel(c.key) }}</span>
+                  <X class="size-3.5" />
                 </button>
-              </template>
-              <button
-                v-if="simpleMode"
-                class="nav-note"
-                @click="simpleMode = false"
+              </div>
+              <div
+                class="nav-scroll"
+                :inert="searching"
+                :aria-hidden="searching || undefined"
               >
-                {{ t("settings.simpleModeHint") }}
-              </button>
+                <template v-for="group in navGroups" :key="group.titleKey">
+                  <div class="nav-group-title">{{ t(group.titleKey) }}</div>
+                  <button
+                    v-for="c in group.items"
+                    :key="c.key"
+                    class="nav-item"
+                    :class="{ active: cat === c.key }"
+                    :aria-current="cat === c.key ? 'page' : undefined"
+                    @click="cat = c.key"
+                  >
+                    <span class="nav-icon">
+                      <component :is="c.icon" class="size-3.5" />
+                    </span>
+                    <span class="nav-label">{{ catLabel(c.key) }}</span>
+                  </button>
+                </template>
+                <button
+                  v-if="simpleMode"
+                  class="nav-note"
+                  @click="simpleMode = false"
+                >
+                  {{ t("settings.simpleModeHint") }}
+                </button>
+              </div>
             </nav>
 
             <main
@@ -546,7 +793,8 @@ function onPanelKeydown(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.mask {
+/* Theme-scoped styles: live glass block, then the preserved classic block. */
+:where(html[data-bdg-theme="glass"]) .mask {
   position: fixed;
   inset: 0;
   z-index: var(--bdg-z-modal);
@@ -556,14 +804,14 @@ function onPanelKeydown(e: KeyboardEvent): void {
 }
 /* Dim + blur live on a pseudo-element so both can animate on their own without
    fading the panel along with them. */
-.mask::before {
+:where(html[data-bdg-theme="glass"]) .mask::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--bdg-mask);
   backdrop-filter: var(--bdg-blur);
 }
-.mask.drawer {
+:where(html[data-bdg-theme="glass"]) .mask.drawer {
   align-items: stretch;
   justify-content: flex-end;
 }
@@ -571,74 +819,77 @@ function onPanelKeydown(e: KeyboardEvent): void {
 /* enter/exit: mask opacity+blur fade while the panel slides/scales.
    The root itself carries a (visually inert) transition so <Transition> can read
    the duration from the root element and wait for the child/pseudo animations. */
-.settings-drawer-enter-active,
-.settings-drawer-leave-active {
+:where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active,
+:where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active {
   transition: opacity calc(0.28s * var(--bdg-panel-motion-scale, 1)) ease;
 }
-.settings-drawer-enter-active::before,
-.settings-drawer-leave-active::before {
+:where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active::before,
+:where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active::before {
   transition:
     opacity calc(0.24s * var(--bdg-panel-motion-scale, 1)) ease,
     backdrop-filter calc(0.24s * var(--bdg-panel-motion-scale, 1)) ease;
 }
-.settings-drawer-enter-active .panel,
-.settings-drawer-leave-active .panel {
+:where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active .panel,
+:where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active .panel {
   transition: transform calc(0.28s * var(--bdg-panel-motion-scale, 1))
     cubic-bezier(0.22, 1, 0.36, 1);
 }
-.settings-drawer-enter-from::before,
-.settings-drawer-leave-to::before {
+:where(html[data-bdg-theme="glass"]) .settings-drawer-enter-from::before,
+:where(html[data-bdg-theme="glass"]) .settings-drawer-leave-to::before {
   opacity: 0;
   backdrop-filter: blur(0);
 }
-.settings-drawer-enter-from .panel,
-.settings-drawer-leave-to .panel {
+:where(html[data-bdg-theme="glass"]) .settings-drawer-enter-from .panel,
+:where(html[data-bdg-theme="glass"]) .settings-drawer-leave-to .panel {
   transform: translateX(100%);
 }
 
-.settings-full-enter-active,
-.settings-full-leave-active {
+:where(html[data-bdg-theme="glass"]) .settings-full-enter-active,
+:where(html[data-bdg-theme="glass"]) .settings-full-leave-active {
   transition: opacity calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease;
 }
-.settings-full-enter-active::before,
-.settings-full-leave-active::before {
+:where(html[data-bdg-theme="glass"]) .settings-full-enter-active::before,
+:where(html[data-bdg-theme="glass"]) .settings-full-leave-active::before {
   transition:
     opacity calc(0.2s * var(--bdg-panel-motion-scale, 1)) ease,
     backdrop-filter calc(0.2s * var(--bdg-panel-motion-scale, 1)) ease;
 }
-.settings-full-enter-active .panel,
-.settings-full-leave-active .panel {
+:where(html[data-bdg-theme="glass"]) .settings-full-enter-active .panel,
+:where(html[data-bdg-theme="glass"]) .settings-full-leave-active .panel {
   transition:
     transform calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease,
     opacity calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease;
 }
-.settings-full-enter-from::before,
-.settings-full-leave-to::before {
+:where(html[data-bdg-theme="glass"]) .settings-full-enter-from::before,
+:where(html[data-bdg-theme="glass"]) .settings-full-leave-to::before {
   opacity: 0;
   backdrop-filter: blur(0);
 }
-.settings-full-enter-from .panel,
-.settings-full-leave-to .panel {
+:where(html[data-bdg-theme="glass"]) .settings-full-enter-from .panel,
+:where(html[data-bdg-theme="glass"]) .settings-full-leave-to .panel {
   transform: scale(0.97);
   opacity: 0;
 }
-.panel {
+:where(html[data-bdg-theme="glass"]) .panel {
   position: relative;
   z-index: 1;
-  background: var(--bdg-bg-panel);
+  /* Glisse Sidebar 面板材质：深色半透明 + 背后折射模糊（rgba(47,46,45,.62) 在
+   * 浅色壁纸上的观感；这里压在深色主界面上用更深的同款透明度）。 */
+  background: rgba(24, 24, 24, 0.78);
+  backdrop-filter: blur(28px) saturate(140%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   container-type: inline-size;
 }
-.panel.full {
+:where(html[data-bdg-theme="glass"]) .panel.full {
   width: min(1200px, 96vw);
   height: min(860px, 94vh);
-  border: 1px solid var(--bdg-border);
-  border-radius: var(--bdg-radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
   box-shadow: 0 18px 60px var(--bdg-shadow);
 }
-.panel.drawer {
+:where(html[data-bdg-theme="glass"]) .panel.drawer {
   position: relative;
   height: 100%;
   /* Never let the minimum exceed the viewport on narrow windows. */
@@ -647,7 +898,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   border-left: 1px solid var(--bdg-border);
   box-shadow: -18px 0 60px var(--bdg-shadow);
 }
-.resize-handle {
+:where(html[data-bdg-theme="glass"]) .resize-handle {
   position: absolute;
   left: 0;
   top: 0;
@@ -656,61 +907,96 @@ function onPanelKeydown(e: KeyboardEvent): void {
   cursor: col-resize;
   z-index: 1;
 }
-.resize-handle:hover {
+:where(html[data-bdg-theme="glass"]) .resize-handle:hover {
   background: rgb(var(--bdg-accent-rgb) / 0.25);
 }
-.head {
+:where(html[data-bdg-theme="glass"]) .head {
   position: relative;
   z-index: 3;
   flex: none;
   display: flex;
   align-items: center;
-  padding: var(--bdg-space);
-  border-bottom: 1px solid var(--bdg-border);
+  gap: 8px;
+  /* Glisse sidebar header：10px 内边距，品牌行 + 搜索行同高 */
+  padding: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
-.title {
-  font-weight: 600;
+:where(html[data-bdg-theme="glass"]) .title {
+  /* Glisse wordmark：粗体白字 + 右侧灰色小版本号 */
   flex: none;
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
-.search {
+:where(html[data-bdg-theme="glass"]) .brand-version {
+  flex: none;
+  margin-left: -2px;
+  transform: translateY(2px);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #a1a1a6;
+}
+:where(html[data-bdg-theme="glass"]) .search {
   position: relative;
   display: flex;
   align-items: center;
   flex: 1;
   max-width: 340px;
-  margin: 0 var(--bdg-space);
+  margin-left: auto;
 }
-.search-icon {
-  position: absolute;
-  left: var(--bdg-space-tight);
-  color: var(--bdg-text-dim);
-  pointer-events: none;
-}
-.search-input {
+/* Glisse lg-input：40 高、20 圆角胶囊、rgba(40,40,40,.62) 底、无边框 */
+:where(html[data-bdg-theme="glass"]) .search-input {
   width: 100%;
-  height: var(--bdg-ctl-lg);
-  padding: 0 32px 0 32px;
-  border-radius: var(--bdg-radius, 8px);
-  border: 1px solid var(--bdg-border);
-  background: var(--bdg-bg-sunken);
-  color: var(--bdg-text);
-  font-size: var(--bdg-fs-13);
+  height: 40px;
+  padding: 0 44px 0 40px;
+  border-radius: 20px;
+  border: none;
+  background: rgba(40, 40, 40, 0.62);
+  color: #fff;
+  font-size: 14px;
   font-family: inherit;
   outline: none;
 }
-.search-input:focus {
-  border-color: var(--bdg-border-strong);
+:where(html[data-bdg-theme="glass"]) .search-icon {
+  position: absolute;
+  left: 14px;
+  width: 16px;
+  height: 16px;
+  color: rgba(255, 255, 255, 0.66);
+  pointer-events: none;
+}
+:where(html[data-bdg-theme="glass"]) .search-input:focus {
+  background: rgba(48, 48, 48, 0.72);
 }
 /* The dialog removes the native outline globally; give the keyboard focus a
    visible ring so the search field is clearly the active control. */
-.search-input:focus-visible {
+:where(html[data-bdg-theme="glass"]) .search-input:focus-visible {
   outline: 2px solid var(--bdg-accent);
   outline-offset: 1px;
 }
-.search-input::placeholder {
-  color: var(--bdg-text-faint);
+:where(html[data-bdg-theme="glass"]) .search-input::placeholder {
+  color: rgba(235, 235, 245, 0.4);
 }
-.search-clear {
+/* Glisse 搜索框右侧的 "/" 键提示：20x20、白 9% 底、6 圆角 */
+:where(html[data-bdg-theme="glass"]) .search-kbd {
+  position: absolute;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(235, 235, 245, 0.6);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  pointer-events: none;
+}
+:where(html[data-bdg-theme="glass"]) .search-clear {
   position: absolute;
   right: var(--bdg-space-micro);
   display: inline-flex;
@@ -724,11 +1010,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
   border-radius: var(--bdg-radius, 8px);
   cursor: pointer;
 }
-.search-clear:hover {
+:where(html[data-bdg-theme="glass"]) .search-clear:hover {
   background: rgb(var(--bdg-neutral) / 0.15);
   color: var(--bdg-text);
 }
-.search-results {
+:where(html[data-bdg-theme="glass"]) .search-results {
   position: absolute;
   top: 0;
   left: 0;
@@ -741,7 +1027,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   border-bottom: 1px solid var(--bdg-border);
   box-shadow: 0 16px 40px var(--bdg-shadow);
 }
-.search-result {
+:where(html[data-bdg-theme="glass"]) .search-result {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -756,11 +1042,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
   font-family: inherit;
   font-size: var(--bdg-fs-13);
 }
-.search-result:hover,
-.search-result.active {
+:where(html[data-bdg-theme="glass"]) .search-result:hover,
+:where(html[data-bdg-theme="glass"]) .search-result.active {
   background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
-.sr-group {
+:where(html[data-bdg-theme="glass"]) .sr-group {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -777,50 +1063,50 @@ function onPanelKeydown(e: KeyboardEvent): void {
   text-transform: uppercase;
   color: var(--bdg-text-faint);
 }
-.sr-count {
+:where(html[data-bdg-theme="glass"]) .sr-count {
   font-variant-numeric: tabular-nums;
 }
-.search-result mark {
+:where(html[data-bdg-theme="glass"]) .search-result mark {
   background: rgb(var(--bdg-accent-rgb) / 0.3);
   color: inherit;
   border-radius: var(--bdg-radius-2xs);
 }
-.sr-head {
+:where(html[data-bdg-theme="glass"]) .sr-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--bdg-space);
 }
-.sr-label {
+:where(html[data-bdg-theme="glass"]) .sr-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sr-cat {
+:where(html[data-bdg-theme="glass"]) .sr-cat {
   flex: none;
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
 }
-.sr-unavailable {
+:where(html[data-bdg-theme="glass"]) .sr-unavailable {
   flex: none;
   font-size: var(--bdg-fs-10);
   font-weight: 600;
   color: var(--bdg-amber);
 }
-.sr-desc {
+:where(html[data-bdg-theme="glass"]) .sr-desc {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.search-empty {
+:where(html[data-bdg-theme="glass"]) .search-empty {
   padding: var(--bdg-space);
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
 }
-.search-hit {
+:where(html[data-bdg-theme="glass"]) .search-hit {
   animation: searchHit calc(1.6s * var(--bdg-menu-motion-scale, 1)) ease;
 }
 @keyframes searchHit {
@@ -831,52 +1117,577 @@ function onPanelKeydown(e: KeyboardEvent): void {
     background: transparent;
   }
 }
-.head-actions {
+:where(html[data-bdg-theme="glass"]) .head-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--bdg-space-tight);
+  gap: 8px;
 }
-.icon-btn {
+/* Glisse sidebar trigger：34x34 圆角方块按钮，白 8% 底 */
+:where(html[data-bdg-theme="glass"]) .icon-btn,
+:where(html[data-bdg-theme="glass"]) .close-x {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--bdg-ctl-sm);
-  height: var(--bdg-ctl-sm);
+  width: 34px;
+  height: 34px;
   border: none;
-  background: none;
-  color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 8px);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
   cursor: pointer;
 }
-.icon-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
-  color: var(--bdg-text);
+:where(html[data-bdg-theme="glass"]) .icon-btn:hover,
+:where(html[data-bdg-theme="glass"]) .close-x:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
-.close-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--bdg-ctl-sm);
-  height: var(--bdg-ctl-sm);
-  background: none;
-  border: none;
-  color: var(--bdg-text-dim);
-  border-radius: var(--bdg-radius, 8px);
-  cursor: pointer;
-}
-.close-x:hover {
-  background: rgb(var(--bdg-neutral) / 0.12);
-  color: var(--bdg-text);
-}
-.body {
+:where(html[data-bdg-theme="glass"]) .body {
   position: relative;
   z-index: 0;
   flex: 1;
   display: flex;
   min-height: 0;
 }
-.nav {
+:where(html[data-bdg-theme="glass"]) .nav {
+  flex: none;
+  /* Glisse sidebar：280 宽面板，内容左右 10px 内边距 */
+  width: 280px;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 14px 10px 10px;
+  display: flex;
+  flex-direction: column;
+}
+/* Glisse 分组标签：11px/600，半透明浅灰，常规大小写、无字距 */
+:where(html[data-bdg-theme="glass"]) .nav-group-title {
+  height: 24px;
+  line-height: 24px;
+  padding: 0 8px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  color: rgba(235, 235, 245, 0.6);
+}
+:where(html[data-bdg-theme="glass"]) .nav-group-title:not(:first-child) {
+  margin-top: 14px;
+}
+:where(html[data-bdg-theme="glass"]) .nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Glisse 菜单行：30 高、8 圆角、4x8 内边距、图标与文字 8px 间距 */
+:where(html[data-bdg-theme="glass"]) .nav-item {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  font-family: inherit;
+}
+:where(html[data-bdg-theme="glass"]) .nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+:where(html[data-bdg-theme="glass"]) .nav-item.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+/* Glisse 行图标：18x18，跟随主题强调色。 */
+:where(html[data-bdg-theme="glass"]) .nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--bdg-accent, #38bdf8);
+}
+:where(html[data-bdg-theme="glass"]) .nav-icon :deep(svg) {
+  width: 18px;
+  height: 18px;
+}
+:where(html[data-bdg-theme="glass"]) .nav-note {
+  margin-top: auto;
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border: none;
+  border-radius: var(--bdg-radius, 8px);
+  background: transparent;
+  color: var(--bdg-text-dim);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--bdg-fs-11);
+  line-height: 1.4;
+  text-align: left;
+}
+:where(html[data-bdg-theme="glass"]) .nav-note:hover {
+  background: rgb(var(--bdg-neutral) / 0.1);
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="glass"]) .content {
+  flex: 1;
+  overflow: auto;
+  padding: var(--bdg-space-lg);
+  /* Reserve the scrollbar on both edges so the centered sections keep the same
+     axis whether or not this tab is tall enough to scroll. */
+  scrollbar-gutter: stable both-edges;
+}
+:where(html[data-bdg-theme="glass"]) .panel.drawer .content {
+  padding: var(--bdg-space);
+}
+:where(html[data-bdg-theme="glass"]) .foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border-top: 1px solid var(--bdg-border);
+}
+:where(html[data-bdg-theme="glass"]) .autosave {
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+}
+/* Keep settings button labels from breaking mid-word (notably CJK). */
+:where(html[data-bdg-theme="glass"]) .panel button {
+  word-break: keep-all;
+}
+/* Narrow panels: the side navigation turns into a horizontal strip so the
+   content keeps the full panel width. */
+@container (max-width: 640px) {
+  :where(html[data-bdg-theme="glass"]) .body {
+    flex-direction: column;
+  }
+  :where(html[data-bdg-theme="glass"]) .nav {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--bdg-space-micro);
+    border-right: none;
+    border-bottom: 1px solid var(--bdg-border);
+    padding: var(--bdg-space-micro) var(--bdg-space-tight);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  /* Fade the edge that still has off-screen categories so the strip reads as
+     horizontally scrollable; classes are toggled from the scroll handler. */
+  :where(html[data-bdg-theme="glass"]) .nav.can-left:not(.can-right) {
+    mask-image: linear-gradient(to right, transparent 0, #000 28px);
+  }
+  :where(html[data-bdg-theme="glass"]) .nav.can-right:not(.can-left) {
+    mask-image: linear-gradient(to left, transparent 0, #000 28px);
+  }
+  :where(html[data-bdg-theme="glass"]) .nav.can-left.can-right {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 28px,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+  }
+  :where(html[data-bdg-theme="glass"]) .nav-group-title {
+    display: none;
+  }
+  :where(html[data-bdg-theme="glass"]) .nav-item {
+    flex: none;
+    padding: var(--bdg-space-micro) var(--bdg-space-tight);
+  }
+  :where(html[data-bdg-theme="glass"]) .nav-note {
+    margin-top: 0;
+    margin-left: auto;
+    flex: none;
+    white-space: nowrap;
+  }
+  :where(html[data-bdg-theme="glass"]) .content {
+    padding: var(--bdg-space);
+  }
+}
+@container (max-width: 480px) {
+  :where(html[data-bdg-theme="glass"]) .head {
+    gap: var(--bdg-space-micro);
+    padding: var(--bdg-space-tight) var(--bdg-space);
+  }
+  :where(html[data-bdg-theme="glass"]) .title {
+    display: block;
+    flex: none;
+    font-size: var(--bdg-fs-12);
+    font-weight: 600;
+    color: var(--bdg-text-dim);
+    white-space: nowrap;
+  }
+  :where(html[data-bdg-theme="glass"]) .search {
+    margin: 0 var(--bdg-space-tight) 0 0;
+  }
+  :where(html[data-bdg-theme="glass"]) .foot {
+    flex-wrap: wrap;
+    gap: var(--bdg-space-tight);
+  }
+}
+
+/* Honour the OS "reduce motion" preference for the panel animations and the
+   search-hit flash, independently of the in-app Interface motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active,
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active,
+  :where(html[data-bdg-theme="glass"]) .settings-full-enter-active,
+  :where(html[data-bdg-theme="glass"]) .settings-full-leave-active,
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active .panel,
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active .panel,
+  :where(html[data-bdg-theme="glass"]) .settings-full-enter-active .panel,
+  :where(html[data-bdg-theme="glass"]) .settings-full-leave-active .panel,
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-enter-active::before,
+  :where(html[data-bdg-theme="glass"]) .settings-drawer-leave-active::before,
+  :where(html[data-bdg-theme="glass"]) .settings-full-enter-active::before,
+  :where(html[data-bdg-theme="glass"]) .settings-full-leave-active::before {
+    transition: none;
+  }
+  :where(html[data-bdg-theme="glass"]) .search-hit {
+    animation: none;
+  }
+}
+:where(html[data-bdg-theme="classic"]) .mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--bdg-z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Dim + blur live on a pseudo-element so both can animate on their own without
+   fading the panel along with them. */
+:where(html[data-bdg-theme="classic"]) .mask::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bdg-mask);
+  backdrop-filter: var(--bdg-blur);
+}
+:where(html[data-bdg-theme="classic"]) .mask.drawer {
+  align-items: stretch;
+  justify-content: flex-end;
+}
+
+/* enter/exit: mask opacity+blur fade while the panel slides/scales.
+   The root itself carries a (visually inert) transition so <Transition> can read
+   the duration from the root element and wait for the child/pseudo animations. */
+:where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active,
+:where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active {
+  transition: opacity calc(0.28s * var(--bdg-panel-motion-scale, 1)) ease;
+}
+:where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active::before,
+:where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active::before {
+  transition:
+    opacity calc(0.24s * var(--bdg-panel-motion-scale, 1)) ease,
+    backdrop-filter calc(0.24s * var(--bdg-panel-motion-scale, 1)) ease;
+}
+:where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active .panel,
+:where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active .panel {
+  transition: transform calc(0.28s * var(--bdg-panel-motion-scale, 1))
+    cubic-bezier(0.22, 1, 0.36, 1);
+}
+:where(html[data-bdg-theme="classic"]) .settings-drawer-enter-from::before,
+:where(html[data-bdg-theme="classic"]) .settings-drawer-leave-to::before {
+  opacity: 0;
+  backdrop-filter: blur(0);
+}
+:where(html[data-bdg-theme="classic"]) .settings-drawer-enter-from .panel,
+:where(html[data-bdg-theme="classic"]) .settings-drawer-leave-to .panel {
+  transform: translateX(100%);
+}
+
+:where(html[data-bdg-theme="classic"]) .settings-full-enter-active,
+:where(html[data-bdg-theme="classic"]) .settings-full-leave-active {
+  transition: opacity calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease;
+}
+:where(html[data-bdg-theme="classic"]) .settings-full-enter-active::before,
+:where(html[data-bdg-theme="classic"]) .settings-full-leave-active::before {
+  transition:
+    opacity calc(0.2s * var(--bdg-panel-motion-scale, 1)) ease,
+    backdrop-filter calc(0.2s * var(--bdg-panel-motion-scale, 1)) ease;
+}
+:where(html[data-bdg-theme="classic"]) .settings-full-enter-active .panel,
+:where(html[data-bdg-theme="classic"]) .settings-full-leave-active .panel {
+  transition:
+    transform calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease,
+    opacity calc(0.22s * var(--bdg-panel-motion-scale, 1)) ease;
+}
+:where(html[data-bdg-theme="classic"]) .settings-full-enter-from::before,
+:where(html[data-bdg-theme="classic"]) .settings-full-leave-to::before {
+  opacity: 0;
+  backdrop-filter: blur(0);
+}
+:where(html[data-bdg-theme="classic"]) .settings-full-enter-from .panel,
+:where(html[data-bdg-theme="classic"]) .settings-full-leave-to .panel {
+  transform: scale(0.97);
+  opacity: 0;
+}
+:where(html[data-bdg-theme="classic"]) .panel {
+  position: relative;
+  z-index: 1;
+  background: var(--bdg-bg-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container-type: inline-size;
+}
+:where(html[data-bdg-theme="classic"]) .panel.full {
+  width: min(1200px, 96vw);
+  height: min(860px, 94vh);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-xl);
+  box-shadow: 0 18px 60px var(--bdg-shadow);
+}
+:where(html[data-bdg-theme="classic"]) .panel.drawer {
+  position: relative;
+  height: 100%;
+  /* Never let the minimum exceed the viewport on narrow windows. */
+  min-width: min(440px, 90vw);
+  max-width: 90vw;
+  border-left: 1px solid var(--bdg-border);
+  box-shadow: -18px 0 60px var(--bdg-shadow);
+}
+:where(html[data-bdg-theme="classic"]) .resize-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 1;
+}
+:where(html[data-bdg-theme="classic"]) .resize-handle:hover {
+  background: rgb(var(--bdg-accent-rgb) / 0.25);
+}
+:where(html[data-bdg-theme="classic"]) .head {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: var(--bdg-space);
+  border-bottom: 1px solid var(--bdg-border);
+}
+:where(html[data-bdg-theme="classic"]) .title {
+  font-weight: 600;
+  flex: none;
+}
+:where(html[data-bdg-theme="classic"]) .search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 340px;
+  margin: 0 var(--bdg-space);
+}
+:where(html[data-bdg-theme="classic"]) .search-icon {
+  position: absolute;
+  left: var(--bdg-space-tight);
+  color: var(--bdg-text-dim);
+  pointer-events: none;
+}
+:where(html[data-bdg-theme="classic"]) .search-input {
+  width: 100%;
+  height: var(--bdg-ctl-lg);
+  padding: 0 32px 0 32px;
+  border-radius: var(--bdg-radius, 8px);
+  border: 1px solid var(--bdg-border);
+  background: var(--bdg-bg-sunken);
+  color: var(--bdg-text);
+  font-size: var(--bdg-fs-13);
+  font-family: inherit;
+  outline: none;
+}
+:where(html[data-bdg-theme="classic"]) .search-input:focus {
+  border-color: var(--bdg-border-strong);
+}
+/* The dialog removes the native outline globally; give the keyboard focus a
+   visible ring so the search field is clearly the active control. */
+:where(html[data-bdg-theme="classic"]) .search-input:focus-visible {
+  outline: 2px solid var(--bdg-accent);
+  outline-offset: 1px;
+}
+:where(html[data-bdg-theme="classic"]) .search-input::placeholder {
+  color: var(--bdg-text-faint);
+}
+:where(html[data-bdg-theme="classic"]) .search-clear {
+  position: absolute;
+  right: var(--bdg-space-micro);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--bdg-ctl-xs);
+  height: var(--bdg-ctl-xs);
+  border: none;
+  background: none;
+  color: var(--bdg-text-dim);
+  border-radius: var(--bdg-radius, 8px);
+  cursor: pointer;
+}
+:where(html[data-bdg-theme="classic"]) .search-clear:hover {
+  background: rgb(var(--bdg-neutral) / 0.15);
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="classic"]) .search-results {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* above the nav and content inside .body so the results are never covered */
+  z-index: 20;
+  max-height: 60vh;
+  overflow: auto;
+  background: var(--bdg-bg-raised);
+  border-bottom: 1px solid var(--bdg-border);
+  box-shadow: 0 16px 40px var(--bdg-shadow);
+}
+:where(html[data-bdg-theme="classic"]) .search-result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bdg-space-micro);
+  width: 100%;
+  padding: var(--bdg-space-tight) var(--bdg-space);
+  border: none;
+  background: none;
+  color: var(--bdg-text);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: var(--bdg-fs-13);
+}
+:where(html[data-bdg-theme="classic"]) .search-result:hover,
+:where(html[data-bdg-theme="classic"]) .search-result.active {
+  background: rgb(var(--bdg-accent-rgb) / 0.12);
+}
+:where(html[data-bdg-theme="classic"]) .sr-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bdg-space);
+  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space-micro);
+  background: var(--bdg-bg-raised);
+  border-bottom: 1px solid var(--bdg-border);
+  font-size: var(--bdg-fs-11);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bdg-text-faint);
+}
+:where(html[data-bdg-theme="classic"]) .sr-count {
+  font-variant-numeric: tabular-nums;
+}
+:where(html[data-bdg-theme="classic"]) .search-result mark {
+  background: rgb(var(--bdg-accent-rgb) / 0.3);
+  color: inherit;
+  border-radius: var(--bdg-radius-2xs);
+}
+:where(html[data-bdg-theme="classic"]) .sr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bdg-space);
+}
+:where(html[data-bdg-theme="classic"]) .sr-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(html[data-bdg-theme="classic"]) .sr-cat {
+  flex: none;
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="classic"]) .sr-unavailable {
+  flex: none;
+  font-size: var(--bdg-fs-10);
+  font-weight: 600;
+  color: var(--bdg-amber);
+}
+:where(html[data-bdg-theme="classic"]) .sr-desc {
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(html[data-bdg-theme="classic"]) .search-empty {
+  padding: var(--bdg-space);
+  font-size: var(--bdg-fs-12);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="classic"]) .search-hit {
+  animation: searchHit calc(1.6s * var(--bdg-menu-motion-scale, 1)) ease;
+}
+@keyframes searchHit {
+  0% {
+    background: rgb(var(--bdg-accent-rgb) / 0.28);
+  }
+  100% {
+    background: transparent;
+  }
+}
+:where(html[data-bdg-theme="classic"]) .head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+}
+:where(html[data-bdg-theme="classic"]) .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--bdg-ctl-sm);
+  height: var(--bdg-ctl-sm);
+  border: none;
+  background: none;
+  color: var(--bdg-text-dim);
+  border-radius: var(--bdg-radius, 8px);
+  cursor: pointer;
+}
+:where(html[data-bdg-theme="classic"]) .icon-btn:hover {
+  background: rgb(var(--bdg-neutral) / 0.12);
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="classic"]) .close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--bdg-ctl-sm);
+  height: var(--bdg-ctl-sm);
+  background: none;
+  border: none;
+  color: var(--bdg-text-dim);
+  border-radius: var(--bdg-radius, 8px);
+  cursor: pointer;
+}
+:where(html[data-bdg-theme="classic"]) .close-x:hover {
+  background: rgb(var(--bdg-neutral) / 0.12);
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="classic"]) .body {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+:where(html[data-bdg-theme="classic"]) .nav {
   flex: none;
   width: 176px;
   min-height: 0;
@@ -887,7 +1698,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
   flex-direction: column;
   gap: var(--bdg-space-micro);
 }
-.nav-group-title {
+:where(html[data-bdg-theme="classic"]) .nav-group-title {
   padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space-micro);
   font-size: var(--bdg-fs-11);
   font-weight: 700;
@@ -895,15 +1706,15 @@ function onPanelKeydown(e: KeyboardEvent): void {
   text-transform: uppercase;
   color: var(--bdg-text-faint);
 }
-.nav-group-title:first-child {
+:where(html[data-bdg-theme="classic"]) .nav-group-title:first-child {
   padding-top: var(--bdg-space-micro);
 }
-.nav-label {
+:where(html[data-bdg-theme="classic"]) .nav-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.nav-item {
+:where(html[data-bdg-theme="classic"]) .nav-item {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
@@ -917,22 +1728,22 @@ function onPanelKeydown(e: KeyboardEvent): void {
   text-align: left;
   font-family: inherit;
 }
-.nav-item:hover {
+:where(html[data-bdg-theme="classic"]) .nav-item:hover {
   background: rgb(var(--bdg-neutral) / 0.1);
 }
-.nav-item.active {
+:where(html[data-bdg-theme="classic"]) .nav-item.active {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
   color: var(--bdg-accent);
   font-weight: 600;
 }
-.nav-icon {
+:where(html[data-bdg-theme="classic"]) .nav-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 16px;
   opacity: 0.9;
 }
-.nav-note {
+:where(html[data-bdg-theme="classic"]) .nav-note {
   margin-top: auto;
   padding: var(--bdg-space-tight) var(--bdg-space);
   border: none;
@@ -945,11 +1756,11 @@ function onPanelKeydown(e: KeyboardEvent): void {
   line-height: 1.4;
   text-align: left;
 }
-.nav-note:hover {
+:where(html[data-bdg-theme="classic"]) .nav-note:hover {
   background: rgb(var(--bdg-neutral) / 0.1);
   color: var(--bdg-text);
 }
-.content {
+:where(html[data-bdg-theme="classic"]) .content {
   flex: 1;
   overflow: auto;
   padding: var(--bdg-space-lg);
@@ -957,10 +1768,10 @@ function onPanelKeydown(e: KeyboardEvent): void {
      axis whether or not this tab is tall enough to scroll. */
   scrollbar-gutter: stable both-edges;
 }
-.panel.drawer .content {
+:where(html[data-bdg-theme="classic"]) .panel.drawer .content {
   padding: var(--bdg-space);
 }
-.foot {
+:where(html[data-bdg-theme="classic"]) .foot {
   flex: none;
   display: flex;
   align-items: center;
@@ -968,21 +1779,21 @@ function onPanelKeydown(e: KeyboardEvent): void {
   padding: var(--bdg-space-tight) var(--bdg-space);
   border-top: 1px solid var(--bdg-border);
 }
-.autosave {
+:where(html[data-bdg-theme="classic"]) .autosave {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
 }
 /* Keep settings button labels from breaking mid-word (notably CJK). */
-.panel button {
+:where(html[data-bdg-theme="classic"]) .panel button {
   word-break: keep-all;
 }
 /* Narrow panels: the side navigation turns into a horizontal strip so the
    content keeps the full panel width. */
 @container (max-width: 640px) {
-  .body {
+  :where(html[data-bdg-theme="classic"]) .body {
     flex-direction: column;
   }
-  .nav {
+  :where(html[data-bdg-theme="classic"]) .nav {
     width: auto;
     flex-direction: row;
     align-items: center;
@@ -995,13 +1806,13 @@ function onPanelKeydown(e: KeyboardEvent): void {
   }
   /* Fade the edge that still has off-screen categories so the strip reads as
      horizontally scrollable; classes are toggled from the scroll handler. */
-  .nav.can-left:not(.can-right) {
+  :where(html[data-bdg-theme="classic"]) .nav.can-left:not(.can-right) {
     mask-image: linear-gradient(to right, transparent 0, #000 28px);
   }
-  .nav.can-right:not(.can-left) {
+  :where(html[data-bdg-theme="classic"]) .nav.can-right:not(.can-left) {
     mask-image: linear-gradient(to left, transparent 0, #000 28px);
   }
-  .nav.can-left.can-right {
+  :where(html[data-bdg-theme="classic"]) .nav.can-left.can-right {
     mask-image: linear-gradient(
       to right,
       transparent 0,
@@ -1010,29 +1821,29 @@ function onPanelKeydown(e: KeyboardEvent): void {
       transparent 100%
     );
   }
-  .nav-group-title {
+  :where(html[data-bdg-theme="classic"]) .nav-group-title {
     display: none;
   }
-  .nav-item {
+  :where(html[data-bdg-theme="classic"]) .nav-item {
     flex: none;
     padding: var(--bdg-space-micro) var(--bdg-space-tight);
   }
-  .nav-note {
+  :where(html[data-bdg-theme="classic"]) .nav-note {
     margin-top: 0;
     margin-left: auto;
     flex: none;
     white-space: nowrap;
   }
-  .content {
+  :where(html[data-bdg-theme="classic"]) .content {
     padding: var(--bdg-space);
   }
 }
 @container (max-width: 480px) {
-  .head {
+  :where(html[data-bdg-theme="classic"]) .head {
     gap: var(--bdg-space-micro);
     padding: var(--bdg-space-tight) var(--bdg-space);
   }
-  .title {
+  :where(html[data-bdg-theme="classic"]) .title {
     display: block;
     flex: none;
     font-size: var(--bdg-fs-12);
@@ -1040,10 +1851,10 @@ function onPanelKeydown(e: KeyboardEvent): void {
     color: var(--bdg-text-dim);
     white-space: nowrap;
   }
-  .search {
+  :where(html[data-bdg-theme="classic"]) .search {
     margin: 0 var(--bdg-space-tight) 0 0;
   }
-  .foot {
+  :where(html[data-bdg-theme="classic"]) .foot {
     flex-wrap: wrap;
     gap: var(--bdg-space-tight);
   }
@@ -1052,22 +1863,25 @@ function onPanelKeydown(e: KeyboardEvent): void {
 /* Honour the OS "reduce motion" preference for the panel animations and the
    search-hit flash, independently of the in-app Interface motion setting. */
 @media (prefers-reduced-motion: reduce) {
-  .settings-drawer-enter-active,
-  .settings-drawer-leave-active,
-  .settings-full-enter-active,
-  .settings-full-leave-active,
-  .settings-drawer-enter-active .panel,
-  .settings-drawer-leave-active .panel,
-  .settings-full-enter-active .panel,
-  .settings-full-leave-active .panel,
-  .settings-drawer-enter-active::before,
-  .settings-drawer-leave-active::before,
-  .settings-full-enter-active::before,
-  .settings-full-leave-active::before {
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active,
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active,
+  :where(html[data-bdg-theme="classic"]) .settings-full-enter-active,
+  :where(html[data-bdg-theme="classic"]) .settings-full-leave-active,
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active .panel,
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active .panel,
+  :where(html[data-bdg-theme="classic"]) .settings-full-enter-active .panel,
+  :where(html[data-bdg-theme="classic"]) .settings-full-leave-active .panel,
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-enter-active::before,
+  :where(html[data-bdg-theme="classic"]) .settings-drawer-leave-active::before,
+  :where(html[data-bdg-theme="classic"]) .settings-full-enter-active::before,
+  :where(html[data-bdg-theme="classic"]) .settings-full-leave-active::before {
     transition: none;
   }
-  .search-hit {
+  :where(html[data-bdg-theme="classic"]) .search-hit {
     animation: none;
   }
+}
+:where(html[data-bdg-theme="classic"]) .nav-scroll {
+  display: contents;
 }
 </style>

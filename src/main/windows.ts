@@ -397,10 +397,25 @@ export function createWindow(): void {
   // to foreign content. Only the exact page the window was loaded with is
   // admitted; in-page hash changes do not emit `will-navigate` and still work.
   const devUrl = process.env.ELECTRON_RENDERER_URL;
+  const rendererDir = join(__dirname, "../renderer");
   const appPageUrl =
-    devUrl ?? pathToFileURL(join(__dirname, "../renderer/index.html")).href;
+    devUrl ?? pathToFileURL(join(rendererDir, "index.html")).href;
+  /* The Vite dev server serves the selector page at both `/` and
+     `/index.html`; theme switches navigate to `./index.html`. */
+  const appPageUrls = devUrl
+    ? [devUrl, new URL("index.html", devUrl).href]
+    : [appPageUrl];
+  /* The theme selector page and the two renderer variants are the only
+     in-app documents the window may navigate between. */
+  const variantUrls = devUrl
+    ? [new URL("glass.html", devUrl).href, new URL("classic.html", devUrl).href]
+    : [
+        pathToFileURL(join(rendererDir, "glass.html")).href,
+        pathToFileURL(join(rendererDir, "classic.html")).href,
+      ];
+  const allowedAppUrls = [...appPageUrls, ...variantUrls];
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (isAllowedAppNavigation(url, [appPageUrl])) return;
+    if (isAllowedAppNavigation(url, allowedAppUrls)) return;
     event.preventDefault();
     log.warn(`blocked renderer navigation: ${url}`);
   });

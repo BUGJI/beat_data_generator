@@ -242,6 +242,21 @@ export default {
   },
   settings: {
     title: "Settings",
+    experimental: {
+      intro:
+        "These features are still in development. They may be unstable, change behavior, or be removed at any time. They are off by default; enable them when you need them.",
+      liquidGlass: "Liquid Glass",
+      liquidGlassDesc:
+        "Switches the whole interface to the WebGL Liquid Glass renderer. Switching reloads the settings window and tries to restore the current project; if rendering fails, the app falls back to the classic theme.",
+      enableTip: "Enable the Liquid Glass theme",
+      disableTip: "Turn off Liquid Glass and restore the classic theme",
+      saveFailed:
+        "Could not save a recovery snapshot of the current project, so the theme was not switched.",
+      webglUnavailable:
+        "WebGL2 is not available in this environment, so the Liquid Glass theme cannot be enabled.",
+      recoveryPending:
+        "A recovery prompt is waiting for your choice. Handle it before switching themes.",
+    },
     done: "Done",
     close: "Close",
     simpleModeHint: "Show all settings",
@@ -277,10 +292,12 @@ export default {
       shortcuts: "Shortcuts",
       plugins: "Plugins",
       network: "Network",
+      experimental: "Experimental",
       advanced: "Advanced",
       about: "About",
     },
     subcats: {
+      experimental: { features: "Features" },
       general: {
         general: "General",
         window: "Window & Startup",

@@ -230,6 +230,18 @@ export default {
   },
   settings: {
     title: "设置",
+    experimental: {
+      intro:
+        "这些功能仍在开发中，可能不稳定、行为会变或随时移除。默认关闭，可按需开启。",
+      liquidGlass: "液态玻璃",
+      liquidGlassDesc:
+        "将整个界面切换为 WebGL 液态玻璃渲染。切换时设置窗口会重新加载，当前工程会自动尝试恢复；若渲染异常会自动回退到原版主题。",
+      enableTip: "开启液态玻璃主题",
+      disableTip: "关闭液态玻璃主题，恢复原版主题",
+      saveFailed: "无法保存当前工程的恢复快照，已取消主题切换。",
+      webglUnavailable: "当前环境不支持 WebGL2，无法启用液态玻璃主题。",
+      recoveryPending: "还有待处理的恢复提示，请先处理后再切换主题。",
+    },
     done: "完成",
     close: "关闭",
     simpleModeHint: "显示全部设置",
@@ -263,11 +275,13 @@ export default {
       shortcuts: "快捷键",
       plugins: "插件",
       network: "网络",
+      experimental: "实验性",
       advanced: "高级",
       about: "关于",
     },
     subcats: {
       general: { general: "常规", window: "窗口与启动", data: "数据与备份" },
+      experimental: { features: "功能" },
       edit: {
         grid: "网格与吸附",
         placement: "放置与选择",

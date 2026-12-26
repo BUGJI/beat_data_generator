@@ -8,7 +8,13 @@ import {
   watch,
 } from "vue";
 import { useI18n } from "vue-i18n";
-import { X } from "@lucide/vue";
+import {
+  Clapperboard,
+  FileText,
+  ListChecks,
+  SquareCheckBig,
+  X,
+} from "@lucide/vue";
 import { useUiStore } from "../stores/ui";
 import {
   duplicateCount,
@@ -21,9 +27,11 @@ import UiButton from "./ui/UiButton.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import UiRadioGroup from "./ui/UiRadioGroup.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
+import { isGlassTheme } from "../theme-mode";
 
 const { t } = useI18n();
 const ui = useUiStore();
+const isGlass = isGlassTheme();
 
 const scope = ref<ExportScope>("all");
 const decimals = ref(3);
@@ -42,17 +50,23 @@ const available = computed(() =>
 const duplicates = computed(() => duplicateCount(scope.value, decimals.value));
 
 const formatOptions = computed(() => [
-  { value: "timestamps", label: t("exportDialog.timestamps") },
-  { value: "edl", label: t("exportDialog.edl") },
+  {
+    value: "timestamps",
+    label: t("exportDialog.timestamps"),
+    icon: FileText,
+  },
+  { value: "edl", label: t("exportDialog.edl"), icon: Clapperboard },
 ]);
 
 const scopeOptions = computed(() => [
   {
     value: "all",
     label: t("exportDialog.scopeAll", { n: stats.value.exportable }),
+    icon: ListChecks,
   },
   {
     value: "selection",
+    icon: SquareCheckBig,
     label: canSelection.value
       ? t("exportDialog.scopeSelection", { n: stats.value.selectedExportable })
       : t("exportDialog.noSelection"),
@@ -116,7 +130,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         <header class="head">
           <span class="title">{{ t("exportDialog.title") }}</span>
           <button
-            class="close-x"
+            class="close-x liquid-glass liquid-card-circle"
+            data-liquid-icon="close"
             :title="t('a11y.close')"
             :aria-label="t('a11y.close')"
             @click="close"
@@ -128,11 +143,19 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         <div class="body">
           <div class="row">
             <span class="label">{{ t("exportDialog.format") }}</span>
-            <UiRadioGroup v-model="ui.exportKind" :options="formatOptions" />
+            <UiRadioGroup
+              v-model="ui.exportKind"
+              :options="formatOptions"
+              :class="isGlass ? 'row-tabs' : ''"
+            />
           </div>
           <div class="row">
             <span class="label">{{ t("exportDialog.scope") }}</span>
-            <UiRadioGroup v-model="scope" :options="scopeOptions" />
+            <UiRadioGroup
+              v-model="scope"
+              :options="scopeOptions"
+              :class="isGlass ? 'row-tabs' : ''"
+            />
           </div>
 
           <div class="summary">
@@ -177,6 +200,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             <UiSwitch
               v-model="mergeDuplicates"
               :label="t('exportDialog.mergeDuplicates')"
+              size="lg"
+              class="liquid-switch"
             />
           </div>
           <div
@@ -270,6 +295,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   height: var(--bdg-ctl-sm);
   border: none;
   border-radius: var(--bdg-radius, 8px);
+  /* Classic fallback surface; liquid-glass-theme.css overrides the glass
+     circle state (dialog controls use CSS glass inside the .mask layer). */
   background: transparent;
   color: var(--bdg-text-dim);
   cursor: pointer;
@@ -291,6 +318,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   justify-content: space-between;
   gap: var(--bdg-space-tight);
 }
+.row-tabs {
+  width: 330px;
+  max-width: 100%;
+  flex: none;
+}
 .label {
   flex: none;
   font-size: var(--bdg-fs-12);
@@ -302,7 +334,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
   gap: var(--bdg-space-micro);
   min-width: 0;
 }
-/* Summary sits on a sunken surface; the panel already provides the frame. */
 .summary {
   display: flex;
   flex-direction: column;

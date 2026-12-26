@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import {
   BPM_SEGMENT_BAR_ALPHA,

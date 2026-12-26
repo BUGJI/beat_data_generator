@@ -241,6 +241,21 @@ export default {
   },
   settings: {
     title: "설정",
+    experimental: {
+      intro:
+        "아직 개발 중인 기능이에요. 불안정하거나 동작이 바뀌거나 예고 없이 제거될 수 있어요. 기본값은 꺼짐이며 필요할 때만 켜세요.",
+      liquidGlass: "리퀴드 글라스",
+      liquidGlassDesc:
+        "전체 인터페이스를 WebGL 리퀴드 글라스 렌더러로 전환해요. 전환 시 설정 창이 다시 로드되고 현재 프로젝트를 자동으로 복원하려고 시도해요. 렌더링에 문제가 생기면 클래식 테마로 자동으로 되돌아가요.",
+      enableTip: "리퀴드 글라스 테마 켜기",
+      disableTip: "리퀴드 글라스를 끄고 클래식 테마로 되돌리기",
+      saveFailed:
+        "현재 프로젝트의 복구 스냅샷을 저장할 수 없어 테마를 전환하지 않았습니다.",
+      webglUnavailable:
+        "이 환경에서는 WebGL2를 사용할 수 없어 리퀴드 글라스 테마를 켤 수 없습니다.",
+      recoveryPending:
+        "처리 대기 중인 복구 안내가 있습니다. 먼저 처리한 뒤 테마를 전환하세요.",
+    },
     done: "완료",
     close: "닫기",
     simpleModeHint: "모든 설정 표시",
@@ -276,10 +291,12 @@ export default {
       shortcuts: "단축키",
       plugins: "플러그인",
       network: "네트워크",
+      experimental: "실험적 기능",
       advanced: "고급",
       about: "정보",
     },
     subcats: {
+      experimental: { features: "기능" },
       general: {
         general: "일반",
         window: "창 및 시작",

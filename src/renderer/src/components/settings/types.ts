@@ -1,3 +1,5 @@
+import type { Component } from "vue";
+
 /**
  * Shared model for the declarative settings rows.
  *
@@ -15,6 +17,7 @@ export type CatKey =
   | "shortcuts"
   | "plugins"
   | "network"
+  | "experimental"
   | "advanced"
   | "about";
 
@@ -28,11 +31,12 @@ export const CAT_ORDER: readonly CatKey[] = [
   "shortcuts",
   "plugins",
   "network",
+  "experimental",
   "advanced",
   "about",
 ];
 
-export type ColOption = { value: string; label: string };
+export type ColOption = { value: string; label: string; icon?: Component };
 export type RefLike<T> = { value: T };
 
 /** A searchable setting: a row key plus optional synonyms and group. */

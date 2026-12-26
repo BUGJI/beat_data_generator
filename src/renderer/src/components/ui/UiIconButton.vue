@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import { isGlassTheme } from "../../theme-mode";
+
+/**
+ * 图标按钮。液态玻璃模式下走液态玻璃（LiquidGlassLayer 扫描 .liquid-glass）：
+ * DOM 只留布局与命中，玻璃本体由 WebGL 画布绘制 —— 与参考
+ * components.js 的 LiquidButton 同一套。bare 也保留玻璃壳，并在激活时
+ * 使用蓝色 tinted 材质（快捷栏/播放键的按下态）。原版模式保留原生底色。
+ */
 withDefaults(
   defineProps<{
     title?: string;
@@ -9,16 +17,28 @@ withDefaults(
     disabled?: boolean;
     /** Optional visible text rendered to the right of the icon. */
     label?: string;
+    /** 放进 .lg-toolbar-group：组内透明 item，玻璃由组提供。 */
+    bare?: boolean;
   }>(),
-  { active: false, disabled: false },
+  { active: false, disabled: false, bare: false },
 );
+
+const isGlass = isGlassTheme();
 </script>
 
 <template>
   <button
     type="button"
     class="icon-btn"
-    :class="{ on: active, 'has-label': !!label }"
+    :class="[
+      {
+        'liquid-glass': isGlass,
+        on: active,
+        'liquid-on': isGlass && active && !bare,
+        'liquid-tinted': isGlass && active && bare,
+        'has-label': !!label,
+      },
+    ]"
     :title="title"
     :aria-label="title"
     :aria-pressed="pressed"

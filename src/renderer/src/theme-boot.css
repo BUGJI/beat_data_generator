@@ -1,0 +1,57 @@
+/* Experimental "液态玻璃" theme switch UI */
+/* The switch is a real native `.liquid-switch`; the WebGL LiquidToggle (glass
+   bundle's LiquidGlassLayer, or the standalone classic overlay) draws it.
+   Keep a 64x28 layout box and hide the native element. */
+.lg-exp-switch {
+  position: relative;
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* If the glass engine failed to start, keep the native switch usable so the
+   user can always escape back to the classic renderer. */
+html.bdg-glass-failed .lg-exp-switch {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+html.bdg-glass-failed .lg-exp-switch[aria-checked="true"] {
+  background: rgb(var(--bdg-accent-rgb, 0 136 255) / 0.85) !important;
+}
+
+/* Standalone classic engine overlay host styles */
+.lg-exp-classic-host .lg-toggle {
+  position: absolute;
+  display: inline-block;
+  flex: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+}
+.lg-exp-classic-host .lg-toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.lg-exp-classic-host .lg-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  z-index: 2;
+  touch-action: none;
+  will-change: transform;
+  pointer-events: auto;
+  cursor: grab;
+}

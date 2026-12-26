@@ -196,7 +196,12 @@ onBeforeUnmount(() => {
         />
       </div>
       <div class="rate-ctl" :title="t('transport.pitchTooltip')">
-        <UiSwitch v-model="pitchFollow" :label="t('transport.pitchFollow')" />
+        <UiSwitch
+          v-model="pitchFollow"
+          :label="t('transport.pitchFollow')"
+          size="lg"
+          class="liquid-switch"
+        />
         <span class="rate-label">{{ t("transport.pitchFollow") }}</span>
       </div>
       <span
@@ -211,7 +216,7 @@ onBeforeUnmount(() => {
     <div class="tr-controls">
       <UiTooltip :content="t('transport.backStart')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :disabled="!hasAudio"
           :aria-label="t('transport.backStart')"
           @click="seekTo(0)"
@@ -224,7 +229,7 @@ onBeforeUnmount(() => {
         side="top"
       >
         <button
-          class="btn-big"
+          class="btn-big liquid-tinted"
           :class="{ playing }"
           :disabled="!hasAudio"
           :aria-label="playing ? t('transport.pause') : t('transport.play')"
@@ -236,7 +241,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="t('transport.stop')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :disabled="!hasAudio"
           :aria-label="t('transport.stop')"
           @click="stop()"
@@ -246,7 +251,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="loopTip" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :class="{ on: loopOn }"
           :disabled="!hasAudio"
           :aria-label="t('transport.loop')"
@@ -258,7 +263,7 @@ onBeforeUnmount(() => {
       </UiTooltip>
       <UiTooltip :content="t('transport.gridClickTip')" side="top">
         <button
-          class="btn-icon"
+          class="btn-icon liquid-glass"
           :class="{ on: gridClickOn }"
           :disabled="!hasAudio"
           :aria-label="t('transport.gridClick')"
@@ -306,7 +311,7 @@ onBeforeUnmount(() => {
 
     <div class="tr-right">
       <button
-        class="btn-icon mute-btn"
+        class="btn-icon mute-btn liquid-glass"
         :aria-label="t('transport.mute')"
         :title="muted ? t('transport.unmute') : t('transport.mute')"
         @click="toggleMute()"
@@ -332,7 +337,7 @@ onBeforeUnmount(() => {
   flex: none;
   height: var(--bdg-transport-h);
   /* Equal side columns keep the transport controls centred on the window
-     regardless of how wide the rate / volume groups are. */
+  regardless of how wide the rate / volume groups are. */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: stretch;
@@ -432,6 +437,18 @@ onBeforeUnmount(() => {
   color: var(--bdg-accent);
   background: rgb(var(--bdg-accent-rgb) / 0.16);
 }
+/* Glass skin: pills/round glass shell drawn by the engine, native fills off. */
+html[data-bdg-theme="glass"] .btn-icon {
+  border-radius: 999px;
+}
+html[data-bdg-theme="glass"] .btn-icon:hover:not(:disabled) {
+  background: transparent;
+  color: var(--bdg-text);
+}
+html[data-bdg-theme="glass"] .btn-icon.on:not(:disabled) {
+  color: var(--bdg-accent);
+  background: transparent;
+}
 .reset-rate {
   cursor: pointer;
   user-select: none;
@@ -478,6 +495,15 @@ onBeforeUnmount(() => {
 .btn-big:hover:not(:disabled) {
   filter: brightness(1.08);
 }
+/* Glass skin: tinted LiquidButton supplies the accent surface. */
+html[data-bdg-theme="glass"] .btn-big {
+  background: transparent;
+  color: #fff;
+}
+html[data-bdg-theme="glass"] .btn-big:hover:not(:disabled) {
+  color: #fff;
+  filter: none;
+}
 .btn-big.playing {
   box-shadow:
     0 0 0 2px var(--bdg-bg-panel),
@@ -520,6 +546,11 @@ button:disabled {
   color: var(--bdg-text-dim);
   white-space: nowrap;
 }
+/* Keep the glass slider thumb (40x24, 60px while pressed) clear of the label. */
+html[data-bdg-theme="glass"] .vol-label {
+  margin-left: -4px;
+  margin-right: 16px;
+}
 .vol-slider {
   flex: 1;
 }
@@ -535,9 +566,6 @@ button:disabled {
     width: 80px;
   }
 }
-
-/* Dropping the text labels keeps the rate cluster on one line; the number
-   input, switch and buttons keep their tooltips and accessible names. */
 @media (max-width: 1100px) {
   .transport {
     gap: var(--bdg-space-tight);
@@ -551,7 +579,6 @@ button:disabled {
   .rate-label {
     display: none;
   }
-  /* Keep the one-click 1× reset; it is narrow and often used. */
   .reset-rate {
     display: inline-block;
   }
@@ -568,9 +595,6 @@ button:disabled {
     width: min(200px, 26vw);
   }
 }
-
-/* Below this the single row would clip, so stack the volume under the
-   transport instead of shrinking every control. */
 @media (max-width: 950px) {
   .transport {
     height: auto;
@@ -604,7 +628,6 @@ button:disabled {
     width: 100px;
   }
 }
-
 @media (max-width: 760px) {
   .tr-time .sep,
   .tr-time .total {

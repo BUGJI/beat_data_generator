@@ -143,6 +143,8 @@ function onBoolField(f: PluginFieldDef, v: boolean): void {
         <UiSwitch
           v-else-if="f.type === 'bool'"
           :model-value="markerFieldValue(f) === true"
+          size="lg"
+          class="liquid-switch"
           @update:model-value="(v: boolean) => onBoolField(f, v)"
         />
         <UiSelect
