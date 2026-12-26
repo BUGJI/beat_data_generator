@@ -1,8 +1,16 @@
 import type { BpmPoint, Segment } from "./types";
 import { STRICT_NUMBERS, type NumberPolicy } from "@shared/limits";
 
-/** Smallest positive BPM representable at the UI's 1-decimal precision. */
+/** Smallest usable BPM at the UI's 1-decimal precision and time-engine floor. */
 export const BPM_MIN = 0.1;
+
+/**
+ * Upper bound enforced at the time-engine boundary. It is deliberately far
+ * above musical tempos: the point is to keep `msPerBeat()` intervals positive
+ * and representable even when free input is enabled or a hostile/corrupt file
+ * supplies an extreme BPM. UI input policy remains separate (`clampBpm`).
+ */
+export const BPM_MAX = 1_000_000;
 
 export interface TempoMap {
   segments: Segment[];
@@ -16,12 +24,27 @@ export function clampBpm(
   v: number,
   policy: NumberPolicy = STRICT_NUMBERS,
 ): number {
-  return policy.free ? v : Math.max(BPM_MIN, v);
+  if (policy.free) return v;
+  // Strict mode still has to reject non-finite input: Math.max(BPM_MIN, NaN)
+  // is NaN and Math.max(BPM_MIN, Infinity) is Infinity, either of which would
+  // turn every time interval into NaN/0 downstream.
+  if (!Number.isFinite(v) || v <= 0) return BPM_MIN;
+  return Math.max(BPM_MIN, v);
+}
+
+/**
+ * Time-engine invariant: effective BPMs are finite and within
+ * [BPM_MIN, BPM_MAX]. Invalid values fall back to the previous/usable tempo
+ * instead of silently producing negative, zero-width or infinite intervals.
+ */
+function engineBpm(v: number, fallback: number): number {
+  if (!Number.isFinite(v) || v <= 0) return fallback;
+  return Math.min(BPM_MAX, Math.max(BPM_MIN, v));
 }
 
 /** Milliseconds per beat at a given BPM (the one place this conversion lives). */
 export function msPerBeat(bpm: number): number {
-  return 60_000 / bpm;
+  return 60_000 / engineBpm(bpm, BPM_MIN);
 }
 
 /** Build ordered tempo segments from the base BPM (beat 0) and tempo-change points. */
@@ -36,7 +59,7 @@ export function buildTempoMap(
     .sort((a, b) => a.beat - b.beat);
 
   const seg: Segment[] = [];
-  let curBpm = clampBpm(baseBpm, policy);
+  let curBpm = engineBpm(clampBpm(baseBpm, policy), BPM_MIN);
   let curBeat = 0;
   let curTime = offsetMs;
   for (const p of sorted) {
@@ -50,10 +73,13 @@ export function buildTempoMap(
     });
     const durBeats = p.beat - curBeat;
     curTime += (durBeats * 60_000) / curBpm;
-    curBpm =
+    const requested =
       p.mode === "abs"
         ? clampBpm(p.value, policy)
         : clampBpm(curBpm * p.value, policy);
+    // An invalid multiplier keeps the previous effective tempo rather than
+    // poisoning every following segment.
+    curBpm = engineBpm(requested, p.mode === "abs" ? BPM_MIN : curBpm);
     curBeat = p.beat;
   }
   seg.push({
