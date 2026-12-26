@@ -469,6 +469,21 @@ window.GlassEngine = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
 
+    /* Release a component's label texture when its DOM/component is removed.
+     * Labels are keyed by a monotonically increasing uid, so leaving them in
+     * the map would leak GPU memory for the lifetime of the engine as dialogs,
+     * settings views and tab groups mount/unmount. */
+    deleteLayerTexture(name) {
+      const tex = this.layerTextures.get(name);
+      if (!tex) return;
+      this.layerTextures.delete(name);
+      try {
+        this.gl.deleteTexture(tex);
+      } catch (_) {
+        /* context may already be lost */
+      }
+    }
+
     _bindFBO(target) {
       const gl = this.gl;
       gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fbo : null);

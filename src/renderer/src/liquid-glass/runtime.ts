@@ -18,6 +18,8 @@ export interface GlassEngineInstance {
   h: number;
   dpr: number;
   layerTextures?: { has(tex: unknown): boolean };
+  setLayerTexture?(name: string, source: TexImageSource): void;
+  deleteLayerTexture?(name: string): void;
   resize(width: number, height: number, dpr: number): void;
   loadWallpaper(url: string): void;
   render(elements: readonly unknown[], options?: GlassRenderOptions): void;

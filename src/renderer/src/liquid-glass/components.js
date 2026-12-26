@@ -35,20 +35,6 @@ window.Components = (() => {
     return accentRgbaCache;
   }
 
-  /* Material "flight" 图标（FlightIcon.kt 的 ImageVector，viewport 960x960）。
-   * Compose 的 path DSL 已逐条翻译为 SVG path 语法：
-   * reflectiveQuadTo 的控制点规则 = c_new = 2*prevEnd - prevControl。 */
-  const FLIGHT_ICON_D =
-    "M400,552 L147,653 Q123,663 101.5,648.5 Q80,634 80,608 L80,586 " +
-    "Q80,574 85.5,563 Q91,552 101,545 L400,336 L400,160 " +
-    "Q400,127 423.5,103.5 Q447,80 480,80 Q513,80 536.5,103.5 " +
-    "Q560,127 560,160 L560,336 L859,545 Q869,552 874.5,563 " +
-    "Q880,574 880,586 L880,608 Q880,634 858.5,648.5 Q837,663 813,653 " +
-    "L560,552 L560,696 L663,768 Q671,774 675.5,782.5 Q680,791 680,801 " +
-    "L680,825 Q680,845 663.5,857.5 Q647,870 627,864 L480,826 L333,870 " +
-    "Q313,876 296.5,863.5 Q280,851 280,825 L280,801 Q280,791 284.5,782.5 " +
-    "Q289,774 297,768 L400,696 L400,552 Z";
-
   /* ---------- 通用：读取「未施加 transform」的基准矩形 ----------
    * getBoundingClientRect() 会把 CSS transform 算进去，
    * 而 WebGL 侧又要自己施加一次缩放/位移 -> 双重形变。
@@ -663,6 +649,14 @@ window.Components = (() => {
     destroy() {
       this._cleanupDrag?.();
       this._cleanupDrag = null;
+      this.ctx.engine?.deleteLayerTexture?.(this._texKey);
+      this.ctx.engineTop?.deleteLayerTexture?.(this._texKey);
+      if (this._texCanvas) {
+        this._texCanvas.width = 0;
+        this._texCanvas.height = 0;
+      }
+      this._texCanvas = null;
+      this._texCtx = null;
       this.el.remove();
     }
   }
@@ -1217,7 +1211,6 @@ window.Components = (() => {
       this._texCanvasBig = document.createElement("canvas");
       this._texCtxBig = this._texCanvasBig.getContext("2d");
       this._texSigBig = "";
-      this._flightPath = new Path2D(FLIGHT_ICON_D);
 
       // 每个 tab 的图标（lucide SVG -> data URL，画进贴图）。异步加载完成后
       // 清掉签名，下一帧自动重画贴图；加载前先画和原版一致的小圆点兜底。
@@ -1357,6 +1350,11 @@ window.Components = (() => {
     _setTexture(key, cv) {
       this.ctx.engine.setLayerTexture(key, cv);
       if (this.ctx.engineTop) this.ctx.engineTop.setLayerTexture(key, cv);
+    }
+
+    _deleteTexture(key) {
+      this.ctx.engine?.deleteLayerTexture?.(key);
+      this.ctx.engineTop?.deleteLayerTexture?.(key);
     }
 
     /* 标签排版度量：getComputedStyle + getBoundingClientRect 都是同步布局开销，
@@ -1709,6 +1707,18 @@ window.Components = (() => {
     destroy() {
       this._cleanupDrag?.();
       this._cleanupDrag = null;
+      this._deleteTexture(this._texKey);
+      this._deleteTexture(this._texKeyBig);
+      for (const cv of [this._texCanvas, this._texCanvasBig]) {
+        if (cv) {
+          cv.width = 0;
+          cv.height = 0;
+        }
+      }
+      this._texCanvas = null;
+      this._texCanvasBig = null;
+      this._texCtx = null;
+      this._texCtxBig = null;
       this.el.remove();
     }
   }

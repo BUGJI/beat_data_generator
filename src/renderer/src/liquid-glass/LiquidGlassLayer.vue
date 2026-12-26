@@ -185,10 +185,10 @@ const PANELS = ["header.topbar", ".projectbar", ".sidebar", ".transport"];
  * 这两块只作为「折射底」参与画布合成，DOM 底色一点不动（顶层画布负责把玻璃
  * 重新画到它们之上，见 cloneForTop / applyClip）。 */
 const CHROME = [".editor", ".editor-statusbar"];
-const chromeInfo = new Map<HTMLElement, [number, number, number, number]>();
-
-function restoreChrome(): void {
-  chromeInfo.clear();
+let chromeInfo = new WeakMap<HTMLElement, [number, number, number, number]>();
+function invalidateChrome(): void {
+  // Theme / background changes invalidate the cached opaque chrome colours.
+  chromeInfo = new WeakMap();
 }
 
 function panelElements(): any[] {
@@ -307,6 +307,7 @@ function install(): void {
   try {
     installInner();
   } catch (e) {
+    domStyleDirty = true;
     console.error("[glass] install failed", e);
     window.__glassLastError = String((e as any)?.stack || e);
   }
@@ -1037,43 +1038,41 @@ function buttonSig(n: HTMLElement): string {
   return String(parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0);
 }
 
-function ensureInstalled(): void {
-  /* 弹窗（.mask）与属性浮卡（.prop-card）里的「按钮」改走 CSS 玻璃，压根不进
-   * items —— 这里必须先把它们从候选里剔掉，否则它们永远"未安装"，
-   * ensureInstalled 每帧都判定为脏、每帧重装一遍全部控件：渲染进程一路涨到
-   * GB 级然后整窗卡死（实测踩过）。
-   * 只剔按钮：弹窗 / 浮卡里的开关、分段器仍走 WebGL（它们走 tabs 通道，
-   * 没有 z 冲突问题）。 */
-  const allRoots = Array.from(
-    document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR),
-  );
-  /* 弹窗（.mask）/ 属性浮卡（.prop-card）里的「玻璃按钮」（button.liquid-glass 等）
-   * 走 CSS 玻璃，不进 items；它们只有在还没打上 .liquid-css-glass 时才需要
-   * 触发一次 install 去补 class。
-   * 注意不能按「tagName === BUTTON」一刀切：UiSwitch 的根节点也是 <button>
-   * （class="liquid-switch"），它走 WebGL Toggle 通道 —— 之前被误剔出 roots，
-   * 切换导出格式时 v-if 重新挂载的开关就检测不到，玻璃层不再接管的后果就是
-   * 退回成原生蓝色小开关/普通按钮。 */
-  const roots = allRoots.filter((el) => {
+/* 弹窗（.mask）与属性浮卡（.prop-card）里改走 CSS 玻璃的按钮不进 items —— 扫描
+ * 候选时必须先剔掉，否则它们永远"未安装"，每次扫描都被判成脏并重装全部控件。
+ * 开关（UiSwitch 根节点也是 <button class="liquid-switch">）、滑块、分段器仍走
+ * WebGL 通道，不能按 tagName 一刀切。 */
+const CSS_GLASS_BUTTONS =
+  "button.liquid-glass, button.liquid-tinted, button.liquid-tinted-soft, button.liquid-btn";
+
+function trackAsControl(el: HTMLElement): boolean {
+  if (el.matches(CSS_GLASS_BUTTONS) && el.closest(".mask, .prop-card")) {
     if (
-      el.matches(
-        "button.liquid-glass, button.liquid-tinted, button.liquid-tinted-soft, button.liquid-btn",
-      ) &&
-      el.closest(".mask, .prop-card")
+      el.closest(".prop-card") &&
+      (el.classList.contains("liquid-btn-danger") ||
+        el.classList.contains("liquid-card-circle"))
     ) {
-      if (
-        el.closest(".prop-card") &&
-        (el.classList.contains("liquid-btn-danger") ||
-          el.classList.contains("liquid-card-circle"))
-      ) {
-        return true;
-      }
-      return !el.classList.contains("liquid-css-glass");
+      return true;
     }
-    return true;
-  });
-  const known = new Set<HTMLElement>();
+    return !el.classList.contains("liquid-css-glass");
+  }
+  return true;
+}
+
+/* 距上次全量 DOM 扫描的渲染帧数。正常增删/类名变化由 MutationObserver 置
+ * domStyleDirty 立即触发；这里只兜底「内联 style 改变导致原本 0 尺寸的控件
+ * 重新出现」这类观察器 attributeFilter 看不到的情况。 */
+let installScanCountdown = 0;
+
+function ensureInstalled(): void {
+  /* 控件数量对不上就重装。每帧都会调一次，必须便宜且不误判：
+   *   · 全量 querySelectorAll / getComputedStyle / 未知控件的尺寸测量只在
+   *     DOM 脏了或每 12 帧兜底扫描时做一次；
+   *   · 其余帧只做 isConnected 与类名补回（防 Vue 复用节点时刷掉接管类名）。 */
   const checkStyle = domStyleDirty;
+  const scanDom = checkStyle || ++installScanCountdown >= 12;
+  if (scanDom) installScanCountdown = 0;
+  const known = new Set<HTMLElement>();
   let stale = false;
   for (const it of items) {
     if (!it.native.isConnected) {
@@ -1081,6 +1080,7 @@ function ensureInstalled(): void {
       break;
     }
     known.add(it.native);
+    if (!scanDom) continue;
     if (it.kind === "tabs") {
       const n = it.native.querySelectorAll(".liquid-tab-native").length;
       if (!n || n !== it.comp.count) {
@@ -1088,16 +1088,15 @@ function ensureInstalled(): void {
         break;
       }
     }
-    // getComputedStyle 是同步样式读取：只在 DOM class/属性实际变化后校验一次，
-    // 不要每帧对每颗按钮都读 border-radius。
-    if (checkStyle && it.kind === "button" && buttonSig(it.native) !== it.sig) {
+    // getComputedStyle 是同步样式读取：只在扫描帧校验一次按钮圆角。
+    else if (it.kind === "button" && buttonSig(it.native) !== it.sig) {
       stale = true;
       break;
     }
   }
-  if (!stale) {
-    for (const r of roots) {
-      if (known.has(r)) continue;
+  if (scanDom && !stale) {
+    for (const r of document.querySelectorAll<HTMLElement>(CONTROL_SELECTOR)) {
+      if (known.has(r) || !trackAsControl(r)) continue;
       const b = r.getBoundingClientRect();
       if (b.width >= 4 && b.height >= 4) {
         stale = true;
@@ -2022,6 +2021,8 @@ async function boot(): Promise<void> {
     appearanceTimer = window.setTimeout(() => {
       appearanceTimer = 0;
       if (disposed) return;
+      invalidateChrome();
+      domStyleDirty = true;
       refreshWallpaper(true);
       queueSync();
     }, 60);
@@ -2177,7 +2178,7 @@ onBeforeUnmount(() => {
   mo?.disconnect();
   globalCleanup.forEach((f) => f());
   clearItems();
-  restoreChrome();
+  invalidateChrome();
   panelGlass.clear();
   disposeSettingsEngine();
   try {

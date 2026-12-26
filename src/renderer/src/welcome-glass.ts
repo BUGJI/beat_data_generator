@@ -119,6 +119,7 @@ export function initWelcomeGlass(): WelcomeGlassController {
     if (!stale) return false;
     for (const it of items) {
       try {
+        it.comp.destroy?.();
         it.comp.el.remove();
         it.native.classList.remove("liquid-native-hidden");
         it.native.style.removeProperty("background");

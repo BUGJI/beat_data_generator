@@ -243,6 +243,7 @@ function startOpen() {
   cancelAnimationFrame(measureRaf);
   stopHit();
   measureRaf = requestAnimationFrame(() => {
+    measureRaf = 0;
     const button = getButton();
     const card = dom(cardEl.value);
     const surface = dom(surfaceEl.value);
@@ -433,6 +434,12 @@ function applyFrame(
 }
 
 function startClose() {
+  // Cancel a pending open measurement: toggling closed before its rAF fires
+  // must not let the deferred open silently show the panel afterwards.
+  if (measureRaf) {
+    cancelAnimationFrame(measureRaf);
+    measureRaf = 0;
+  }
   if (!anim) {
     const c = dom(cardEl.value);
     if (c) c.style.display = "none";
