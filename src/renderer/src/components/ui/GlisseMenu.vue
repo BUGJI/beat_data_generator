@@ -23,6 +23,7 @@ import {
   spring,
   morphFrame,
   overflowsAbove,
+  type MorphPose,
 } from "../../liquid-glass/menu-morph";
 
 const props = withDefaults(defineProps<{ align?: "start" | "end" }>(), {
@@ -56,18 +57,7 @@ const glyphIcon = ref("");
 let hitAnim: ReturnType<typeof spring> | null = null;
 let hitTimer = 0;
 let hitEl: HTMLElement | null = null;
-let hitActive = false;
-let hitEnginePose:
-  | ((
-      pose: {
-        tx: number;
-        ty: number;
-        rot: number;
-        sx: number;
-        sy: number;
-      } | null,
-    ) => void)
-  | null = null;
+let hitEnginePose: ((pose: MorphPose | null) => void) | null = null;
 /** 一次收起只弹一次（applyFrame 在 l≈0 时会被连续多帧调用） */
 let hitPlayed = false;
 /** 面板已撤下（收起彻底结束）：此后 morph 弹簧若还有余帧，一律不许再写 DOM ——
@@ -120,7 +110,6 @@ function stopHit() {
   hitTimer = 0;
   hitAnim?.stop();
   hitAnim = null;
-  hitActive = false;
   if (hitEnginePose) {
     hitEnginePose(null);
     hitEnginePose = null;
@@ -151,28 +140,16 @@ function handOff(button: HTMLElement, card: HTMLElement) {
 
 function impactRebound(button: HTMLElement) {
   stopHit();
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    button.classList.remove("liquid-morph-owned");
-    return;
-  }
   // The surface has landed on the trigger: show the WebGL glass again right
   // now (never a CSS fallback that swaps material after the rebound).
   button.classList.remove("liquid-morph-owned");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const enginePose = (
     button as unknown as {
-      __bdgLiquidMorphPose?: (
-        pose: {
-          tx: number;
-          ty: number;
-          rot: number;
-          sx: number;
-          sy: number;
-        } | null,
-      ) => void;
+      __bdgLiquidMorphPose?: (pose: MorphPose | null) => void;
     }
   ).__bdgLiquidMorphPose;
   hitEl = button;
-  hitActive = true;
   // CSS 的 transition 会跟内联值抢帧：整个回弹期间交给弹簧逐帧写
   button.style.transition = "none";
   if (typeof enginePose === "function") {
@@ -411,8 +388,7 @@ function applyFrame(
   const sf = f.surface;
   surface.style.width = sf.width;
   surface.style.height = sf.height;
-  // 推压阶段由 impactRebound 接管（此刻 l=0，morph 的基准变换本来就是恒等）
-  if (!hitActive) surface.style.transform = sf.transform;
+  surface.style.transform = sf.transform;
   surface.style.borderRadius = sf.borderRadius;
   surface.style.opacity = sf.opacity;
   // 末段「面板→按钮」的材质渐变进度，CSS 里按它插值底色 / 模糊 / 投影
@@ -427,16 +403,14 @@ function applyFrame(
   button.style.opacity = closing ? "0" : f.button.opacity;
 
   glyph.style.opacity = f.glyph.opacity;
-  if (!hitActive) {
-    glyph.style.transform = f.glyph.transform;
-    glyph.style.filter = f.glyph.filter;
-  }
+  glyph.style.transform = f.glyph.transform;
+  glyph.style.filter = f.glyph.filter;
 
   // 按钮内容镜像：与 surface 同尺寸同变换，内部按按钮宽高比缩放并垂直居中
   ghost.style.opacity = f.ghost.opacity;
   ghost.style.width = f.ghost.width;
   ghost.style.height = f.ghost.height;
-  if (!hitActive) ghost.style.transform = f.ghost.transform;
+  ghost.style.transform = f.ghost.transform;
   if (ghostInner) {
     ghostInner.style.transform = f.ghost.innerScale
       ? `scale(${f.ghost.innerScale})`

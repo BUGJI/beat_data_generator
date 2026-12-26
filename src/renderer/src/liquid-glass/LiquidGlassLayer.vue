@@ -27,6 +27,8 @@ import {
 } from "./runtime";
 import { createWallpaperRefresher } from "./wallpaper-refresh";
 import { pickDelegatedButton } from "./button-delegate";
+import { forwardContextMenu } from "./contextmenu";
+import type { MorphPose } from "./menu-morph";
 
 interface Item {
   kind: "toggle" | "slider" | "button" | "tabs";
@@ -283,6 +285,10 @@ function disposeItem(it: Item): void {
      * 会把 color 置 transparent。控件卸载时必须一并清掉，否则原生控件永久消失。 */
     it.native.style.removeProperty("visibility");
     it.native.style.removeProperty("color");
+    it.native.style.removeProperty("transform");
+    it.native.classList.remove("liquid-morph-owned", "liquid-morph-rebound");
+    delete (it.native as unknown as Record<string, unknown>)
+      .__bdgLiquidMorphPose;
   } catch {
     /* noop */
   }
@@ -529,38 +535,19 @@ function installInner(): void {
     /* The engine clone receives the pointer; forward contextmenu back to the
      * hidden native trigger so existing right-click handlers (e.g. the FX
      * quick button's "right-click checks effects") keep working. */
-    comp.el.addEventListener("contextmenu", (e: MouseEvent) => {
-      const forwarded = new MouseEvent("contextmenu", {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX: e.clientX,
-        clientY: e.clientY,
-        screenX: e.screenX,
-        screenY: e.screenY,
-        button: 2,
-        buttons: e.buttons,
-      });
-      const notCancelled = native.dispatchEvent(forwarded);
-      if (!notCancelled || forwarded.defaultPrevented) e.preventDefault();
-    });
+    forwardContextMenu(comp.el as HTMLElement, native);
     /* GlisseMenu's close rebound hands an optional 2D push pose to the engine
      * so the WebGL glass and the native icon rebound together (no detached
      * icon, no bbox-tracked glass stepping). Mask buttons draw their own
      * label/icon texture, so they keep the native CSS rebound fallback. */
     if (!inMask) {
       (native as unknown as Record<string, unknown>).__bdgLiquidMorphPose = (
-        pose: {
-          tx: number;
-          ty: number;
-          rot: number;
-          sx: number;
-          sy: number;
-        } | null,
+        pose: MorphPose | null,
       ) => {
-        (comp as unknown as { _morphPose: unknown })._morphPose = pose;
-        markActive(900);
-        queueSync();
+        (comp as unknown as { _morphPose: MorphPose | null })._morphPose = pose;
+        /* GlisseMenu's spring calls this once per frame and queues its own
+         * render; don't extend the WebGL active window past the rebound. */
+        queueSync(0);
       };
     }
     comp.el.style.left = Math.round(r.left - hostRect.left) + "px";
@@ -1645,9 +1632,10 @@ function renderNow(): void {
   }
 }
 
-/* 同一任务内的多次触发（连续的 scroll / mutation 回调）合并成一次微任务渲染。 */
-function queueSync(): void {
-  markActive();
+/* 同一任务内的多次触发（连续的 scroll / mutation 回调）合并成一次微任务渲染。
+ * activeMs <= 0 只渲染这一帧，不延长 rAF 活跃窗口（逐帧驱动方自行负责下一帧）。 */
+function queueSync(activeMs = ACTIVE_AFTER_INPUT_MS): void {
+  if (activeMs > 0) markActive(activeMs);
   if (syncQueued) return;
   syncQueued = true;
   queueMicrotask(() => {

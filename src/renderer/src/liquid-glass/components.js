@@ -61,6 +61,40 @@ window.Components = (() => {
     return r;
   }
 
+  /* 反解 CSS transform: translate(T) rotate(R) scale(S)（origin center）。
+   * 传入变换后的轴对齐包围盒与 pose，返回未变换的基准矩形。
+   * 旋转只来自 GlisseMenu 的收起回弹（小角度），包围盒反演条件数良好；
+   * 接近 45° 时退回不旋转的近似。 */
+  function poseBaseRect(box, p) {
+    if (!p) return box;
+    const rot = p.rot || 0;
+    let w;
+    let h;
+    if (Math.abs(rot) > 1e-4) {
+      const c = Math.abs(Math.cos(rot));
+      const s = Math.abs(Math.sin(rot));
+      const det = c * c - s * s;
+      if (Math.abs(det) > 0.05) {
+        const a = (box.width * c - box.height * s) / det;
+        const b = (box.height * c - box.width * s) / det;
+        w = a / p.sx;
+        h = b / p.sy;
+      } else {
+        w = box.width / p.sx;
+        h = box.height / p.sy;
+      }
+    } else {
+      w = box.width / p.sx;
+      h = box.height / p.sy;
+    }
+    return {
+      left: box.left + box.width / 2 - p.tx - w / 2,
+      top: box.top + box.height / 2 - p.ty - h / 2,
+      width: w,
+      height: h,
+    };
+  }
+
   /* 交互高光：pressProgress + 跟随手指的 position 弹簧 */
   class InteractiveHighlight {
     constructor() {
@@ -365,41 +399,9 @@ window.Components = (() => {
 
     /* 读取未施加形变的基准矩形，但不清空 transform：
      * 清 transform -> 量 -> 还原 每帧会让浏览器强制样式/布局重算。
-     * 我们只施加 translate + scale（原点居中、无旋转），从包围盒反解即可。 */
+     * 从当前包围盒 + pose（translate/rotate/scale）反解，见 poseBaseRect。 */
     _baseRect() {
-      const box = this.el.getBoundingClientRect();
-      const p = this._pose;
-      if (!p) return box;
-      // CSS transform order: translate(T) rotate(R) scale(S), origin center.
-      // Invert it from the axis-aligned bounding box. Rotation is only used by
-      // GlisseMenu's 2D push rebound (small angles), so the bbox inversion is
-      // well conditioned; fall back to the unrotated form if ever near 45°.
-      const rot = p.rot || 0;
-      let w;
-      let h;
-      if (Math.abs(rot) > 1e-4) {
-        const c = Math.abs(Math.cos(rot));
-        const s = Math.abs(Math.sin(rot));
-        const det = c * c - s * s;
-        if (Math.abs(det) > 0.05) {
-          const a = (box.width * c - box.height * s) / det;
-          const b = (box.height * c - box.width * s) / det;
-          w = a / p.sx;
-          h = b / p.sy;
-        } else {
-          w = box.width / p.sx;
-          h = box.height / p.sy;
-        }
-      } else {
-        w = box.width / p.sx;
-        h = box.height / p.sy;
-      }
-      return {
-        left: box.left + box.width / 2 - p.tx - w / 2,
-        top: box.top + box.height / 2 - p.ty - h / 2,
-        width: w,
-        height: h,
-      };
+      return poseBaseRect(this.el.getBoundingClientRect(), this._pose);
     }
 
     /* 标签文字贴图：白字（或内置图标）画在透明 canvas 上，渲染时用 tint 上色
@@ -560,6 +562,11 @@ window.Components = (() => {
         this.opts.radius == null
           ? Math.min(rect.width, rect.height) / 2
           : Math.min(this.opts.radius, Math.min(rect.width, rect.height) / 2);
+      // Rotation grows the transformed bounding box up to max(w*sx, h*sy)*|sin(rot)|.
+      const rotPad = mp
+        ? Math.max(rect.width * Math.abs(pSx), rect.height * Math.abs(pSy)) *
+          Math.abs(Math.sin(pRot))
+        : 0;
       const glass = {
         type: "glass",
         rect: r,
@@ -584,7 +591,7 @@ window.Components = (() => {
         pad:
           Math.ceil((24 + 24 + 16) * k) +
           Math.ceil(Math.abs(pTx) + Math.abs(pTy)) +
-          Math.ceil(mp ? Math.max(rect.width, rect.height) * 0.04 : 0),
+          Math.ceil(rotPad),
       };
 
       // DOM 内容跟随形变（文字视觉已搬进 WebGL，这里同步 DOM 命中区，
@@ -1709,6 +1716,7 @@ window.Components = (() => {
     InteractiveHighlight,
     bindDrag,
     baseRect,
+    poseBaseRect,
     LiquidButton,
     LiquidToggle,
     LiquidSlider,

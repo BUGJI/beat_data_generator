@@ -1,5 +1,14 @@
 /** Type declarations for the plain-JS Glisse menu morph helpers. */
 
+/** 2D push/tilt/squash pose shared by GlisseMenu's close rebound and the glass engine. */
+export interface MorphPose {
+  tx: number;
+  ty: number;
+  rot: number;
+  sx: number;
+  sy: number;
+}
+
 export interface MorphSpring {
   paint(): void;
   set(target: number, immediate?: boolean, vel?: number): void;

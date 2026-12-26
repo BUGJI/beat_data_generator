@@ -559,8 +559,8 @@ async function onDetectBpm(): Promise<void> {
 </template>
 
 <style scoped>
-/* Theme-scoped styles: live glass block, then the preserved classic block. */
-:where(html[data-bdg-theme="glass"]) .projectbar {
+/* Shared layout for both themes; only the small surface deltas live below. */
+:where(html[data-bdg-theme]) .projectbar {
   flex: none;
   display: flex;
   align-items: stretch;
@@ -568,7 +568,7 @@ async function onDetectBpm(): Promise<void> {
   border-bottom: 1px solid var(--bdg-border);
   min-height: 0;
 }
-:where(html[data-bdg-theme="glass"]) .pb-left {
+:where(html[data-bdg-theme]) .pb-left {
   width: var(--bdg-left-w);
   flex: none;
   padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
@@ -577,96 +577,96 @@ async function onDetectBpm(): Promise<void> {
   flex-direction: column;
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .song-row {
+:where(html[data-bdg-theme]) .song-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .song-info {
+:where(html[data-bdg-theme]) .song-info {
   flex: 1;
   min-width: 0;
 }
-:where(html[data-bdg-theme="glass"]) .song-name {
+:where(html[data-bdg-theme]) .song-name {
   font-size: var(--bdg-fs-13);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:where(html[data-bdg-theme="glass"]) .song-info.none .song-name {
+:where(html[data-bdg-theme]) .song-info.none .song-name {
   color: var(--bdg-text-dim);
   font-weight: 400;
 }
-:where(html[data-bdg-theme="glass"]) .param-grid {
+:where(html[data-bdg-theme]) .param-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .field {
+:where(html[data-bdg-theme]) .field {
   display: flex;
   flex-direction: column;
   /* Label and its control are one unit: micro gap, not a section gap. */
   gap: var(--bdg-space-micro);
 }
-:where(html[data-bdg-theme="glass"]) .field-label {
+:where(html[data-bdg-theme]) .field-label {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:where(html[data-bdg-theme="glass"]) .bpm-row {
+:where(html[data-bdg-theme]) .bpm-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .bpm-input {
+:where(html[data-bdg-theme]) .bpm-input {
   flex: 1;
   min-width: 0;
 }
-:where(html[data-bdg-theme="glass"]) .detect-btn {
+:where(html[data-bdg-theme]) .detect-btn {
   flex: none;
 }
-:where(html[data-bdg-theme="glass"]) .tap-btn {
+:where(html[data-bdg-theme]) .tap-btn {
   flex: none;
   gap: var(--bdg-space-micro);
 }
-:where(html[data-bdg-theme="glass"]) .tap-count {
+:where(html[data-bdg-theme]) .tap-count {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
-:where(html[data-bdg-theme="glass"]) .snap-grid {
+:where(html[data-bdg-theme]) .snap-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .snap-ctl {
+:where(html[data-bdg-theme]) .snap-ctl {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .snap-select {
+:where(html[data-bdg-theme]) .snap-select {
   flex: 1;
   min-width: 0;
 }
-:where(html[data-bdg-theme="glass"]) .beats-input {
+:where(html[data-bdg-theme]) .beats-input {
   width: 60px;
   flex: none;
 }
-:where(html[data-bdg-theme="glass"]) .snap-unit {
+:where(html[data-bdg-theme]) .snap-unit {
   flex: none;
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
 }
-:where(html[data-bdg-theme="glass"]) .warn {
+:where(html[data-bdg-theme]) .warn {
   font-size: var(--bdg-fs-12);
   color: var(--bdg-amber);
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-:where(html[data-bdg-theme="glass"]) .pb-right {
+:where(html[data-bdg-theme]) .pb-right {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -675,15 +675,86 @@ async function onDetectBpm(): Promise<void> {
   gap: var(--bdg-space-tight);
   padding: var(--bdg-space-tight) var(--bdg-space);
 }
-:where(html[data-bdg-theme="glass"]) .pb-chips {
+:where(html[data-bdg-theme]) .pb-chips {
   display: flex;
   align-items: center;
   gap: var(--bdg-space);
   flex-wrap: wrap;
 }
-:where(html[data-bdg-theme="glass"]) .pb-quick {
+:where(html[data-bdg-theme]) .pb-quick {
   display: flex;
   align-items: center;
+  gap: var(--bdg-space-tight);
+}
+/* Labels widen every button, so let the row wrap instead of overflowing. */
+:where(html[data-bdg-theme]) .pb-quick.with-labels {
+  flex-wrap: wrap;
+  row-gap: var(--bdg-space-micro);
+}
+/* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
+:where(html[data-bdg-theme]) .beat-ind {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--bdg-radius-xs);
+  background-color: rgb(var(--bdg-neutral) / 0.14);
+}
+:where(html[data-bdg-theme]) .beat-overlap {
+  border-radius: 50%;
+}
+:where(html[data-bdg-theme]) .quick-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--bdg-border);
+  margin: 0 var(--bdg-space-micro);
+  flex: none;
+}
+/* Readout chips: "core" always folds the secondary ones; "auto" folds them on
+   narrow windows, where the quick row already wraps. */
+:where(html[data-bdg-theme]) .pb-chips.chips-core .chip-extra {
+  display: none;
+}
+:where(html[data-bdg-theme]) .chip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme]) .chip-k {
+  font-size: var(--bdg-fs-10);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme]) .chip-v {
+  font-size: var(--bdg-fs-13);
+  color: var(--bdg-text);
+  font-weight: 600;
+}
+/* Narrow windows: tighten gaps, then let the quick row wrap instead of
+   squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
+@media (max-width: 1280px) {
+  :where(html[data-bdg-theme]) .pb-chips {
+    gap: var(--bdg-space-tight);
+  }
+}
+@media (max-width: 1120px) {
+  :where(html[data-bdg-theme]) .pb-right {
+    padding: var(--bdg-space-tight) var(--bdg-space);
+  }
+  :where(html[data-bdg-theme]) .pb-chips {
+    gap: var(--bdg-space-tight);
+  }
+  :where(html[data-bdg-theme]) .pb-chips.chips-auto .chip-extra {
+    display: none;
+  }
+}
+@media (max-width: 1024px) {
+  :where(html[data-bdg-theme]) .pb-quick {
+    flex-wrap: wrap;
+    row-gap: var(--bdg-space-micro);
+  }
+}
+
+/* ---- Theme deltas ---- */
+:where(html[data-bdg-theme="glass"]) .pb-quick {
   gap: 8px;
 }
 :where(html[data-bdg-theme="glass"]) .pb-group {
@@ -694,259 +765,14 @@ async function onDetectBpm(): Promise<void> {
   display: inline-flex;
   align-items: center;
 }
-:where(html[data-bdg-theme="glass"]) .pb-quick.with-labels {
-  flex-wrap: wrap;
-  row-gap: var(--bdg-space-micro);
-}
-:where(html[data-bdg-theme="glass"]) .beat-ind {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--bdg-radius-xs);
-  background-color: rgb(var(--bdg-neutral) / 0.14);
-}
-:where(html[data-bdg-theme="glass"]) .beat-overlap {
-  border-radius: 50%;
-}
 :where(html[data-bdg-theme="glass"]) .quick-divider {
-  width: 1px;
   height: 14px;
   background: rgb(255 255 255 / 0.14);
   margin: 0 2px;
-  flex: none;
-}
-:where(html[data-bdg-theme="glass"]) .pb-chips.chips-core .chip-extra {
-  display: none;
-}
-:where(html[data-bdg-theme="glass"]) .chip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bdg-space-micro);
-}
-:where(html[data-bdg-theme="glass"]) .chip-k {
-  font-size: var(--bdg-fs-10);
-  color: var(--bdg-text-dim);
-}
-:where(html[data-bdg-theme="glass"]) .chip-v {
-  font-size: var(--bdg-fs-13);
-  color: var(--bdg-text);
-  font-weight: 600;
-}
-@media (max-width: 1280px) {
-  :where(html[data-bdg-theme="glass"]) .pb-chips {
-    gap: var(--bdg-space-tight);
-  }
-}
-@media (max-width: 1120px) {
-  :where(html[data-bdg-theme="glass"]) .pb-right {
-    padding: var(--bdg-space-tight) var(--bdg-space);
-  }
-  :where(html[data-bdg-theme="glass"]) .pb-chips {
-    gap: var(--bdg-space-tight);
-  }
-  :where(html[data-bdg-theme="glass"]) .pb-chips.chips-auto .chip-extra {
-    display: none;
-  }
-}
-@media (max-width: 1024px) {
-  :where(html[data-bdg-theme="glass"]) .pb-quick {
-    flex-wrap: wrap;
-    row-gap: var(--bdg-space-micro);
-  }
-}
-:where(html[data-bdg-theme="classic"]) .projectbar {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  background: var(--bdg-bg-panel);
-  border-bottom: 1px solid var(--bdg-border);
-  min-height: 0;
-}
-:where(html[data-bdg-theme="classic"]) .pb-left {
-  width: var(--bdg-left-w);
-  flex: none;
-  padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
-  border-right: 1px solid var(--bdg-border);
-  display: flex;
-  flex-direction: column;
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .song-row {
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .song-info {
-  flex: 1;
-  min-width: 0;
-}
-:where(html[data-bdg-theme="classic"]) .song-name {
-  font-size: var(--bdg-fs-13);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:where(html[data-bdg-theme="classic"]) .song-info.none .song-name {
-  color: var(--bdg-text-dim);
-  font-weight: 400;
-}
-:where(html[data-bdg-theme="classic"]) .param-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .field {
-  display: flex;
-  flex-direction: column;
-  /* Label and its control are one unit: micro gap, not a section gap. */
-  gap: var(--bdg-space-micro);
-}
-:where(html[data-bdg-theme="classic"]) .field-label {
-  font-size: var(--bdg-fs-11);
-  color: var(--bdg-text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:where(html[data-bdg-theme="classic"]) .bpm-row {
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .bpm-input {
-  flex: 1;
-  min-width: 0;
-}
-:where(html[data-bdg-theme="classic"]) .detect-btn {
-  flex: none;
-}
-:where(html[data-bdg-theme="classic"]) .tap-btn {
-  flex: none;
-  gap: var(--bdg-space-micro);
-}
-:where(html[data-bdg-theme="classic"]) .tap-count {
-  font-size: var(--bdg-fs-10);
-  color: var(--bdg-text-dim);
-}
-:where(html[data-bdg-theme="classic"]) .snap-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .snap-ctl {
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .snap-select {
-  flex: 1;
-  min-width: 0;
-}
-:where(html[data-bdg-theme="classic"]) .beats-input {
-  width: 60px;
-  flex: none;
-}
-:where(html[data-bdg-theme="classic"]) .snap-unit {
-  flex: none;
-  font-size: var(--bdg-fs-11);
-  color: var(--bdg-text-dim);
-  white-space: nowrap;
-}
-:where(html[data-bdg-theme="classic"]) .warn {
-  font-size: var(--bdg-fs-12);
-  color: var(--bdg-amber);
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space-tight);
-}
-:where(html[data-bdg-theme="classic"]) .pb-right {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--bdg-space-tight);
-  padding: var(--bdg-space-tight) var(--bdg-space);
-}
-:where(html[data-bdg-theme="classic"]) .pb-chips {
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space);
-  flex-wrap: wrap;
 }
 :where(html[data-bdg-theme="classic"]) .pb-quick {
-  display: flex;
-  align-items: center;
-  gap: var(--bdg-space-tight);
   padding-top: var(--bdg-space-tight);
   border-top: 1px solid var(--bdg-border);
-}
-/* Labels widen every button, so let the row wrap instead of overflowing. */
-:where(html[data-bdg-theme="classic"]) .pb-quick.with-labels {
-  flex-wrap: wrap;
-  row-gap: var(--bdg-space-micro);
-}
-/* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
-:where(html[data-bdg-theme="classic"]) .beat-ind {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--bdg-radius-xs);
-  background-color: rgb(var(--bdg-neutral) / 0.14);
-}
-:where(html[data-bdg-theme="classic"]) .beat-overlap {
-  border-radius: 50%;
-}
-:where(html[data-bdg-theme="classic"]) .quick-divider {
-  width: 1px;
-  height: 16px;
-  background: var(--bdg-border);
-  margin: 0 var(--bdg-space-micro);
-  flex: none;
-}
-/* Readout chips: "core" always folds the secondary ones; "auto" folds them on
-   narrow windows, where the quick row already wraps. */
-:where(html[data-bdg-theme="classic"]) .pb-chips.chips-core .chip-extra {
-  display: none;
-}
-:where(html[data-bdg-theme="classic"]) .chip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bdg-space-micro);
-}
-:where(html[data-bdg-theme="classic"]) .chip-k {
-  font-size: var(--bdg-fs-10);
-  color: var(--bdg-text-dim);
-}
-:where(html[data-bdg-theme="classic"]) .chip-v {
-  font-size: var(--bdg-fs-13);
-  color: var(--bdg-text);
-  font-weight: 600;
-}
-/* Narrow windows: tighten gaps, then let the quick row wrap instead of
-   squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
-@media (max-width: 1280px) {
-  :where(html[data-bdg-theme="classic"]) .pb-chips {
-    gap: var(--bdg-space-tight);
-  }
-}
-@media (max-width: 1120px) {
-  :where(html[data-bdg-theme="classic"]) .pb-right {
-    padding: var(--bdg-space-tight) var(--bdg-space);
-  }
-  :where(html[data-bdg-theme="classic"]) .pb-chips {
-    gap: var(--bdg-space-tight);
-  }
-  :where(html[data-bdg-theme="classic"]) .pb-chips.chips-auto .chip-extra {
-    display: none;
-  }
-}
-@media (max-width: 1024px) {
-  :where(html[data-bdg-theme="classic"]) .pb-quick {
-    flex-wrap: wrap;
-    row-gap: var(--bdg-space-micro);
-  }
 }
 :where(html[data-bdg-theme="classic"]) .tb-plain,
 :where(html[data-bdg-theme="classic"]) .pb-group {
