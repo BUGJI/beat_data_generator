@@ -163,7 +163,6 @@
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-faint);
 }
-
 .settings-panel .pct-row {
   display: flex;
   align-items: center;

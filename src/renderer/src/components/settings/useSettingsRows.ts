@@ -1,5 +1,34 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
+import {
+  ArrowDown,
+  ArrowUp,
+  AudioLines,
+  AudioWaveform,
+  CircleDot,
+  CirclePause,
+  CirclePlay,
+  Feather,
+  Footprints,
+  Gauge,
+  Grid3x3,
+  Hash,
+  Layers,
+  List,
+  Merge,
+  MessageCircleQuestionMark,
+  Minus,
+  Monitor,
+  Pin,
+  Rabbit,
+  ScrollText,
+  Snail,
+  Sparkles,
+  TextAlignJustify,
+  WandSparkles,
+  WavesHorizontal,
+  X,
+} from "@lucide/vue";
 import { useSettingsStore } from "../../stores/settings";
 import { useProjectStore } from "../../stores/project";
 import { beatsPerBarAt } from "../../meter";
@@ -74,6 +103,8 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
   const followStepBeats = settingModel("followStepBeats");
   const followPercent = settingModel("followPercent");
   const rememberWindow = settingModel("rememberWindow");
+  const customTitleBar = settingModel("customTitleBar");
+  const titleBarShowAppName = settingModel("titleBarShowAppName");
   const showWelcome = settingModel("showWelcome");
   const autoSave = settingModel("autoSave");
   const checkUpdates = settingModel("checkUpdates");
@@ -130,58 +161,104 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
   const markerFlash = beatFxModel("markerFlash");
 
   const beatFxDensityOptions = computed<ColOption[]>(() => [
-    { value: "full", label: t("settings.display.beatFxDensityFull") },
-    { value: "light", label: t("settings.display.beatFxDensityLight") },
+    {
+      value: "full",
+      label: t("settings.display.beatFxDensityFull"),
+      icon: Sparkles,
+    },
+    {
+      value: "light",
+      label: t("settings.display.beatFxDensityLight"),
+      icon: Feather,
+    },
   ]);
 
   const motionSpeedOptions = computed<ColOption[]>(() => [
-    { value: "slow", label: t("settings.display.motionSlow") },
-    { value: "normal", label: t("settings.display.motionNormal") },
-    { value: "fast", label: t("settings.display.motionFast") },
+    { value: "slow", label: t("settings.display.motionSlow"), icon: Snail },
+    { value: "normal", label: t("settings.display.motionNormal"), icon: Gauge },
+    { value: "fast", label: t("settings.display.motionFast"), icon: Rabbit },
   ]);
 
   const projectBarChipsOptions = computed<ColOption[]>(() => [
-    { value: "auto", label: t("settings.display.projectBarChipsAuto") },
-    { value: "all", label: t("settings.display.projectBarChipsAll") },
-    { value: "core", label: t("settings.display.projectBarChipsCore") },
+    {
+      value: "auto",
+      label: t("settings.display.projectBarChipsAuto"),
+      icon: WandSparkles,
+    },
+    {
+      value: "all",
+      label: t("settings.display.projectBarChipsAll"),
+      icon: List,
+    },
+    {
+      value: "core",
+      label: t("settings.display.projectBarChipsCore"),
+      icon: Pin,
+    },
   ]);
 
   const reduceMotionOptions = computed<ColOption[]>(() => [
-    { value: "system", label: t("settings.display.reduceMotionSystem") },
-    { value: "on", label: t("settings.display.reduceMotionOn") },
-    { value: "off", label: t("settings.display.reduceMotionOff") },
+    {
+      value: "system",
+      label: t("settings.display.reduceMotionSystem"),
+      icon: Monitor,
+    },
+    {
+      value: "on",
+      label: t("settings.display.reduceMotionOn"),
+      icon: CirclePause,
+    },
+    {
+      value: "off",
+      label: t("settings.display.reduceMotionOff"),
+      icon: CirclePlay,
+    },
   ]);
 
   const beatOverlapOptions = computed<ColOption[]>(() => [
-    { value: "merge", label: t("settings.audio.beatOverlapMerge") },
-    { value: "limit", label: t("settings.audio.beatOverlapLimit") },
-    { value: "stack", label: t("settings.audio.beatOverlapStack") },
+    {
+      value: "merge",
+      label: t("settings.audio.beatOverlapMerge"),
+      icon: Merge,
+    },
+    {
+      value: "limit",
+      label: t("settings.audio.beatOverlapLimit"),
+      icon: TextAlignJustify,
+    },
+    {
+      value: "stack",
+      label: t("settings.audio.beatOverlapStack"),
+      icon: Layers,
+    },
   ]);
 
-  /** One-line explanation of what the selected mixing mode does. */
-  const beatOverlapHint = (): string =>
-    t(
-      beatOverlap.value === "merge"
-        ? "settings.audio.beatOverlapMergeHint"
-        : beatOverlap.value === "stack"
-          ? "settings.audio.beatOverlapStackHint"
-          : "settings.audio.beatOverlapLimitHint",
-    );
-
   const nudgeStepOptions = computed<ColOption[]>(() => [
-    { value: "grid", label: t("settings.edit.nudgeGrid") },
-    { value: "1", label: "1/1" },
-    { value: "2", label: "1/2" },
-    { value: "4", label: "1/4" },
-    { value: "8", label: "1/8" },
-    { value: "16", label: "1/16" },
-    { value: "32", label: "1/32" },
+    { value: "grid", label: t("settings.edit.nudgeGrid"), icon: Grid3x3 },
+    { value: "1", label: "1/1", icon: Hash },
+    { value: "2", label: "1/2", icon: Hash },
+    { value: "4", label: "1/4", icon: Hash },
+    { value: "8", label: "1/8", icon: Hash },
+    { value: "16", label: "1/16", icon: Hash },
+    { value: "32", label: "1/32", icon: Hash },
   ]);
 
   const followModeOptions = computed<ColOption[]>(() => [
-    { value: "smooth", label: t("settings.edit.followModeSmooth") },
-    { value: "step", label: t("settings.edit.followModeStep") },
-    { value: "page", label: t("settings.edit.followModePage") },
+    {
+      value: "smooth",
+      label: t("settings.edit.followModeSmooth"),
+      icon: WavesHorizontal,
+    },
+    {
+      value: "step",
+      label: t("settings.edit.followModeStep"),
+      icon: Footprints,
+    },
+    {
+      value: "page",
+      label: t("settings.edit.followModePage"),
+      icon: ScrollText,
+    },
   ]);
 
   /** Shown under the smooth-follow switch while a discrete mode is active. */
@@ -206,20 +283,18 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     ];
   });
 
-  const stretchEngineOptions = computed<
-    Array<{ value: string; label: string }>
-  >(() => [
-    { value: "soundtouch", label: t("settings.audio.engineSoundtouch") },
-    { value: "signalsmith", label: t("settings.audio.engineSignalsmith") },
+  const stretchEngineOptions = computed<ColOption[]>(() => [
+    {
+      value: "soundtouch",
+      label: t("settings.audio.engineSoundtouch"),
+      icon: AudioLines,
+    },
+    {
+      value: "signalsmith",
+      label: t("settings.audio.engineSignalsmith"),
+      icon: AudioWaveform,
+    },
   ]);
-
-  /** One-line tip for the currently selected time-stretch engine. */
-  const stretchEngineHint = (): string =>
-    t(
-      stretchEngine.value === "signalsmith"
-        ? "settings.audio.engineSignalsmithHint"
-        : "settings.audio.engineSoundtouchHint",
-    );
 
   const language = computed<string>({
     get: () => i18n.global.locale.value,
@@ -235,50 +310,37 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
   const languageOptions = computed(() =>
     LOCALES.map((l) => ({ value: l.value as string, label: l.label })),
   );
-  const closeModeOptions = computed<Array<{ value: string; label: string }>>(
-    () => [
-      { value: "ask", label: t("settings.general.modeAsk") },
-      { value: "minimize", label: t("settings.general.modeMinimize") },
-      { value: "close", label: t("settings.general.modeClose") },
-    ],
-  );
-
-  /** Behavior tip for the selected window-close mode. */
-  const closeModeHint = (): string =>
-    t(
-      closeMode.value === "minimize"
-        ? "settings.general.modeMinimizeHint"
-        : closeMode.value === "close"
-          ? "settings.general.modeCloseHint"
-          : "settings.general.modeAskHint",
-    );
-
-  const alignRoundingOptions = computed<
-    Array<{ value: string; label: string }>
-  >(() => [
-    { value: "round", label: t("settings.edit.roundRound") },
-    { value: "floor", label: t("settings.edit.roundFloor") },
-    { value: "ceil", label: t("settings.edit.roundCeil") },
+  const closeModeOptions = computed<ColOption[]>(() => [
+    {
+      value: "ask",
+      label: t("settings.general.modeAsk"),
+      icon: MessageCircleQuestionMark,
+    },
+    {
+      value: "minimize",
+      label: t("settings.general.modeMinimize"),
+      icon: Minus,
+    },
+    { value: "close", label: t("settings.general.modeClose"), icon: X },
   ]);
 
-  // A concrete worked example so the rounding mode + precision are legible at a
-  // glance, e.g. `1.3765 → 1.38`.
-  const ROUND_SAMPLE = 1.3765;
-  const alignRoundingHint = (): string => {
-    const d = alignDecimals.value;
-    const f = 10 ** d;
-    const mode = alignRounding.value;
-    const r =
-      mode === "floor"
-        ? Math.floor(ROUND_SAMPLE * f) / f
-        : mode === "ceil"
-          ? Math.ceil(ROUND_SAMPLE * f) / f
-          : Math.round(ROUND_SAMPLE * f) / f;
-    return t("settings.edit.roundExample", {
-      from: ROUND_SAMPLE.toFixed(4),
-      to: r.toFixed(d),
-    });
-  };
+  const alignRoundingOptions = computed<ColOption[]>(() => [
+    {
+      value: "round",
+      label: t("settings.edit.roundRound"),
+      icon: CircleDot,
+    },
+    {
+      value: "floor",
+      label: t("settings.edit.roundFloor"),
+      icon: ArrowDown,
+    },
+    {
+      value: "ceil",
+      label: t("settings.edit.roundCeil"),
+      icon: ArrowUp,
+    },
+  ]);
 
   /** Dev options gate: fields that only make sense when dev mode is on. */
   const devOnly = (): boolean => !devEnabled.value;
@@ -293,9 +355,10 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     languageOptions,
     closeMode,
     closeModeOptions,
-    closeModeHint,
     showWelcome,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     checkUpdates,
     followScroll,
     followMode,
@@ -309,14 +372,12 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     gridMetronome,
     beatOverlap,
     beatOverlapOptions,
-    beatOverlapHint,
     beatAccent,
     beatAccentGain,
     outputProtection,
     alignDecimals,
     alignRounding,
     alignRoundingOptions,
-    alignRoundingHint,
     autoSave,
     autoSaveMinutes,
     defaultGridDiv,
@@ -349,7 +410,6 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     analysisWindowMinutes,
     stretchEngine,
     stretchEngineOptions,
-    stretchEngineHint,
     stretchCacheMb,
     gridAutoHide,
     bpmSegmentColors,
@@ -540,6 +600,8 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     followStepBeats,
     followPercent,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     showWelcome,
     autoSave,
     autoSaveMinutes,

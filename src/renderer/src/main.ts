@@ -1,4 +1,4 @@
-import { createApp } from "vue";
+import { createApp, h, type VNodeChild } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
 import { i18n } from "./i18n";
@@ -13,6 +13,7 @@ import "./styles/tailwind.css";
 import "./styles/index.css";
 import "./styles/settings.css";
 import "./styles/propCard.css";
+import "./theme-runtime";
 import { initEditorRuntime } from "./services/bootstrap";
 
 // Surface uncaught renderer errors in the console so they reach the main-process
@@ -24,8 +25,16 @@ window.addEventListener("unhandledrejection", (e) => {
   console.error("[renderer] unhandled rejection", e.reason);
 });
 
-const app = createApp(App);
-app.use(createPinia());
-app.use(i18n);
-initEditorRuntime();
-app.mount("#app");
+/**
+ * Mount the shared app. The glass entry supplies the WebGL layer via the root
+ * component's `glass-layer` slot, so the classic bundle never imports it.
+ */
+export function mountApp(slots?: Record<string, () => VNodeChild>): void {
+  const app = createApp({
+    render: () => h(App, null, slots),
+  });
+  app.use(createPinia());
+  app.use(i18n);
+  initEditorRuntime();
+  app.mount("#app");
+}

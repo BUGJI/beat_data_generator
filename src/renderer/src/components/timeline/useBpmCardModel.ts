@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { Hash, Percent } from "@lucide/vue";
 import {
   gridDivAtBeat,
   setBpmBeatsPerBar,
@@ -109,12 +110,10 @@ export function useBpmCardModel(selBpm: Ref<BpmPoint | null>) {
     },
   });
 
-  const bpmModeOptions = computed<Array<{ value: string; label: string }>>(
-    () => [
-      { value: "abs", label: t("prop.modeAbs") },
-      { value: "mult", label: t("prop.modeMult") },
-    ],
-  );
+  const bpmModeOptions = computed(() => [
+    { value: "abs", label: t("prop.modeAbs"), icon: Hash },
+    { value: "mult", label: t("prop.modeMult"), icon: Percent },
+  ]);
 
   const bpmTime = computed(() =>
     selBpm.value ? timeOfBeat(selBpm.value.beat) : 0,

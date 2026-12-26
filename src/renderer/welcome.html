@@ -5,7 +5,7 @@
     <title>Beat Data Generator</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
     />
     <style>
       /* Theme / spacing / radius tokens come from styles/theme-tokens.css (the
@@ -114,6 +114,14 @@
         outline: 2px solid var(--bdg-accent);
         outline-offset: 2px;
       }
+      /* 玻璃接管后按钮底色交给 WebGL（Transparent Liquid Button），DOM 只画
+         文字/图标：原来 primary 按钮的深色字换回正文色，否则深底深字看不见。 */
+      .big.liquid-native-hidden {
+        color: var(--bdg-text);
+      }
+      .item.liquid-native-hidden {
+        color: inherit;
+      }
       .recent-wrap {
         flex: 1;
         min-width: 0;
@@ -181,10 +189,14 @@
     <div class="main">
       <div class="actions">
         <div class="actions-title" data-i18n="start">开始创作</div>
-        <button class="big primary" id="btn-new" data-i18n="newProject">
+        <button
+          class="big primary liquid-glass"
+          id="btn-new"
+          data-i18n="newProject"
+        >
           新建工程
         </button>
-        <button class="big" id="btn-open" data-i18n="openProject">
+        <button class="big liquid-glass" id="btn-open" data-i18n="openProject">
           打开工程…
         </button>
       </div>

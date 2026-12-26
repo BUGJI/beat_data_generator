@@ -1,6 +1,6 @@
 {
   "name": "beat-data-generator",
-  "version": "0.3.19",
+  "version": "0.3.20",
   "description": "Music beat-marker editor built with Electron + Vue 3 + TypeScript + Tailwind CSS",
   "main": "./out/main/index.js",
   "author": "BUGJI",
@@ -9,6 +9,9 @@
   "build": {
     "appId": "dev.bdg.beat-data-generator",
     "productName": "Beat Data Generator",
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
     "directories": {
       "output": "release"
     },
@@ -48,6 +51,12 @@
       "synopsis": "Music beat-marker editor",
       "maintainer": "BUGJI <BUGJI@users.noreply.github.com>",
       "syncDesktopName": true,
+      "extraFiles": [
+        {
+          "from": "build/dev.bdg.beat-data-generator.metainfo.xml",
+          "to": "usr/share/metainfo/dev.bdg.beat-data-generator.metainfo.xml"
+        }
+      ],
       "target": [
         {
           "target": "AppImage",
@@ -79,8 +88,8 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
-    "start": "electron-vite preview",
-    "build": "electron-vite build",
+    "start": "npm run build && electron-vite preview --skipBuild",
+    "build": "electron-vite build && vite build --config vite.classic.config.ts",
     "analyze": "cross-env ANALYZE=1 electron-vite build",
     "dist:win": "npm run build && electron-builder --win",
     "dist:linux": "npm run build && electron-builder --linux",
@@ -112,8 +121,8 @@
     "slimdown-js": "^1.5.4",
     "soundtouchjs": "^0.3.0",
     "vue": "^3.5.42",
-    "vue-i18n": "^11.4.10",
-    "zod": "^4.6.5"
+    "vue-i18n": "^11.5.2",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
@@ -122,18 +131,18 @@
     "@vitejs/plugin-vue": "^6.0.8",
     "@vitest/coverage-v8": "^5.0.1",
     "cross-env": "^10.1.0",
-    "electron": "^44.2.0",
+    "electron": "^44.9.1",
     "electron-builder": "^26.0.12",
     "electron-vite": "^5.0.0",
     "eslint": "^10.14.0",
     "eslint-plugin-vue": "^10.12.0",
-    "happy-dom": "^20.14.5",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.9.7",
     "rollup-plugin-visualizer": "^7.1.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^7.0.0",
+    "vite": "^7.3.8",
     "vitest": "^5.0.1",
     "vue-tsc": "^3.3.11"
   }

@@ -16,9 +16,10 @@ export interface SettingsRowBindings {
   languageOptions: RefLike<ColOption[]>;
   closeMode: RefLike<string>;
   closeModeOptions: RefLike<ColOption[]>;
-  closeModeHint: () => string;
   showWelcome: RefLike<boolean>;
   rememberWindow: RefLike<boolean>;
+  customTitleBar: RefLike<boolean>;
+  titleBarShowAppName: RefLike<boolean>;
   checkUpdates: RefLike<boolean>;
   followScroll: RefLike<boolean>;
   followMode: RefLike<string>;
@@ -31,14 +32,12 @@ export interface SettingsRowBindings {
   gridMetronome: RefLike<boolean>;
   beatOverlap: RefLike<string>;
   beatOverlapOptions: RefLike<ColOption[]>;
-  beatOverlapHint: () => string;
   beatAccent: RefLike<boolean>;
   beatAccentGain: RefLike<number>;
   outputProtection: RefLike<boolean>;
   alignDecimals: RefLike<number>;
   alignRounding: RefLike<string>;
   alignRoundingOptions: RefLike<ColOption[]>;
-  alignRoundingHint: () => string;
   autoSave: RefLike<boolean>;
   autoSaveMinutes: RefLike<number>;
   defaultGridDiv: RefLike<number>;
@@ -71,7 +70,6 @@ export interface SettingsRowBindings {
   analysisWindowMinutes: RefLike<number>;
   stretchEngine: RefLike<string>;
   stretchEngineOptions: RefLike<ColOption[]>;
-  stretchEngineHint: () => string;
   stretchCacheMb: RefLike<number>;
   gridAutoHide: RefLike<boolean>;
   bpmSegmentColors: RefLike<boolean>;
@@ -121,9 +119,10 @@ export function buildFieldGroups(
     languageOptions,
     closeMode,
     closeModeOptions,
-    closeModeHint,
     showWelcome,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     checkUpdates,
     followScroll,
     followMode,
@@ -136,14 +135,12 @@ export function buildFieldGroups(
     gridMetronome,
     beatOverlap,
     beatOverlapOptions,
-    beatOverlapHint,
     beatAccent,
     beatAccentGain,
     outputProtection,
     alignDecimals,
     alignRounding,
     alignRoundingOptions,
-    alignRoundingHint,
     autoSave,
     autoSaveMinutes,
     defaultGridDiv,
@@ -176,7 +173,6 @@ export function buildFieldGroups(
     analysisWindowMinutes,
     stretchEngine,
     stretchEngineOptions,
-    stretchEngineHint,
     stretchCacheMb,
     gridAutoHide,
     bpmSegmentColors,
@@ -229,11 +225,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "closeMode",
             col: true,
-            control: radio(
-              closeMode,
-              () => closeModeOptions.value,
-              closeModeHint,
-            ),
+            control: radio(closeMode, () => closeModeOptions.value),
           },
         ],
       },
@@ -242,6 +234,17 @@ export function buildFieldGroups(
         rows: [
           { kind: "field", key: "showWelcome", control: sw(showWelcome) },
           { kind: "field", key: "rememberWindow", control: sw(rememberWindow) },
+          {
+            kind: "field",
+            key: "customTitleBar",
+            control: sw(customTitleBar),
+          },
+          {
+            kind: "field",
+            key: "titleBarShowAppName",
+            showIf: () => customTitleBar.value,
+            control: sw(titleBarShowAppName),
+          },
           { kind: "field", key: "checkUpdates", control: sw(checkUpdates) },
         ],
       },
@@ -466,11 +469,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "alignRounding",
             col: true,
-            control: radio(
-              alignRounding,
-              () => alignRoundingOptions.value,
-              alignRoundingHint,
-            ),
+            control: radio(alignRounding, () => alignRoundingOptions.value),
           },
         ],
       },
@@ -497,7 +496,6 @@ export function buildFieldGroups(
       {
         key: "analysis",
         rows: [
-          { kind: "custom", id: "audio.tagline" },
           { kind: "field", key: "autoBpm", control: sw(audioAutoBpm) },
           { kind: "field", key: "autoBeats", control: sw(audioAutoBeats) },
           { kind: "field", key: "loopDetect", control: sw(audioLoopDetect) },
@@ -526,11 +524,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "beatOverlap",
             col: true,
-            control: radio(
-              beatOverlap,
-              () => beatOverlapOptions.value,
-              beatOverlapHint,
-            ),
+            control: radio(beatOverlap, () => beatOverlapOptions.value),
           },
           { kind: "field", key: "beatAccent", control: sw(beatAccent) },
           {
@@ -555,11 +549,7 @@ export function buildFieldGroups(
             kind: "field",
             key: "stretchEngine",
             col: true,
-            control: radio(
-              stretchEngine,
-              () => stretchEngineOptions.value,
-              stretchEngineHint,
-            ),
+            control: radio(stretchEngine, () => stretchEngineOptions.value),
           },
           {
             kind: "field",
@@ -696,6 +686,21 @@ export function buildFieldGroups(
             key: "beatFxDensity",
             expert: true,
             control: radio(beatFxDensity, () => beatFxDensityOptions.value),
+          },
+        ],
+      },
+    ],
+    // New, not-yet-stable features land here first (default off). Simple mode
+    // must never hide this category, so a user who enabled an experiment can
+    // always get back to turn it off.
+    experimental: [
+      {
+        key: "features",
+        rows: [
+          {
+            kind: "custom",
+            id: "experimental.liquidGlass",
+            searchKey: "liquidGlass",
           },
         ],
       },

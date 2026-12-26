@@ -44,9 +44,14 @@ import {
   typeKeyOf,
   localeText,
 } from "../plugins/registry";
+import GlisseMenu from "./ui/GlisseMenu.vue";
+import { isGlassTheme } from "../theme-mode";
 import UiColorPicker from "./ui/UiColorPicker.vue";
+import UiDropdownItem from "./ui/UiDropdownItem.vue";
+import UiDropdownSeparator from "./ui/UiDropdownSeparator.vue";
 
 const { t } = useI18n();
+const isGlass = isGlassTheme();
 const project = useProjectStore();
 const transport = useTransportStore();
 const ui = useUiStore();
@@ -243,15 +248,45 @@ onBeforeUnmount(() => {
     <div class="corner" :style="{ height: RULER_H + 'px' }">
       <div class="corner-row">
         <span class="corner-text">{{ t("sidebar.tracks") }}</span>
-        <span class="corner-btns">
+        <span class="corner-btns" role="group">
           <button
-            class="add-btn note-btn"
+            type="button"
+            class="add-btn note-btn liquid-glass"
             :title="t('sidebar.addNote')"
             @click="onAddNote"
           >
             <StickyNote class="size-3.5" />
           </button>
+          <GlisseMenu
+            v-if="isGlass"
+            v-model:open="addMenuOpen"
+            @select="onPickAdd"
+          >
+            <template #trigger>
+              <button
+                type="button"
+                class="add-btn liquid-glass"
+                :class="{ on: addMenuOpen, 'liquid-tinted': addMenuOpen }"
+                :aria-pressed="addMenuOpen"
+                :title="addBtnText"
+              >
+                <Plus class="size-3.5" />
+              </button>
+            </template>
+            <UiDropdownItem value="">{{
+              t("sidebar.addBeatTrack")
+            }}</UiDropdownItem>
+            <UiDropdownSeparator v-if="typedAddItems.length" />
+            <UiDropdownItem
+              v-for="item in typedAddItems"
+              :key="item.key"
+              :value="item.key"
+            >
+              {{ item.label }}
+            </UiDropdownItem>
+          </GlisseMenu>
           <button
+            v-else
             class="add-btn"
             :class="{ on: addMenuOpen }"
             :title="addBtnText"
@@ -260,7 +295,8 @@ onBeforeUnmount(() => {
             <Plus class="size-3.5" />
           </button>
           <button
-            class="add-btn collapse-btn"
+            type="button"
+            class="add-btn collapse-btn liquid-glass"
             :title="
               ui.sidebarCollapsed
                 ? t('sidebar.expandTracks')
@@ -279,7 +315,7 @@ onBeforeUnmount(() => {
           </button>
         </span>
       </div>
-      <div v-if="addMenuOpen" class="add-menu">
+      <div v-if="!isGlass && addMenuOpen" class="add-menu">
         <button class="add-item" @click="onPickAdd('')">
           {{ t("sidebar.addBeatTrack") }}
         </button>
@@ -316,9 +352,11 @@ onBeforeUnmount(() => {
           </span>
           <span class="h-count num">{{ project.bpmPoints.length }}</span>
           <button
+            type="button"
             class="mini icon"
             :class="{ on: project.bpmLocked }"
             :title="t('sidebar.lockTip')"
+            :aria-pressed="!!project.bpmLocked"
             @click="setBpmLocked(!project.bpmLocked)"
           >
             <Lock class="size-3" />
@@ -379,8 +417,9 @@ onBeforeUnmount(() => {
               <span v-if="row.last">{{ row.last }}</span>
             </span>
           </span>
-          <span class="h-actions">
+          <span class="h-actions" role="group">
             <button
+              type="button"
               class="mini icon"
               :class="{ on: row.track.locked }"
               :title="t('sidebar.lockTip')"
@@ -392,6 +431,7 @@ onBeforeUnmount(() => {
               <Lock class="size-3" />
             </button>
             <button
+              type="button"
               class="mini icon"
               :class="{ hide: row.track.hidden }"
               :title="t('sidebar.hideTip')"
@@ -404,6 +444,7 @@ onBeforeUnmount(() => {
               <Eye v-else class="size-3" />
             </button>
             <button
+              type="button"
               class="mini danger"
               :disabled="project.tracks.length <= 1"
               :title="t('a11y.removeTrack')"
@@ -434,7 +475,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.sidebar {
+/* Theme-scoped styles: live glass block, then the preserved classic block. */
+:where(html[data-bdg-theme="glass"]) .sidebar {
   width: var(--bdg-left-w);
   flex: none;
   height: 100%;
@@ -444,7 +486,7 @@ onBeforeUnmount(() => {
   border-right: 1px solid var(--bdg-border);
   overflow: hidden;
 }
-.corner {
+:where(html[data-bdg-theme="glass"]) .corner {
   position: relative;
   flex: none;
   display: flex;
@@ -454,52 +496,41 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--bdg-border);
   background: rgb(var(--bdg-neutral) / 0.04);
 }
-.corner-row {
+:where(html[data-bdg-theme="glass"]) .corner-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.corner-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--bdg-space-micro);
+:where(html[data-bdg-theme="glass"]) .corner-btns {
+  /* 胶囊外壳/间距由 .lg-toolbar-group 提供（Glisse toolbar 1:1）。 */
+  flex: none;
 }
-.collapse-btn {
-  background: rgb(var(--bdg-neutral) / 0.12);
+:where(html[data-bdg-theme="glass"]) .corner-btns .lg-toolbar-item > svg {
+  width: 16px;
+  height: 16px;
+}
+:where(html[data-bdg-theme="glass"]) .collapse-btn {
   color: var(--bdg-text-dim);
 }
-.collapse-btn:hover {
-  background: rgb(var(--bdg-neutral) / 0.22);
+:where(html[data-bdg-theme="glass"]) .collapse-btn:hover {
   color: var(--bdg-text);
 }
-.corner-text {
+:where(html[data-bdg-theme="glass"]) .corner-text {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
-.add-btn {
-  border: none;
-  background: rgb(var(--bdg-accent-rgb) / 0.14);
+:where(html[data-bdg-theme="glass"]) .add-btn {
   color: var(--bdg-accent);
-  width: 24px;
-  height: 24px;
-  border-radius: var(--bdg-radius, 8px);
-  font-size: var(--bdg-fs-14);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  line-height: 1;
 }
-.add-btn:hover {
-  background: rgb(var(--bdg-accent-rgb) / 0.24);
+:where(html[data-bdg-theme="glass"]) .add-btn:hover {
+  color: var(--bdg-accent);
 }
-.add-btn.on {
-  background: rgb(var(--bdg-accent-rgb) / 0.28);
+:where(html[data-bdg-theme="glass"]) .add-btn.on {
+  color: var(--bdg-accent);
 }
-.add-menu {
+:where(html[data-bdg-theme="glass"]) .add-menu {
   position: absolute;
   top: calc(100% - 6px);
   left: var(--bdg-space);
@@ -515,7 +546,7 @@ onBeforeUnmount(() => {
   max-height: 260px;
   overflow: auto;
 }
-.add-item {
+:where(html[data-bdg-theme="glass"]) .add-item {
   text-align: left;
   border: none;
   background: transparent;
@@ -529,32 +560,32 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.add-item:hover {
+:where(html[data-bdg-theme="glass"]) .add-item:hover {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
   color: var(--bdg-accent);
 }
-.add-sep {
+:where(html[data-bdg-theme="glass"]) .add-sep {
   flex: none;
   height: 1px;
   margin: var(--bdg-space-micro) 0;
   background: var(--bdg-border);
 }
-.color-pick {
+:where(html[data-bdg-theme="glass"]) .color-pick {
   width: var(--bdg-ctl-xs);
   height: var(--bdg-ctl-xs);
   flex: none;
 }
-.rows {
+:where(html[data-bdg-theme="glass"]) .rows {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
-.scroll-inner {
+:where(html[data-bdg-theme="glass"]) .scroll-inner {
   position: relative;
   width: 100%;
 }
-.head {
+:where(html[data-bdg-theme="glass"]) .head {
   position: absolute;
   left: 0;
   right: 0;
@@ -565,26 +596,24 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--bdg-border);
   box-sizing: border-box;
 }
-.bpm-row {
+:where(html[data-bdg-theme="glass"]) .bpm-row {
   top: 0;
   height: v-bind('BPM_LANE_H + "px"');
 }
-.marker-row {
+:where(html[data-bdg-theme="glass"]) .marker-row {
   height: v-bind('MARKER_LANE_H + "px"');
   cursor: default;
 }
-.head:hover {
+:where(html[data-bdg-theme="glass"]) .head:hover {
   background: rgb(var(--bdg-neutral) / 0.05);
 }
-/* Active row: a surface tint only — no inset outline, so the row reads as a
-   filled band instead of a boxed cell. */
-.head.active {
+:where(html[data-bdg-theme="glass"]) .head.active {
   background: rgb(var(--bdg-accent-rgb) / 0.12);
 }
-.head.drop {
+:where(html[data-bdg-theme="glass"]) .head.drop {
   background: rgb(var(--bdg-accent-rgb) / 0.16);
 }
-.drag-grip {
+:where(html[data-bdg-theme="glass"]) .drag-grip {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -594,23 +623,23 @@ onBeforeUnmount(() => {
   color: var(--bdg-text-faint);
   cursor: grab;
 }
-.drag-grip:hover {
+:where(html[data-bdg-theme="glass"]) .drag-grip:hover {
   color: var(--bdg-text);
 }
-.drag-grip:active {
+:where(html[data-bdg-theme="glass"]) .drag-grip:active {
   cursor: grabbing;
 }
-.accent {
+:where(html[data-bdg-theme="glass"]) .accent {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
   width: 3px;
 }
-.accent-bpm {
+:where(html[data-bdg-theme="glass"]) .accent-bpm {
   background: var(--bdg-bpm);
 }
-.h-icon {
+:where(html[data-bdg-theme="glass"]) .h-icon {
   width: 24px;
   height: 24px;
   flex: none;
@@ -621,11 +650,358 @@ onBeforeUnmount(() => {
   font-weight: 700;
   font-size: var(--bdg-fs-13);
 }
-.bpm-ic {
+:where(html[data-bdg-theme="glass"]) .bpm-ic {
   background: rgb(var(--bdg-bpm-rgb) / 0.16);
   color: var(--bdg-bpm);
 }
-.t-body {
+:where(html[data-bdg-theme="glass"]) .t-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  justify-content: center;
+  /* The lane height is a fixed constant; clip instead of bleeding into the
+  neighbouring track when the Appearance text scale is cranked up. */
+  overflow: hidden;
+}
+:where(html[data-bdg-theme="glass"]) .t-name,
+:where(html[data-bdg-theme="glass"]) .t-name-input {
+  font-size: var(--bdg-fs-12);
+  font-weight: 700;
+  line-height: 1.15;
+}
+:where(html[data-bdg-theme="glass"]) .t-name-input {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--bdg-radius-sm);
+  color: var(--bdg-text);
+  font-family: inherit;
+  padding: 0 2px;
+  width: 100%;
+}
+:where(html[data-bdg-theme="glass"]) .t-name-input:hover,
+:where(html[data-bdg-theme="glass"]) .t-name-input:focus {
+  border-color: var(--bdg-border-strong);
+  outline: none;
+  background: rgb(var(--bdg-neutral) / 0.08);
+}
+:where(html[data-bdg-theme="glass"]) .t-sub {
+  font-size: var(--bdg-fs-10);
+  line-height: 1.1;
+  color: var(--bdg-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--bdg-font-mono);
+}
+:where(html[data-bdg-theme="glass"]) .dot {
+  opacity: 0.5;
+  margin: 0 2px;
+}
+:where(html[data-bdg-theme="glass"]) .h-count {
+  flex: none;
+  font-size: var(--bdg-fs-12);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="glass"]) .h-actions {
+  /* 轨道头操作区：紧凑工具栏胶囊（.lg-toolbar-group.is-compact）。 */
+  flex: none;
+}
+:where(html[data-bdg-theme="glass"]) .h-actions .lg-toolbar-item {
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="glass"])
+  .h-actions
+  .lg-toolbar-item:hover:not(:disabled) {
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="glass"])
+  .h-actions
+  .lg-toolbar-item.on:not(:disabled) {
+  color: var(--bdg-amber);
+  background-color: rgb(var(--bdg-amber-rgb) / 0.18);
+}
+:where(html[data-bdg-theme="glass"])
+  .h-actions
+  .lg-toolbar-item.is-hidden:not(:disabled) {
+  opacity: 0.45;
+}
+:where(html[data-bdg-theme="glass"])
+  .h-actions
+  .lg-toolbar-item.danger:hover:not(:disabled) {
+  color: var(--bdg-danger);
+}
+:where(html[data-bdg-theme="glass"]) .row-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: row-glow-fade-7470a437 calc(0.1s * var(--bdg-menu-motion-scale, 1))
+    ease-out forwards;
+  border-radius: 0;
+}
+:where(html[data-bdg-theme="glass"]) .empty-tracks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bdg-text-dim);
+  font-size: var(--bdg-fs-12);
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed {
+  width: 56px;
+  /* The add-track menu is wider than the rail; the rows container still clips
+  the virtualised track list on its own. */
+  overflow: visible;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .corner {
+  padding: 0 var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .corner-row {
+  justify-content: center;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .corner-text,
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .note-btn {
+  display: none;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .head {
+  justify-content: center;
+  gap: 0;
+  padding: 0 var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .drag-grip,
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .t-body,
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .h-actions,
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .h-count,
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .h-icon {
+  display: none;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .bpm-row {
+  justify-content: center;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .bpm-row .h-icon {
+  display: flex;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .color-pick {
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .add-menu {
+  left: var(--bdg-space-micro);
+  right: auto;
+  width: 224px;
+}
+:where(html[data-bdg-theme="glass"]) .sidebar.collapsed .empty-tracks {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-bdg-theme="glass"]) .row-glow {
+    animation: none;
+  }
+}
+@keyframes row-glow-fade {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 0;
+  }
+}
+:where(html[data-bdg-theme="classic"]) .sidebar {
+  width: var(--bdg-left-w);
+  flex: none;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bdg-bg-panel);
+  border-right: 1px solid var(--bdg-border);
+  overflow: hidden;
+}
+:where(html[data-bdg-theme="classic"]) .corner {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 var(--bdg-space);
+  border-bottom: 1px solid var(--bdg-border);
+  background: rgb(var(--bdg-neutral) / 0.04);
+}
+:where(html[data-bdg-theme="classic"]) .corner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:where(html[data-bdg-theme="classic"]) .corner-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bdg-space-micro);
+}
+:where(html[data-bdg-theme="classic"]) .collapse-btn {
+  background: rgb(var(--bdg-neutral) / 0.12);
+  color: var(--bdg-text-dim);
+}
+:where(html[data-bdg-theme="classic"]) .collapse-btn:hover {
+  background: rgb(var(--bdg-neutral) / 0.22);
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="classic"]) .corner-text {
+  font-size: var(--bdg-fs-11);
+  color: var(--bdg-text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+:where(html[data-bdg-theme="classic"]) .add-btn {
+  border: none;
+  background: rgb(var(--bdg-accent-rgb) / 0.14);
+  color: var(--bdg-accent);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--bdg-radius, 8px);
+  font-size: var(--bdg-fs-14);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+:where(html[data-bdg-theme="classic"]) .add-btn:hover {
+  background: rgb(var(--bdg-accent-rgb) / 0.24);
+}
+:where(html[data-bdg-theme="classic"]) .add-btn.on {
+  background: rgb(var(--bdg-accent-rgb) / 0.28);
+}
+:where(html[data-bdg-theme="classic"]) .add-menu {
+  position: absolute;
+  top: calc(100% - 6px);
+  left: var(--bdg-space);
+  right: var(--bdg-space);
+  z-index: var(--bdg-z-menu);
+  background: var(--bdg-bg-raised);
+  border: 1px solid var(--bdg-border);
+  border-radius: var(--bdg-radius-lg);
+  box-shadow: 0 10px 30px var(--bdg-shadow);
+  padding: var(--bdg-space-tight);
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow: auto;
+}
+:where(html[data-bdg-theme="classic"]) .add-item {
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--bdg-text);
+  font-size: var(--bdg-fs-12);
+  padding: var(--bdg-space-tight);
+  border-radius: var(--bdg-radius, 8px);
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(html[data-bdg-theme="classic"]) .add-item:hover {
+  background: rgb(var(--bdg-accent-rgb) / 0.16);
+  color: var(--bdg-accent);
+}
+:where(html[data-bdg-theme="classic"]) .add-sep {
+  flex: none;
+  height: 1px;
+  margin: var(--bdg-space-micro) 0;
+  background: var(--bdg-border);
+}
+:where(html[data-bdg-theme="classic"]) .color-pick {
+  width: var(--bdg-ctl-xs);
+  height: var(--bdg-ctl-xs);
+  flex: none;
+}
+:where(html[data-bdg-theme="classic"]) .rows {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+:where(html[data-bdg-theme="classic"]) .scroll-inner {
+  position: relative;
+  width: 100%;
+}
+:where(html[data-bdg-theme="classic"]) .head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--bdg-space-tight);
+  padding: 0 var(--bdg-space-tight);
+  border-bottom: 1px solid var(--bdg-border);
+  box-sizing: border-box;
+}
+:where(html[data-bdg-theme="classic"]) .bpm-row {
+  top: 0;
+  height: v-bind('BPM_LANE_H + "px"');
+}
+:where(html[data-bdg-theme="classic"]) .marker-row {
+  height: v-bind('MARKER_LANE_H + "px"');
+  cursor: default;
+}
+:where(html[data-bdg-theme="classic"]) .head:hover {
+  background: rgb(var(--bdg-neutral) / 0.05);
+}
+/* Active row: a surface tint only — no inset outline, so the row reads as a
+   filled band instead of a boxed cell. */
+:where(html[data-bdg-theme="classic"]) .head.active {
+  background: rgb(var(--bdg-accent-rgb) / 0.12);
+}
+:where(html[data-bdg-theme="classic"]) .head.drop {
+  background: rgb(var(--bdg-accent-rgb) / 0.16);
+}
+:where(html[data-bdg-theme="classic"]) .drag-grip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 100%;
+  color: var(--bdg-text-faint);
+  cursor: grab;
+}
+:where(html[data-bdg-theme="classic"]) .drag-grip:hover {
+  color: var(--bdg-text);
+}
+:where(html[data-bdg-theme="classic"]) .drag-grip:active {
+  cursor: grabbing;
+}
+:where(html[data-bdg-theme="classic"]) .accent {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+}
+:where(html[data-bdg-theme="classic"]) .accent-bpm {
+  background: var(--bdg-bpm);
+}
+:where(html[data-bdg-theme="classic"]) .h-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--bdg-radius, 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: var(--bdg-fs-13);
+}
+:where(html[data-bdg-theme="classic"]) .bpm-ic {
+  background: rgb(var(--bdg-bpm-rgb) / 0.16);
+  color: var(--bdg-bpm);
+}
+:where(html[data-bdg-theme="classic"]) .t-body {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -636,13 +1012,13 @@ onBeforeUnmount(() => {
      neighbouring track when the Appearance text scale is cranked up. */
   overflow: hidden;
 }
-.t-name,
-.t-name-input {
+:where(html[data-bdg-theme="classic"]) .t-name,
+:where(html[data-bdg-theme="classic"]) .t-name-input {
   font-size: var(--bdg-fs-12);
   font-weight: 700;
   line-height: 1.15;
 }
-.t-name-input {
+:where(html[data-bdg-theme="classic"]) .t-name-input {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--bdg-radius-sm);
@@ -651,13 +1027,13 @@ onBeforeUnmount(() => {
   padding: 0 2px;
   width: 100%;
 }
-.t-name-input:hover,
-.t-name-input:focus {
+:where(html[data-bdg-theme="classic"]) .t-name-input:hover,
+:where(html[data-bdg-theme="classic"]) .t-name-input:focus {
   border-color: var(--bdg-border-strong);
   outline: none;
   background: rgb(var(--bdg-neutral) / 0.08);
 }
-.t-sub {
+:where(html[data-bdg-theme="classic"]) .t-sub {
   font-size: var(--bdg-fs-10);
   line-height: 1.1;
   color: var(--bdg-text-dim);
@@ -666,21 +1042,21 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   font-family: var(--bdg-font-mono);
 }
-.dot {
+:where(html[data-bdg-theme="classic"]) .dot {
   opacity: 0.5;
   margin: 0 2px;
 }
-.h-count {
+:where(html[data-bdg-theme="classic"]) .h-count {
   flex: none;
   font-size: var(--bdg-fs-12);
   color: var(--bdg-text-dim);
 }
-.h-actions {
+:where(html[data-bdg-theme="classic"]) .h-actions {
   flex: none;
   display: flex;
   gap: var(--bdg-space-micro);
 }
-.mini {
+:where(html[data-bdg-theme="classic"]) .mini {
   width: 24px;
   height: 24px;
   border: none;
@@ -695,29 +1071,29 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
 }
-.mini.icon {
+:where(html[data-bdg-theme="classic"]) .mini.icon {
   font-size: var(--bdg-fs-11);
 }
-.mini:hover:not(:disabled) {
+:where(html[data-bdg-theme="classic"]) .mini:hover:not(:disabled) {
   background: rgb(var(--bdg-neutral) / 0.16);
   color: var(--bdg-text);
 }
-.mini.on:not(:disabled) {
+:where(html[data-bdg-theme="classic"]) .mini.on:not(:disabled) {
   color: var(--bdg-amber);
   background: rgb(var(--bdg-amber-rgb) / 0.12);
 }
-.mini.hide:not(:disabled) {
+:where(html[data-bdg-theme="classic"]) .mini.hide:not(:disabled) {
   opacity: 0.45;
 }
-.mini.danger:hover:not(:disabled) {
+:where(html[data-bdg-theme="classic"]) .mini.danger:hover:not(:disabled) {
   color: var(--bdg-danger);
   background: rgb(var(--bdg-danger-rgb) / 0.14);
 }
-.mini:disabled {
+:where(html[data-bdg-theme="classic"]) .mini:disabled {
   opacity: var(--bdg-disabled-opacity);
   cursor: default;
 }
-.row-glow {
+:where(html[data-bdg-theme="classic"]) .row-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -734,7 +1110,7 @@ onBeforeUnmount(() => {
     opacity: 0;
   }
 }
-.empty-tracks {
+:where(html[data-bdg-theme="classic"]) .empty-tracks {
   position: absolute;
   inset: 0;
   display: flex;
@@ -745,59 +1121,59 @@ onBeforeUnmount(() => {
 }
 /* Collapsed rail: width is reclaimed for the timeline, but every track keeps a
    colour swatch and its active tint so navigation still works. */
-.sidebar.collapsed {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed {
   width: 56px;
   /* The add-track menu is wider than the rail; the rows container still clips
      the virtualised track list on its own. */
   overflow: visible;
 }
-.sidebar.collapsed .corner {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .corner {
   padding: 0 var(--bdg-space-micro);
 }
-.sidebar.collapsed .corner-row {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .corner-row {
   justify-content: center;
 }
-.sidebar.collapsed .corner-text,
-.sidebar.collapsed .note-btn {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .corner-text,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .note-btn {
   display: none;
 }
-.sidebar.collapsed .head {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .head {
   justify-content: center;
   gap: 0;
   padding: 0 var(--bdg-space-micro);
 }
-.sidebar.collapsed .drag-grip,
-.sidebar.collapsed .t-body,
-.sidebar.collapsed .h-actions,
-.sidebar.collapsed .h-count,
-.sidebar.collapsed .h-icon,
-.sidebar.collapsed .mini {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .drag-grip,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .t-body,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .h-actions,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .h-count,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .h-icon,
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .mini {
   display: none;
 }
-.sidebar.collapsed .bpm-row {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .bpm-row {
   justify-content: center;
 }
-.sidebar.collapsed .bpm-row .h-icon {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .bpm-row .h-icon {
   display: flex;
 }
 /* The swatch still shows the track colour, but clicks fall through to the row
    so the collapsed rail selects tracks instead of opening the colour picker. */
-.sidebar.collapsed .color-pick {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .color-pick {
   width: 24px;
   height: 24px;
   pointer-events: none;
 }
-.sidebar.collapsed .add-menu {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .add-menu {
   left: var(--bdg-space-micro);
   right: auto;
   width: 224px;
 }
-.sidebar.collapsed .empty-tracks {
+:where(html[data-bdg-theme="classic"]) .sidebar.collapsed .empty-tracks {
   display: none;
 }
 /* The per-row glow is purely decorative; skip it when motion is reduced. */
 @media (prefers-reduced-motion: reduce) {
-  .row-glow {
+  :where(html[data-bdg-theme="classic"]) .row-glow {
     animation: none;
   }
 }

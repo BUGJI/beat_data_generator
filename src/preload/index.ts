@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { IPC, type IpcApi, type WelcomeAction } from "../shared/ipc";
+import {
+  CUSTOM_TITLEBAR_ARG,
+  IPC,
+  type InitialWindowChrome,
+  type IpcApi,
+  type WelcomeAction,
+  type WindowChromeRequest,
+  type WindowChromeState,
+} from "../shared/ipc";
 import type { MarketProgress } from "../shared/market";
 
 type RequestMethod = Exclude<
@@ -8,6 +16,9 @@ type RequestMethod = Exclude<
   | "onMainAction"
   | "onPluginsChanged"
   | "onMarketProgress"
+  | "onWindowState"
+  | "onWindowChromeRequest"
+  | "initialWindowChrome"
   | "setDirty"
   | "onQuitRequest"
 >;
@@ -24,6 +35,8 @@ const EVENT_CHANNEL_KEYS = new Set<string>([
   "pluginChanged",
   "marketProgress",
   "quitRequest",
+  "windowState",
+  "windowChromeRequest",
 ]);
 
 const REQUEST_CHANNELS = (() => {
@@ -60,6 +73,31 @@ function onQuitRequest(cb: () => void): () => void {
   return () => ipcRenderer.removeListener(IPC.quitRequest, listener);
 }
 
+function onWindowState(cb: (state: WindowChromeState) => void): () => void {
+  const listener = (_e: unknown, state: WindowChromeState): void => cb(state);
+  ipcRenderer.on(IPC.windowState, listener);
+  return () => ipcRenderer.removeListener(IPC.windowState, listener);
+}
+
+function onWindowChromeRequest(
+  cb: (request: WindowChromeRequest) => void,
+): () => void {
+  const listener = (_e: unknown, request: WindowChromeRequest): void =>
+    cb(request);
+  ipcRenderer.on(IPC.windowChromeRequest, listener);
+  return () => ipcRenderer.removeListener(IPC.windowChromeRequest, listener);
+}
+
+/**
+ * The main process passes the frame mode as a renderer argument so it is
+ * available synchronously on boot (before settings IPC resolves), avoiding a
+ * layout jump on a frameless window.
+ */
+const initialWindowChrome: InitialWindowChrome = Object.freeze({
+  customTitleBar: process.argv.includes(CUSTOM_TITLEBAR_ARG),
+  platform: process.platform,
+});
+
 const requestApi = Object.fromEntries(
   (Object.keys(REQUEST_CHANNELS) as RequestMethod[]).map((method) => [
     method,
@@ -70,11 +108,14 @@ const requestApi = Object.fromEntries(
 
 const api = {
   ...requestApi,
+  initialWindowChrome,
   welcomeAction: (payload: WelcomeAction) =>
     ipcRenderer.send(IPC.welcomeAction, payload),
   onMainAction,
   onPluginsChanged,
   onMarketProgress,
+  onWindowState,
+  onWindowChromeRequest,
   setDirty: (dirty: boolean) => ipcRenderer.send(IPC.setDirty, dirty),
   onQuitRequest,
 } as unknown as IpcApi;

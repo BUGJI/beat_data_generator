@@ -26,6 +26,19 @@ import {
 
 installCrashReporter();
 
+/**
+ * 双显卡笔记本上 Electron 默认选省电核显，但液态玻璃是持续 WebGL 合成。
+ * 强制高性能独显会显著增加耗电，因此改成显式 opt-in：
+ *   BDG_HIGH_PERFORMANCE_GPU=1 或启动参数 --high-performance-gpu
+ * 必须在 ready 之前设置。
+ */
+if (
+  process.env.BDG_HIGH_PERFORMANCE_GPU === "1" ||
+  process.argv.includes("--high-performance-gpu")
+) {
+  app.commandLine.appendSwitch("force_high_performance_gpu");
+}
+
 app.whenReady().then(() => {
   loadSettings();
   seedMetronomePresets();

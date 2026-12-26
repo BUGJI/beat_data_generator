@@ -32,6 +32,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve("src/renderer/index.html"),
+          glass: resolve("src/renderer/glass.html"),
           welcome: resolve("src/renderer/welcome.html"),
         },
         plugins: analyze

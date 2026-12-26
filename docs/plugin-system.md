@@ -4,7 +4,9 @@
 自定义快捷键、独立预览窗口,以及针对特定游戏新增“类型化轨道”(如翻转事件),
 它们与内置踩点共用同一条节拍时间轴。
 
-> 完整的接口清单（命名空间 / 方法 / 类型 / 示例）见 [**插件 API 参考**](./plugin-api.md)。
+> 完整的接口清单（命名空间 / 方法 / 类型 / 示例）见 [**插件 API 参考**](./plugin-api.md)；
+> 接口稳定性与弃用约定见 [**插件 API 稳定性策略**](./plugin-api-stability.md)；
+> 插件权限、安装含义与校验边界见 [**插件信任模型与安全边界**](./plugin-trust.md)。
 
 ## 插件形态
 
@@ -174,7 +176,7 @@ module.exports = function activate(ctx) {
 
 - 数据/编辑/播放/选区/事件、`api.timeline.*`(只读时间轴换算)、`api.system.pickFile/saveFile/readText/writeText/readBytes/writeBytes`、`openWindow(加载任意页面)`、`api.system.audioPath()`(当前加载音频的绝对路径，便于 main.js 用 Node 读取并打包)、`callMain`;
 - **音频能力**:`api.audio.getBuffer()`(当前解码后的 `AudioBuffer`)、`api.audio.encodeWav(buffer, startMs?, endMs?)`(转 16-bit PCM WAV 字节)、`api.audio.replaceFromBytes(bytes, { filePath, name?, autoApply? })`(解码并替换当前音频,刷新波形/重链/MD5/分析;`autoApply` 默认 `false`)。注意**替换音频不进入撤销栈**。
-- 需要任意 Node 能力时让插件自带 `main.js` 处理。本系统**不弹权限确认**,安装插件即视为信任。
+- 需要任意 Node 能力时让插件自带 `main.js` 处理。本系统**不弹权限确认**,安装/启用插件即视为信任；完整权限边界与校验说明见 [信任模型](./plugin-trust.md)。
 
 ## 示例
 
@@ -191,10 +193,10 @@ module.exports = function activate(ctx) {
 - 数据来自官方注册表 [`beat-data-generator/registry`](https://github.com/beat-data-generator/registry)
   的 `registry.json`（可用环境变量 `BDG_MARKET_REGISTRY` 覆盖地址）。
 - 每个版本都带 SHA-256 校验和,安装前强制校验;产物为 HTTPS 下载的 ZIP,解压时
-  会拦截路径穿越与超大文件。
+  会拦截路径穿越与超大文件。SHA-256 只用于核对包是否与索引一致，**不代表插件可信或代码安全**（详见[信任模型](./plugin-trust.md)）。
 - 市场安装的插件落在 `<userData>/plugins/<id>`,并写入 `.installed.json` 回执;
   只有带回执的插件才能从市场卸载,开发/手动放入的插件不受影响。
-- 插件可获得完整 Node 权限,安装前请确认来源可信(界面会给出提示)。
+- 插件可获得完整 Node 权限,安装前请确认来源可信(插件设置页会持续显示信任提示，市场安装/更新前还有确认区)。
 - **缓存**:索引缓存在 `<userData>/market-cache.json`。进入市场优先读缓存,超过
   有效期(市场页可选 1 天 / 3 天 / 一周 / 一个月)才重新拉取;手动“刷新市场”
   始终重新拉取。网络失败时会回退到缓存。

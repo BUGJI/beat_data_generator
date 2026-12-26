@@ -30,6 +30,7 @@ import {
   TEXT_FILTERS,
   utf8ByteLength,
 } from "../files";
+import { writeTextAtomic } from "../atomicFile";
 import { handle } from "../ipcHandle";
 import { mt } from "../i18n";
 import { joinDefaultDir, lastDirDefault, rememberDir } from "../lastDirs";
@@ -268,12 +269,9 @@ export function installFileIpc(): void {
         utf8ByteLength(content) > MAX_TEXT_BYTES
       )
         return false;
-      try {
-        await writeFile(filePath, content, "utf-8");
-        return true;
-      } catch {
-        return false;
-      }
+      // Atomic temp-file swap: a failed project save must not truncate or
+      // corrupt the user's only copy.
+      return writeTextAtomic(filePath, content);
     },
   );
 

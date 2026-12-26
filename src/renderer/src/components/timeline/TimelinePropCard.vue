@@ -116,7 +116,7 @@ const {
         <span class="pc-dot" :style="{ background: markerColor }" />
         <b>{{ t("keys.marker") }}</b>
         <button
-          class="pc-x"
+          class="pc-x liquid-glass liquid-card-circle"
           :title="t('a11y.close')"
           :aria-label="t('a11y.close')"
           @click="emit('close')"
@@ -150,7 +150,12 @@ const {
       </label>
       <div class="pc-loop-row">
         <span class="pc-field-label">{{ t("prop.loop") }}</span>
-        <UiSwitch v-model="loopOn" :aria-label="t('prop.loop')" />
+        <UiSwitch
+          v-model="loopOn"
+          :aria-label="t('prop.loop')"
+          size="lg"
+          class="liquid-switch"
+        />
       </div>
       <template v-if="loopOn">
         <div class="pc-loop-fields">
@@ -214,7 +219,7 @@ const {
         <span class="pc-dot bpm" />
         <b>{{ t("keys.bpmPoint") }}</b>
         <button
-          class="pc-x"
+          class="pc-x liquid-glass liquid-card-circle"
           :title="t('a11y.close')"
           :aria-label="t('a11y.close')"
           @click="emit('close')"
@@ -251,7 +256,7 @@ const {
         <div class="pc-stepper num">
           <button
             type="button"
-            class="pc-step"
+            class="pc-step liquid-glass liquid-card-circle"
             :disabled="!canHalveBpm"
             :aria-label="t('prop.halve')"
             @click="scaleBpmValue(1 / 2)"
@@ -268,7 +273,7 @@ const {
           />
           <button
             type="button"
-            class="pc-step"
+            class="pc-step liquid-glass liquid-card-circle"
             :disabled="!canDoubleBpm"
             :aria-label="t('prop.double')"
             @click="scaleBpmValue(2)"
@@ -286,6 +291,8 @@ const {
           v-model="gridOverride"
           :disabled="project.bpmLocked"
           :aria-label="t('prop.gridOverride')"
+          size="lg"
+          class="liquid-switch"
         />
       </div>
       <template v-if="gridOverride">
@@ -308,6 +315,8 @@ const {
           v-model="meterOverride"
           :disabled="project.bpmLocked"
           :aria-label="t('prop.meterOverride')"
+          size="lg"
+          class="liquid-switch"
         />
       </div>
       <template v-if="meterOverride">
@@ -328,6 +337,7 @@ const {
     </template>
 
     <div class="pc-actions">
+      <!-- 危险操作按钮走 LiquidButton danger tinted 玻璃。 -->
       <UiButton size="sm" variant="danger" @click="emit('delete')">{{
         t("prop.delete")
       }}</UiButton>
@@ -425,6 +435,9 @@ const {
   width: 100%;
 }
 .pc-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 24px;
   width: 24px;
   height: 24px;

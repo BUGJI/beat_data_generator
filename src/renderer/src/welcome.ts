@@ -12,7 +12,15 @@ import "./styles/theme-tokens.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-sc";
 import { detectLocale, resolveLocale, type Locale } from "./i18n/locale";
+import { glassThemeSpec } from "./theme";
 import { welcomeText } from "./i18n/welcomeMessages";
+import { initWelcomeGlass, type WelcomeGlassController } from "./welcome-glass";
+import {
+  detectWebGL2,
+  THEME_MODE_KEY,
+  readStoredThemeMode,
+  resolveUsableThemeMode,
+} from "./theme-boot-core";
 
 function basename(p: string): string {
   return p.split(/[\\/]/).pop() || p;
@@ -58,7 +66,13 @@ function applyThemeSeed(): void {
 
 /** Paint the user's theme + the appearance knobs the welcome page uses. */
 function applyThemeFromSettings(s: SettingsData): void {
-  const spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  let spec = resolveTheme(s.themePreset, s.themeOverrides as ThemeOverrides);
+  if (glassMode) {
+    spec = glassThemeSpec(spec, {
+      customAccent:
+        s.themeOverrides?.accent != null && s.themeOverrides.accent !== "",
+    });
+  }
   const root = document.documentElement;
   for (const [name, value] of Object.entries(buildCssVars(spec))) {
     root.style.setProperty(name, value);
@@ -85,7 +99,7 @@ function render(items: RecentProject[]): void {
   }
   for (const item of items) {
     const row = document.createElement("div");
-    row.className = "item";
+    row.className = glassMode ? "item liquid-glass" : "item";
     // The rows are click targets only; make them real buttons for keyboard and
     // screen-reader users too.
     row.tabIndex = 0;
@@ -117,8 +131,27 @@ document.getElementById("btn-open")!.addEventListener("click", () => {
 
 const DEFAULT_APP_NAME = "Beat Data Generator";
 
+let welcomeGlass: WelcomeGlassController | null = null;
+const glassMode =
+  resolveUsableThemeMode(readStoredThemeMode(), detectWebGL2()) === "glass";
+
+// The welcome window can stay open while the main window toggles the theme.
+// Follow the persisted mode so both windows agree on glass vs classic.
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key === THEME_MODE_KEY) location.reload();
+});
+
 applyThemeSeed();
 applyLocale(activeLocale);
+
+// 液态玻璃接管（Transparent Liquid Button）：按钮 + 最近工程行由原版引擎绘制
+if (glassMode) {
+  welcomeGlass = initWelcomeGlass();
+} else {
+  for (const el of document.querySelectorAll(".liquid-glass")) {
+    el.classList.remove("liquid-glass");
+  }
+}
 
 void window.api.getRecents().then(render);
 
@@ -129,4 +162,5 @@ void window.api.getSettings().then((s) => {
   const el = document.querySelector<HTMLElement>(".brand .name");
   if (el) el.textContent = name;
   document.title = name;
+  welcomeGlass?.refreshTheme();
 });

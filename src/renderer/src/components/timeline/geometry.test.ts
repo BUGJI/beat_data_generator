@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { BPM_LANE_H, MARKER_LANE_H, RULER_H } from "../../metrics";
 import {

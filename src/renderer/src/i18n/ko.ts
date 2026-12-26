@@ -39,7 +39,6 @@ export default {
   },
   app: {
     name: "Beat Data Generator",
-    hint: "비트 마커 · 그리드 정렬",
   },
   color: {
     pick: "화면에서 색상 추출",
@@ -78,6 +77,12 @@ export default {
   },
   toolbar: {
     unsavedDot: "저장 안 됨",
+  },
+  titleBar: {
+    minimize: "최소화",
+    maximize: "최대화",
+    restore: "이전 크기로 복원",
+    close: "닫기",
   },
   sidebar: {
     project: "프로젝트",
@@ -241,6 +246,17 @@ export default {
   },
   settings: {
     title: "설정",
+    experimental: {
+      liquidGlass: "리퀴드 글라스",
+      enableTip: "리퀴드 글라스 테마 켜기",
+      disableTip: "리퀴드 글라스를 끄고 클래식 테마로 되돌리기",
+      saveFailed:
+        "현재 프로젝트의 복구 스냅샷을 저장할 수 없어 테마를 전환하지 않았습니다.",
+      webglUnavailable:
+        "이 환경에서는 WebGL2를 사용할 수 없어 리퀴드 글라스 테마를 켤 수 없습니다.",
+      recoveryPending:
+        "처리 대기 중인 복구 안내가 있습니다. 먼저 처리한 뒤 테마를 전환하세요.",
+    },
     done: "완료",
     close: "닫기",
     simpleModeHint: "모든 설정 표시",
@@ -276,10 +292,12 @@ export default {
       shortcuts: "단축키",
       plugins: "플러그인",
       network: "네트워크",
+      experimental: "실험적 기능",
       advanced: "고급",
       about: "정보",
     },
     subcats: {
+      experimental: { features: "기능" },
       general: {
         general: "일반",
         window: "창 및 시작",
@@ -310,18 +328,15 @@ export default {
     },
     preview: {
       title: "실시간 미리보기",
-      hint: "아래 스위치를 전환하면 여기에 바로 표시돼요.",
       replay: "애니메이션 재생",
     },
     theme: {
       subs: { preset: "프리셋", custom: "사용자 지정" },
       custom: "사용자 지정 색상",
-      hint: "프리셋 위에 원하는 색을 조정할 수 있고, 프리셋을 바꿔도 변경 사항이 유지돼요. 색 옆 초기화 버튼을 누르면 복원돼요.",
       reset: "프리셋 초기화",
       resetGroup: "그룹 초기화",
       accentPick: "빠른 강조색",
       preview: "실시간 미리보기",
-      previewHint: "색을 편집하면 바로 반영돼요.",
       modeLight: "라이트",
       share: "공유 / 가져오기",
       export: "코드 복사",
@@ -376,153 +391,79 @@ export default {
     },
     general: {
       simpleMode: "간단 모드",
-      simpleModeDesc: "고급 옵션과 분류를 숨기고 일반적인 설정만 표시해요",
       settingsData: "데이터 및 백업",
-      settingsDataDesc: "설정을 내보내기, 가져오기 또는 초기화해요.",
       language: "언어",
-      languageDesc: "UI 언어를 전환해요 (즉시 적용)",
       closeMode: "기본 창 닫기 모드",
-      closeModeDesc: "창 X와 모든 종료 경로에 적용돼요",
       modeAsk: "묻기",
-      modeAskHint: "종료 전에 확인 창을 띄워요.",
       modeMinimize: "최소화",
-      modeMinimizeHint: "X를 누르면 작업 표시줄로 최소화하고 계속 실행해요.",
       modeClose: "닫기",
-      modeCloseHint: "X를 누르면 앱을 바로 종료해요.",
       showWelcome: "시작할 때 환영 창 표시",
-      showWelcomeDesc:
-        "실행 시 새 프로젝트 / 열기 / 최근 프로젝트 옵션이 있는 별도 환영 창을 열어요.",
       rememberWindow: "창 크기와 위치 기억",
-      rememberWindowDesc:
-        "마지막 창 크기와 최대화 상태를 기억해 재시작 시 복원해요",
+      customTitleBar: "사용자 지정 제목 표시줄(시스템 제목 표시줄 숨기기)",
+      titleBarShowAppName: "제목 표시줄에 앱 이름 표시",
+      customTitleBarApplyFailed:
+        "현재 프로젝트를 창 다시 불러오기에 대비하지 못해 제목 표시줄을 전환할 수 없어요.",
       checkUpdates: "시작할 때 조용히 업데이트 확인",
-      checkUpdatesDesc:
-        "시작할 때 새 버전을 조용히 확인하고, 발견되면 다운로드 페이지를 여는 알림을 보여줘요.",
     },
     edit: {
       autoFollow: "재생 중 자동 스크롤",
-      autoFollowDesc: "재생 헤드를 따라 타임라인을 스크롤해요",
       followPercent: "자동 스크롤 안전 영역 오른쪽 경계",
-      followPercentDesc:
-        "재생 헤드가 이 %를 넘으면 스크롤하고, 왼쪽 대칭 경계로 돌아오면 다시 맞춰요",
       followMode: "팔로우 방식",
-      followModeDesc:
-        "부드러운 팔로우는 재생 헤드를 향해 화면을 부드럽게 이동하고, 박 단위 건너뛰기는 설정한 박마다, 페이지 단위 건너뛰기는 재생 헤드가 오른쪽 안전 영역에 닿을 때 한 페이지씩 애니메이션 없이 이동해요",
       followModeSmooth: "부드러운 팔로우",
       followModeStep: "박 단위로 건너뛰기",
       followModePage: "페이지 단위로 건너뛰기",
       followStepBeats: "건너뛸 박 수",
-      followStepBeatsDesc:
-        "건너뛰기 모드에서는 한 번에 이 박 수만큼 화면이 이동하고 재생 헤드가 왼쪽 안전 영역 가장자리로 돌아가요",
       followStepBeatsUnit: "박 (1–16)",
       followStepPresetBeat: "{n}박",
       followStepPresetBar: "1마디",
       autoSave: "자동 저장",
-      autoSaveDesc: "일정 간격으로 프로젝트를 자동 저장해요",
       autoSaveMinutes: "자동 저장 간격",
       autoSaveMinutesUnit: "분 (1–60)",
       defaultGridDiv: "새 프로젝트 기본 그리드",
-      defaultGridDivDesc:
-        "프로젝트를 새로 만들 때 사용하는 그리드 세분(1/N). 기존 프로젝트는 자체 설정을 유지해요.",
       snapByDefault: "시작 시 그리드 스냅",
-      snapByDefaultDesc: "실행 / 새 세션마다 그리드 스냅을 기본으로 켜요.",
       magnetByDefault: "시작 시 자석 스냅",
-      magnetByDefaultDesc:
-        "실행 / 새 세션마다 마커, 재생 헤드 등에 대한 자석 스냅을 기본으로 켜요.",
       magnetThresholdPx: "자석 거리",
-      magnetThresholdPxDesc:
-        "포인터가 몇 픽셀 이내로 가까워지면 자석이 작동해요.",
       magnetThresholdPxUnit: "픽셀",
       magnetMarkers: "마커에 스냅",
-      magnetMarkersDesc: "드래그할 때 가까운 마커에 스냅해요.",
       magnetPlayhead: "재생 헤드에 스냅",
-      magnetPlayheadDesc: "드래그할 때 현재 재생 헤드 위치에 스냅해요.",
       magnetLoopEdges: "루프 경계에 스냅",
-      magnetLoopEdgesDesc: "드래그할 때 루프 구간의 시작과 끝 경계에 스냅해요.",
       magnetNotes: "메모에 스냅",
-      magnetNotesDesc: "드래그할 때 가까운 메모에 스냅해요.",
       selectAfterPlace: "배치 후 자동 선택",
-      selectAfterPlaceDesc: "마커를 놓은 직후 자동으로 선택해요.",
       openCardAfterPlace: "배치 후 속성 카드 열기",
-      openCardAfterPlaceDesc:
-        "마커를 놓은 직후 속성 카드를 열어요 (BPM 포인트는 이미 그렇게 동작).",
       clickEmptyLaneSeeks: "빈 트랙 클릭으로 위치 이동",
-      clickEmptyLaneSeeksDesc:
-        "켜면 BPM 또는 마커 트랙의 빈 곳을 클릭할 때 포인트를 놓는 대신 재생 헤드가 이동해요. 잠긴 트랙은 항상 이동하며, 빠른 배치 모드에서는 여전히 포인트를 놓아요.",
       quickPlaceByDefault: "시작 시 빠른 배치 모드",
-      quickPlaceByDefaultDesc:
-        "실행 / 새 세션마다 빠른 그리기/지우기 브러시를 기본으로 켜요.",
       timeAlignByDefault: "시작 시 시간 정렬",
-      timeAlignByDefaultDesc: "실행 / 새 세션마다 마커를 절대 시간에 고정해요.",
       nudgeStep: "미세 이동 단위",
-      nudgeStepDesc:
-        "방향키로 선택한 마커를 미세 이동할 때의 단위: 그리드를 따르거나 고정 1/N 박자.",
       nudgeGrid: "그리드 따르기",
       pitchFollowByDefault: "시작 시 음정 유지",
-      pitchFollowByDefaultDesc:
-        "실행 / 새 세션마다 속도 변경 시 음정을 유지해요.",
       defaultRate: "기본 재생 속도",
-      defaultRateDesc: "새 세션의 초기 재생 속도 (1 = 원속).",
       defaultZoom: "기본 확대",
-      defaultZoomDesc: "새 세션의 타임라인 초기 확대 (픽셀/초).",
       defaultZoomUnit: "픽셀/초",
       wheelZoomStep: "휠 확대 단계",
-      wheelZoomStepDesc:
-        "Ctrl / ⌘ + 휠 한 칸당 확대 비율. 클수록 빠르게 확대돼요.",
       wheelSeek: "휠로 재생 위치 이동",
-      wheelSeekDesc:
-        "켜면 일반 휠이 재생 헤드를 이동해요(FL Studio 방식); 기본은 타임라인 스크롤이에요. Ctrl / ⌘ 확대와 Shift 이동은 항상 동작해요.",
       undoLimit: "실행 취소 한도",
-      undoLimitDesc:
-        "메모리에 보관하는 실행 취소 단계 수 (20–1000). 초과하면 가장 오래된 기록부터 버려요.",
       undoLimitUnit: "단계",
       countInBars: "카운트인",
-      countInBarsDesc:
-        "재생 전에 지정한 마디만큼 클릭을 들려줘요 (0 = 끔). 현재 BPM, 4/4 기준.",
       countInBarsUnit: "마디",
       gridMetronome: "그리드 메트로놈",
-      gridMetronomeDesc:
-        "재생 중 매 박자에 클릭(마디 첫 박 강조), 마커 클릭과 별개예요.",
       ctrlSpeedPlay: "Ctrl을 누르면 속도 재생",
-      ctrlSpeedPlayDesc:
-        "켜면 Ctrl+Space는 현재 속도로, Space는 1배속으로 재생해요; 끄면 둘 다 현재 속도로 재생해요.",
       alignDecimals: "소수 자릿수",
-      alignDecimalsDesc:
-        '"정렬" 버튼이 마커 박자를 반올림할 때 유지하는 소수 자릿수 (0–6)',
       alignRounding: "반올림 방식",
-      alignRoundingDesc:
-        '"정렬" 버튼이 각 박자를 선택한 정밀도로 반올림하는 방식',
       roundRound: "반올림",
       roundFloor: "내림",
       roundCeil: "올림",
-      roundExample: "예: {from} → {to}",
     },
     audio: {
-      tagline: "pleco-xa의 오디오 분석. 각 기능은 독립적인 스위치예요.",
       autoBpm: "BPM 자동 감지",
-      autoBpmDesc:
-        "로드 시 템포를 감지해 프로젝트 BPM에 적용해요 (BPM이 잠겨 있으면 건너뜀).",
       autoBeats: "비트 마커 배치",
-      autoBeatsDesc:
-        "로드 시 감지된 각 박자에 전용 “자동 비트” 트랙으로 마커를 놓아요 (다른 트랙은 그대로 유지).",
       autoBeatTrackName: "자동 비트",
       loopDetect: "스마트 루프 감지",
-      loopDetectDesc:
-        "로드 시 최적의 루프 구간을 찾아 그 시간 범위를 분석 패널에 힌트로 보여줘요.",
       liveBpm: "실시간 BPM",
-      liveBpmDesc:
-        "재생 중 패널에 실시간 BPM 판독값을 갱신해요. 프로젝트는 절대 수정하지 않아요.",
       spectrum: "스펙트럼 패널",
-      spectrumDesc: "멜 스펙트로그램을 계산해 오디오 분석 패널에 렌더링해요.",
       panel: "분석 패널 버튼",
-      panelDesc: "상단 바에 오디오 분석 패널 버튼을 표시해요.",
       analysisWindowMinutes: "분석 길이 제한",
       analysisWindowMinutesUnit: "분 (1–60)",
-      analysisWindowMinutesDesc:
-        "오디오 시작부터 이 길이만큼만 분석해요 (BPM / 박자 / 루프 / 스펙트럼). 긴 오디오의 전체 스펙트럼 분석은 메모리를 많이 사용하므로 창을 제한해 멈춤이나 충돌을 막아요. 재생과 파형은 영향을 받지 않아요.",
       metronome: "메트로놈 클릭",
-      metronomeDesc:
-        "메트로놈 폴더에 소리를 넣고 여기서 하나를 고르세요 (없음 = 비활성). 마커를 지날 때마다 클릭음이 울리며, 동시에 겹친 마커는 아래 “동시 클릭” 정책으로 섞여 개수만큼 커지지 않아요.",
       metronomeOpenFolder: "메트로놈 폴더 열기",
       metronomeRefresh: "목록 새로 고침",
       metronomeNone: "메트로놈 없음",
@@ -532,25 +473,12 @@ export default {
       metronomeVolume: "메트로놈 볼륨",
       metronomePreview: "미리듣기",
       beatOverlap: "동시 클릭",
-      beatOverlapDesc:
-        "여러 트랙의 마커가 같은 순간에 있을 때 한 번의 클릭으로 어떻게 섞을지 정해요.",
       beatOverlapMerge: "하나로 합치기",
-      beatOverlapMergeHint: "한 번만 일정한 크기로 울려요 — 가장 조용해요.",
       beatOverlapLimit: "게인 제한",
-      beatOverlapLimitHint:
-        "개수에 따라 조금 커지다가 상한에 걸려 출력 여유를 남겨요.",
       beatOverlapStack: "그대로 겹치기",
-      beatOverlapStackHint:
-        "마커마다 그대로 더해요(이전 동작). 출력 보호가 최대치를 제한해요.",
       beatAccent: "마디 첫 박 강조",
-      beatAccentDesc:
-        "마디선에 놓인 클릭과 그리드 메트로놈의 첫 박이 더 크게 울려요.",
       beatAccentGain: "강조 세기",
-      beatAccentGainDesc:
-        "일반 클릭 대비 마디 첫 박의 게인 (100% = 강조 없음).",
       outputProtection: "출력 보호",
-      outputProtectionDesc:
-        "음악과 클릭의 최종 믹스를 소프트 리미팅해 높은 볼륨이나 겹침에서도 클리핑·팝이 나지 않게 해요.",
       reanalyze: "다시 분석",
       applyBpm: "BPM 적용",
       genBeats: "자동 비트 트랙 생성",
@@ -566,33 +494,17 @@ export default {
       addBeats: "비트 트랙 추가",
       playbackTitle: "재생",
       stretchEngine: "타임 스트레치 엔진",
-      stretchEngineDesc:
-        "음높이를 유지한 채 속도를 바꿀 때 쓰는 엔진이에요; 대부분의 사용자에게 기본값이 가장 좋아요.",
       engineSoundtouch: "SoundTouch",
       engineSignalsmith: "Signalsmith",
-      engineSoundtouchHint: "기본 엔진으로 호환성이 가장 좋고 부담이 적어요.",
-      engineSignalsmithHint: "늘이는 품질이 더 높지만 CPU를 더 써요.",
       stretchCacheMb: "스트레치 캐시 한도",
-      stretchCacheMbDesc:
-        "음높이를 유지한 스트레치 결과의 캐시 한도예요; 캐시가 많을수록 배속 전환이 빨라지지만 메모리를 더 써요.",
       stretchCacheMbUnit: "MB",
     },
     display: {
       autoHideGrid: "그리드 선 자동 숨기기",
-      autoHideGridDesc:
-        "축소했을 때 가는 그리드 선을 숨겨 스크롤을 부드럽게 해요. 표시에만 영향이 있고 스냅과 박자 / 마디 선은 그대로예요.",
       bpmSegmentColors: "BPM 구간 색상",
-      bpmSegmentColorsDesc:
-        "BPM 레인의 각 구간을 테마 색 두 가지로 번갈아 옅게 칠하고 시작점을 표시해 구간을 쉽게 구분해요. 표시에만 영향이 있어요.",
       bpmSegmentIntensity: "구간 채우기 강도",
-      bpmSegmentIntensityDesc:
-        "0%는 상단 띠와 경계만 남기고, 100%는 가장 진한 배경이에요. 파형과 그리드에는 영향이 없어요.",
       quickBarLabels: "빠른 버튼 라벨",
-      quickBarLabelsDesc:
-        "프로젝트 바의 빠른 작업 버튼 아이콘 옆에 이름을 표시해 알아보기 쉽게 해요; 끄면 아이콘만 표시해요.",
       projectBarChips: "프로젝트 바 정보",
-      projectBarChipsDesc:
-        "프로젝트 바 상단에 표시할 정보 수를 정해요; 자동은 좁은 창에서 확대, 길이, 샘플레이트 같은 보조 정보를 접어요. 빠른 작업 줄에는 영향이 없어요.",
       projectBarChipsAuto: "자동",
       projectBarChipsAll: "모두 표시",
       projectBarChipsCore: "핵심만",
@@ -602,103 +514,53 @@ export default {
       motionRuler: "시간 눈금 라벨",
       motionFx: "재생 효과",
       editor: "확대 / 이동 애니메이션",
-      editorDesc:
-        "타임라인 확대·이동 시 이즈 애니메이션을 사용해요 (중단 가능, 입력 차단 없음)",
       rulerLabelCrossfade: "라벨 단계 크로스페이드",
-      rulerLabelCrossfadeDesc:
-        "확대가 눈금 단계를 넘으면 이전 라벨이 사라지고 새 라벨이 나타나요; 마디 번호도 표시 폭에 맞춰 서서히 나타나요.",
       rulerLabelFractionFade: "소수 자릿수 페이드 인",
-      rulerLabelFractionFadeDesc:
-        "초 미만 확대 시 소수 자릿수가 위에서 아래로 나타나 글자가 갑자기 길어지지 않아요.",
       rulerEdgeFade: "가장자리 페이드",
-      rulerEdgeFadeDesc:
-        "좌우 가장자리 근처에서 라벨이 서서히 사라져 스크롤 시 갑자기 나타나지 않아요.",
       rulerTickTransition: "눈금 전환",
-      rulerTickTransitionDesc:
-        "단계가 바뀔 때 눈금도 라벨과 함께 크로스페이드돼요.",
       followSmooth: "재생 팔로우 부드럽게",
-      followSmoothDesc:
-        "재생 중 재생 헤드를 따라갈 때 뷰포트를 부드럽게 이동해요; 끄면 즉시 맞춰요",
       followSmoothHint: "부드러운 팔로우 모드에서만 사용해요",
       uiMotion: "패널 전환",
-      uiMotionDesc:
-        "설정 패널(슬라이드 / 페이드)과 기타 패널 전환을 애니메이션으로 처리해요",
       themeCrossfade: "테마 크로스페이드",
-      themeCrossfadeDesc: "테마나 프리셋을 바꿀 때 색상이 부드럽게 전환돼요",
       menuMotion: "메뉴 / 알림 모션",
-      menuMotionDesc:
-        "메뉴, 알림, 플로팅 카드의 등장 / 퇴장 전환을 애니메이션으로 처리해요",
       performancePreset: "성능 프리셋",
-      performancePresetDesc:
-        "화면 비용을 한 번에 전환해요; 오디오, 그리드 메트로놈, 마커 클릭은 그대로예요.",
       performanceStandard: "표준",
       performanceLight: "경량",
       performanceActive: "사용 중",
-      performancePresetHint:
-        "경량은 레인 글로우와 마커 빛무리를 끄고 팔로우를 페이지 단위 건너뛰기로 바꾸며 동시 효과 수를 제한해요; 재생과 클릭은 정상 동작해요.",
       beatFxDensity: "효과 밀도",
-      beatFxDensityDesc:
-        "한 순간에 그릴 수 있는 글로우 / 점등 대상 수예요; 경량은 상한이 더 낮아 밀집 프로젝트에서 안정적이에요.",
       beatFxDensityFull: "전체",
       beatFxDensityLight: "간소",
       beatFxMaster: "재생 효과 마스터",
-      beatFxMasterDesc:
-        "선택한 재생 효과의 총 스위치예요; 끄면 프로젝트 바의 효과 버튼도 활성 상태로 보이지 않아요",
       laneGlow: "레인 글로우",
-      laneGlowDesc: "재생이 마커를 지날 때 해당 레인을 잠시 밝혀요",
       markerFlash: "마커 점등",
-      markerFlashDesc:
-        "재생이 마커를 지날 때 마커를 잠시 밝히고 빛무리를 표시해요",
       beatPulse: "비트 표시 펄스",
-      beatPulseDesc:
-        "프로젝트 바의 비트 / 겹침 표시등을 재생에 맞춰 펄스시켜요",
       motionSpeed: "애니메이션 속도",
-      motionSpeedDesc:
-        "모든 애니메이션 길이를 한 번에 조절해요; 느림은 부드럽고 빠름은 경쾌해요",
       motionSlow: "느리게",
       motionNormal: "표준",
       motionFast: "빠르게",
       reduceMotion: "모션 줄이기",
-      reduceMotionDesc:
-        "시스템의 모션 줄이기 설정을 따르거나, 강제로 켜거나 무시해요",
       reduceMotionSystem: "시스템 따르기",
       reduceMotionOn: "항상 줄이기",
       reduceMotionOff: "전체 모션",
       appearance: {
         bgImage: "배경 이미지",
-        bgImageDesc:
-          "로컬 이미지를 앱 배경으로 선택하세요. 아래 흐림, 어둡게, 패널 불투명도로 조정할 수 있어요.",
         bgPick: "이미지 선택",
         bgClear: "지우기",
         bgFit: "채우기 모드",
-        bgFitDesc: "이미지가 창을 채우는 방식",
         fitCover: "채우기",
         fitContain: "맞추기",
         fitTile: "타일",
         bgBlur: "배경 흐림",
-        bgBlurDesc: "배경 이미지에 적용되는 가우시안 흐림 (0–40px)",
         bgDim: "배경 어둡게",
-        bgDimDesc:
-          "가독성을 위해 테마 표면 색으로 이미지를 어둡게 해요 (0–100%)",
         surfaceOpacity: "패널 불투명도",
-        surfaceOpacityDesc:
-          "배경 위에서 패널이 보이는 정도 (20–100%); 낮을수록 이미지가 더 보여요",
         uiBlur: "인터페이스 흐림",
-        uiBlurDesc: "오버레이 뒤 배경 흐림. 끄면 모든 흐림 효과가 제거돼요",
         uiBlurAmount: "흐림 강도",
-        uiBlurAmountDesc: "오버레이 배경 흐림 반경 (px, 0–24)",
         uiRadius: "모서리 반경",
-        uiRadiusDesc: "버튼, 입력란, 카드, 패널의 모서리 반경 (0–20px)",
         uiShadow: "그림자 강도",
-        uiShadowDesc: "패널과 오버레이 그림자의 깊이; 0이면 완전히 평평해요",
       },
       scale: {
         uiZoom: "인터페이스 배율",
-        uiZoomDesc:
-          "타임라인과 모든 패널을 포함해 UI 전체를 확대 / 축소해요 (75–150%)",
         uiFontScale: "텍스트 배율",
-        uiFontScaleDesc:
-          "컨트롤과 레이아웃 크기는 그대로 두고 텍스트만 확대 / 축소해요 (85–150%)",
       },
     },
     shortcuts: {
@@ -770,22 +632,14 @@ export default {
     advanced: {
       developer: "개발자",
       master: "개발자 옵션",
-      masterDesc: "끄면 개발자 도구가 비활성화되고 항목이 숨겨져요",
       freeInput: "입력 제한 제거",
-      freeInputDesc:
-        "켜면 숫자 입력이 min / max / 정밀도 제한을 벗어나 아무 양수나 음수나 입력할 수 있어요",
       logToFile: "로그를 파일에 기록",
-      logToFileDesc:
-        "런타임 로그를 사용자 데이터 폴더의 logs/main.log에 기록해요 (메인 프로세스와 렌더러 콘솔을 함께; 기본값은 꺼짐).",
       openTools: "브라우저 DevTools 열기",
-      openToolsDesc: "먼저 닫은 뒤 DevTools 창을 다시 열어요.",
       disabledNote:
         "개발자 옵션이 꺼져 있어요. 스위치를 켜면 DevTools를 사용할 수 있어요.",
     },
     data: {
       manage: "설정 관리",
-      manageDesc:
-        "설정을 내보내거나 가져오거나 기본값으로 복원해요. 가져오기는 이 앱의 설정 JSON만 지원해요.",
       export: "설정 내보내기",
       exportTitle: "설정 내보내기",
       exportOk: "설정을 내보냈어요",
@@ -802,8 +656,6 @@ export default {
     about: {
       page: "정보 및 업데이트",
       checkUpdates: "업데이트 확인",
-      checkUpdatesDesc:
-        "지금 새 버전을 확인해요. 시작 시 조용한 확인은 일반 → 창 및 시작에서 끌 수 있어요.",
       upToDate: "최신 버전을 사용 중이에요",
       updateAvailable:
         "새 버전 v{version}이(가) 있어요 — GitHub Releases에서 내려받으세요.",
@@ -842,6 +694,8 @@ export default {
       trustTitle: "플러그인 설치",
       trustBody:
         "“{name}”은(는) 이 컴퓨터에서 전체 Node 권한(파일 및 네트워크)으로 실행돼요. 신뢰하는 플러그인만 설치하세요.",
+      trustNotice:
+        "플러그인은 현재 시스템 사용자 권한으로 실행되며(메인 프로세스 진입점은 전체 Node/Electron 권한) 파일을 읽고 쓰고 네트워크에 접근할 수 있어요. SHA-256 검증은 다운로드 내용이 변경되었는지만 확인하며 플러그인의 신뢰성을 보장하지 않아요. 신뢰하는 출처의 플러그인만 설치하세요.",
       trustConfirm: "신뢰하고 설치",
       trustCancel: "취소",
       installing: "설치 중",
@@ -856,8 +710,6 @@ export default {
       latest: "최신 v{version}",
       installedVer: "설치됨 v{version}",
       cacheTtl: "캐시 수명",
-      cacheTtlDesc:
-        "마켓은 로컬 캐시를 우선 사용하고 만료된 뒤에만 다시 가져와요.",
       importZip: "ZIP에서 설치",
       zipOk: "ZIP에서 “{name}”을(를) 설치했어요",
       ttl: {
@@ -877,18 +729,13 @@ export default {
     },
     network: {
       proxy: "프록시",
-      proxyDesc: "마켓플레이스와 업데이트 요청에 사용하는 프록시 소스예요.",
       proxySystem: "시스템",
       proxyEnv: "환경 변수",
       proxyEnvHint:
         "HTTP_PROXY / HTTPS_PROXY / ALL_PROXY를 읽고, 없으면 시스템으로 대체해요.",
       proxyOff: "사용 안 함",
       ghProxy: "GitHub 가속",
-      ghProxyDesc:
-        "gh-proxy 미러를 통해 GitHub 다운로드 주소를 다시 써서 접근 속도를 높여요.",
       ghProxyHost: "미러",
-      ghProxyHostDesc:
-        "프리셋 미러를 고르거나 사용자 지정 gh-proxy 주소를 입력하세요.",
       ghProxyHostInvalid:
         "올바른 주소를 입력하세요. 예: ghfast.top 또는 https://ghfast.top",
       ghProxyCustom: "사용자 지정",

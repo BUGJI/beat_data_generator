@@ -38,11 +38,13 @@ import { useProjectStats } from "./project/useProjectStats";
 import UiButton from "./ui/UiButton.vue";
 import UiCombobox from "./ui/UiCombobox.vue";
 import UiDropdownItem from "./ui/UiDropdownItem.vue";
-import UiDropdownMenu from "./ui/UiDropdownMenu.vue";
 import UiIconButton from "./ui/UiIconButton.vue";
+import UiMenu from "./ui/UiMenu.vue";
 import UiNumberInput from "./ui/UiNumberInput.vue";
 import PluginBarButtons from "./PluginBarButtons.vue";
+import { isGlassTheme } from "../theme-mode";
 
+const isGlass = isGlassTheme();
 const project = useProjectStore();
 const transport = useTransportStore();
 const settings = useSettingsStore();
@@ -103,19 +105,30 @@ function toggleMasterFx(): void {
 
 /**
  * Left-click toggles every checked effect; right-click opens the checkbox
- * list. reka-ui's trigger listens for `onClick`, so the toggle is handled in
- * the capture phase and stopped before the trigger can open the menu.
+ * list. Capture-phase handling in the wrapper toggles master without letting
+ * the menu trigger swallow the click; clicks inside the morphing menu card
+ * are ignored so menu items can toggle effects and keep the menu open.
  * Enter/Space are handled directly for the same reason; ArrowDown still opens
  * the menu.
  */
 function onFxClick(e: MouseEvent): void {
   if (e.button !== 0) return;
+  if (
+    e.target instanceof Element &&
+    e.target.closest(".lg-menu-card, .lg-menu-host, [role=menu]")
+  )
+    return;
   e.stopPropagation();
   toggleMasterFx();
 }
 
 function onFxKeydown(e: KeyboardEvent): void {
   if (e.key !== "Enter" && e.key !== " ") return;
+  if (
+    e.target instanceof Element &&
+    e.target.closest(".lg-menu-card, .lg-menu-host, [role=menu]")
+  )
+    return;
   e.stopPropagation();
   e.preventDefault();
   toggleMasterFx();
@@ -257,11 +270,12 @@ async function onDetectBpm(): Promise<void> {
           v-if="!hasAudio"
           variant="solid"
           size="sm"
+          class="liquid-tinted"
           @click="openAudioDialog()"
         >
           {{ t("sidebar.chooseSong") }}
         </UiButton>
-        <UiButton v-else size="sm" @click="relinkAudio()">
+        <UiButton v-else size="sm" class="liquid-tinted" @click="relinkAudio()">
           {{ t("sidebar.relink") }}
         </UiButton>
       </div>
@@ -279,27 +293,31 @@ async function onDetectBpm(): Promise<void> {
               :precision="freeInput ? undefined : 1"
               class="bpm-input"
             />
-            <UiButton
-              size="sm"
-              class="detect-btn"
-              :title="t('sidebar.detectBpmTip')"
-              :loading="detecting"
-              :disabled="detecting || analysis.analyzing"
-              @click="onDetectBpm"
-            >
-              {{ t("sidebar.detectBpm") }}
-            </UiButton>
-            <UiButton
-              size="sm"
-              class="tap-btn"
-              :title="t('sidebar.tapTempoTip')"
-              @click="onTapTempo"
-            >
-              {{ t("sidebar.tapTempo") }}
-              <span v-if="tapTempoState.count > 1" class="tap-count num">
-                {{ tapTempoState.count }}
-              </span>
-            </UiButton>
+            <div class="tb-plain">
+              <UiButton
+                size="sm"
+                :liquid="false"
+                class="detect-btn"
+                :title="t('sidebar.detectBpmTip')"
+                :loading="detecting"
+                :disabled="detecting || analysis.analyzing"
+                @click="onDetectBpm"
+              >
+                {{ t("sidebar.detectBpm") }}
+              </UiButton>
+              <UiButton
+                size="sm"
+                :liquid="false"
+                class="tap-btn"
+                :title="t('sidebar.tapTempoTip')"
+                @click="onTapTempo"
+              >
+                {{ t("sidebar.tapTempo") }}
+                <span v-if="tapTempoState.count > 1" class="tap-count num">
+                  {{ tapTempoState.count }}
+                </span>
+              </UiButton>
+            </div>
           </div>
         </label>
         <label class="field">
@@ -416,92 +434,124 @@ async function onDetectBpm(): Promise<void> {
           :style="overlapStyle"
           :title="t('follow.overlapTip')"
         />
-        <UiIconButton
-          :title="followTip"
-          :active="followOn"
-          :pressed="followOn"
-          :label="quickLabel('follow.lblFollow')"
-          @click="clickFollow()"
-        >
-          <ArrowRight :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <UiIconButton
-          :title="t('sidebar.snapToGrid')"
-          :active="view.snapEnabled"
-          :pressed="view.snapEnabled"
-          :label="quickLabel('follow.lblSnap')"
-          @click="toggleSnap()"
-        >
-          <Grid2x2 :size="15" />
-        </UiIconButton>
-        <UiIconButton
-          :title="t('follow.magnetTip')"
-          :active="view.magnetEnabled"
-          :pressed="view.magnetEnabled"
-          :disabled="!view.snapEnabled"
-          :label="quickLabel('follow.lblMagnet')"
-          @click="view.magnetEnabled = !view.magnetEnabled"
-        >
-          <Magnet :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <UiIconButton
-          :title="t('follow.quickTip')"
-          :active="ui.quickPlace"
-          :pressed="ui.quickPlace"
-          :label="quickLabel('follow.lblPlace')"
-          @click="ui.quickPlace = !ui.quickPlace"
-        >
-          <ListChecks :size="15" />
-        </UiIconButton>
-        <span class="quick-divider" />
-        <span
-          class="fx-quick"
-          @click.capture="onFxClick"
-          @keydown.capture="onFxKeydown"
-          @contextmenu.prevent="fxMenuOpen = true"
-        >
-          <UiDropdownMenu v-model:open="fxMenuOpen" @select="onFxSelect">
-            <template #trigger>
-              <UiIconButton
-                :title="fxTitle"
-                :active="fxActive"
-                :pressed="fxActive"
-                :label="quickLabel('follow.lblFx')"
-              >
-                <Sparkles :size="15" />
-              </UiIconButton>
-            </template>
-            <UiDropdownItem
-              v-for="fx in BEAT_FX_IDS"
-              :key="fx"
-              :value="fx"
-              keep-open
-              :title="t('follow.fxTip')"
-            >
-              <Check v-if="beatFxSelected(fx)" :size="14" />
-              <span v-else class="w-[14px]" />
-              <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
-            </UiDropdownItem>
-          </UiDropdownMenu>
-        </span>
-        <UiIconButton
-          :title="t('follow.timeAlignTip')"
-          :active="ui.timeAlign"
-          :pressed="ui.timeAlign"
-          :label="quickLabel('follow.lblTimeAlign')"
-          @click="toggleTimeAlign()"
-        >
-          <Clock :size="15" />
-        </UiIconButton>
-        <UiIconButton
-          :title="t('follow.alignTip')"
-          :label="quickLabel('follow.lblAlign')"
-          @click="onAlignMarkers"
-        >
-          <AlignJustify :size="15" />
-        </UiIconButton>
+        <div class="pb-group" role="group">
+          <UiIconButton
+            :title="followTip"
+            :active="followOn"
+            :pressed="followOn"
+            bare
+            :label="quickLabel('follow.lblFollow')"
+            @click="clickFollow()"
+          >
+            <ArrowRight :size="15" />
+          </UiIconButton>
+          <span class="quick-divider" />
+          <UiIconButton
+            :title="t('sidebar.snapToGrid')"
+            :active="view.snapEnabled"
+            :pressed="view.snapEnabled"
+            bare
+            :label="quickLabel('follow.lblSnap')"
+            @click="toggleSnap()"
+          >
+            <Grid2x2 :size="15" />
+          </UiIconButton>
+          <UiIconButton
+            :title="t('follow.magnetTip')"
+            :active="view.magnetEnabled"
+            :pressed="view.magnetEnabled"
+            bare
+            :disabled="!view.snapEnabled"
+            :label="quickLabel('follow.lblMagnet')"
+            @click="view.magnetEnabled = !view.magnetEnabled"
+          >
+            <Magnet :size="15" />
+          </UiIconButton>
+        </div>
+        <span v-if="!isGlass" class="quick-divider" />
+        <div class="pb-group" role="group">
+          <UiIconButton
+            :title="t('follow.quickTip')"
+            :active="ui.quickPlace"
+            :pressed="ui.quickPlace"
+            bare
+            :label="quickLabel('follow.lblPlace')"
+            @click="ui.quickPlace = !ui.quickPlace"
+          >
+            <ListChecks :size="15" />
+          </UiIconButton>
+          <span v-if="!isGlass" class="quick-divider" />
+          <span
+            class="fx-quick"
+            @click.capture="onFxClick"
+            @keydown.capture="onFxKeydown"
+            @contextmenu.prevent="fxMenuOpen = true"
+          >
+            <UiMenu v-model:open="fxMenuOpen" @select="onFxSelect">
+              <template #trigger>
+                <UiIconButton
+                  :title="fxTitle"
+                  :active="fxActive"
+                  :pressed="fxActive"
+                  bare
+                  class="fx-btn"
+                  :label="quickLabel('follow.lblFx')"
+                >
+                  <Sparkles :size="15" />
+                </UiIconButton>
+              </template>
+              <template v-if="isGlass">
+                <button
+                  v-for="fx in BEAT_FX_IDS"
+                  :key="fx"
+                  type="button"
+                  role="menuitem"
+                  class="fx-item"
+                  :class="{ on: beatFxSelected(fx) }"
+                  :aria-checked="beatFxSelected(fx)"
+                  :title="t('follow.fxTip')"
+                  @click.prevent.stop="onFxSelect(fx)"
+                >
+                  <Check v-if="beatFxSelected(fx)" :size="14" />
+                  <span v-else class="w-[14px]" />
+                  <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
+                </button>
+              </template>
+              <template v-else>
+                <UiDropdownItem
+                  v-for="fx in BEAT_FX_IDS"
+                  :key="fx"
+                  :value="fx"
+                  keep-open
+                  :title="t('follow.fxTip')"
+                >
+                  <Check v-if="beatFxSelected(fx)" :size="14" />
+                  <span v-else class="w-[14px]" />
+                  <span>{{ t(FX_LABEL_KEY[fx]) }}</span>
+                </UiDropdownItem>
+              </template>
+            </UiMenu>
+          </span>
+          <span v-if="isGlass" class="quick-divider" />
+          <UiIconButton
+            :title="t('follow.timeAlignTip')"
+            :active="ui.timeAlign"
+            :pressed="ui.timeAlign"
+            bare
+            :label="quickLabel('follow.lblTimeAlign')"
+            @click="toggleTimeAlign()"
+          >
+            <Clock :size="15" />
+          </UiIconButton>
+          <UiIconButton
+            :title="t('follow.alignTip')"
+            bare
+            :label="quickLabel('follow.lblAlign')"
+            @click="onAlignMarkers"
+          >
+            <AlignJustify :size="15" />
+          </UiIconButton>
+        </div>
         <PluginBarButtons />
       </div>
     </div>
@@ -509,7 +559,8 @@ async function onDetectBpm(): Promise<void> {
 </template>
 
 <style scoped>
-.projectbar {
+/* Shared layout for both themes; only the small surface deltas live below. */
+:where(html[data-bdg-theme]) .projectbar {
   flex: none;
   display: flex;
   align-items: stretch;
@@ -517,7 +568,7 @@ async function onDetectBpm(): Promise<void> {
   border-bottom: 1px solid var(--bdg-border);
   min-height: 0;
 }
-.pb-left {
+:where(html[data-bdg-theme]) .pb-left {
   width: var(--bdg-left-w);
   flex: none;
   padding: var(--bdg-space-tight) var(--bdg-space) var(--bdg-space);
@@ -526,96 +577,96 @@ async function onDetectBpm(): Promise<void> {
   flex-direction: column;
   gap: var(--bdg-space-tight);
 }
-.song-row {
+:where(html[data-bdg-theme]) .song-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.song-info {
+:where(html[data-bdg-theme]) .song-info {
   flex: 1;
   min-width: 0;
 }
-.song-name {
+:where(html[data-bdg-theme]) .song-name {
   font-size: var(--bdg-fs-13);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.song-info.none .song-name {
+:where(html[data-bdg-theme]) .song-info.none .song-name {
   color: var(--bdg-text-dim);
   font-weight: 400;
 }
-.param-grid {
+:where(html[data-bdg-theme]) .param-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-.field {
+:where(html[data-bdg-theme]) .field {
   display: flex;
   flex-direction: column;
   /* Label and its control are one unit: micro gap, not a section gap. */
   gap: var(--bdg-space-micro);
 }
-.field-label {
+:where(html[data-bdg-theme]) .field-label {
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.bpm-row {
+:where(html[data-bdg-theme]) .bpm-row {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.bpm-input {
+:where(html[data-bdg-theme]) .bpm-input {
   flex: 1;
   min-width: 0;
 }
-.detect-btn {
+:where(html[data-bdg-theme]) .detect-btn {
   flex: none;
 }
-.tap-btn {
+:where(html[data-bdg-theme]) .tap-btn {
   flex: none;
   gap: var(--bdg-space-micro);
 }
-.tap-count {
+:where(html[data-bdg-theme]) .tap-count {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
-.snap-grid {
+:where(html[data-bdg-theme]) .snap-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--bdg-space-tight);
 }
-.snap-ctl {
+:where(html[data-bdg-theme]) .snap-ctl {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.snap-select {
+:where(html[data-bdg-theme]) .snap-select {
   flex: 1;
   min-width: 0;
 }
-.beats-input {
+:where(html[data-bdg-theme]) .beats-input {
   width: 60px;
   flex: none;
 }
-.snap-unit {
+:where(html[data-bdg-theme]) .snap-unit {
   flex: none;
   font-size: var(--bdg-fs-11);
   color: var(--bdg-text-dim);
   white-space: nowrap;
 }
-.warn {
+:where(html[data-bdg-theme]) .warn {
   font-size: var(--bdg-fs-12);
   color: var(--bdg-amber);
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
 }
-.pb-right {
+:where(html[data-bdg-theme]) .pb-right {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -624,36 +675,34 @@ async function onDetectBpm(): Promise<void> {
   gap: var(--bdg-space-tight);
   padding: var(--bdg-space-tight) var(--bdg-space);
 }
-.pb-chips {
+:where(html[data-bdg-theme]) .pb-chips {
   display: flex;
   align-items: center;
   gap: var(--bdg-space);
   flex-wrap: wrap;
 }
-.pb-quick {
+:where(html[data-bdg-theme]) .pb-quick {
   display: flex;
   align-items: center;
   gap: var(--bdg-space-tight);
-  padding-top: var(--bdg-space-tight);
-  border-top: 1px solid var(--bdg-border);
 }
 /* Labels widen every button, so let the row wrap instead of overflowing. */
-.pb-quick.with-labels {
+:where(html[data-bdg-theme]) .pb-quick.with-labels {
   flex-wrap: wrap;
   row-gap: var(--bdg-space-micro);
 }
 /* Beat / overlap lights: a plain surface that fills with colour on a pulse. */
-.beat-ind {
+:where(html[data-bdg-theme]) .beat-ind {
   flex: none;
   width: 16px;
   height: 16px;
   border-radius: var(--bdg-radius-xs);
   background-color: rgb(var(--bdg-neutral) / 0.14);
 }
-.beat-overlap {
+:where(html[data-bdg-theme]) .beat-overlap {
   border-radius: 50%;
 }
-.quick-divider {
+:where(html[data-bdg-theme]) .quick-divider {
   width: 1px;
   height: 16px;
   background: var(--bdg-border);
@@ -662,19 +711,19 @@ async function onDetectBpm(): Promise<void> {
 }
 /* Readout chips: "core" always folds the secondary ones; "auto" folds them on
    narrow windows, where the quick row already wraps. */
-.pb-chips.chips-core .chip-extra {
+:where(html[data-bdg-theme]) .pb-chips.chips-core .chip-extra {
   display: none;
 }
-.chip {
+:where(html[data-bdg-theme]) .chip {
   display: flex;
   flex-direction: column;
   gap: var(--bdg-space-micro);
 }
-.chip-k {
+:where(html[data-bdg-theme]) .chip-k {
   font-size: var(--bdg-fs-10);
   color: var(--bdg-text-dim);
 }
-.chip-v {
+:where(html[data-bdg-theme]) .chip-v {
   font-size: var(--bdg-fs-13);
   color: var(--bdg-text);
   font-weight: 600;
@@ -682,25 +731,51 @@ async function onDetectBpm(): Promise<void> {
 /* Narrow windows: tighten gaps, then let the quick row wrap instead of
    squeezing the stage controls. "auto" readouts fold at the same breakpoint. */
 @media (max-width: 1280px) {
-  .pb-chips {
+  :where(html[data-bdg-theme]) .pb-chips {
     gap: var(--bdg-space-tight);
   }
 }
 @media (max-width: 1120px) {
-  .pb-right {
+  :where(html[data-bdg-theme]) .pb-right {
     padding: var(--bdg-space-tight) var(--bdg-space);
   }
-  .pb-chips {
+  :where(html[data-bdg-theme]) .pb-chips {
     gap: var(--bdg-space-tight);
   }
-  .pb-chips.chips-auto .chip-extra {
+  :where(html[data-bdg-theme]) .pb-chips.chips-auto .chip-extra {
     display: none;
   }
 }
 @media (max-width: 1024px) {
-  .pb-quick {
+  :where(html[data-bdg-theme]) .pb-quick {
     flex-wrap: wrap;
     row-gap: var(--bdg-space-micro);
   }
+}
+
+/* ---- Theme deltas ---- */
+:where(html[data-bdg-theme="glass"]) .pb-quick {
+  gap: 8px;
+}
+:where(html[data-bdg-theme="glass"]) .pb-group {
+  gap: 2px;
+  max-width: 100%;
+}
+:where(html[data-bdg-theme="glass"]) .pb-quick .fx-quick {
+  display: inline-flex;
+  align-items: center;
+}
+:where(html[data-bdg-theme="glass"]) .quick-divider {
+  height: 14px;
+  background: rgb(255 255 255 / 0.14);
+  margin: 0 2px;
+}
+:where(html[data-bdg-theme="classic"]) .pb-quick {
+  padding-top: var(--bdg-space-tight);
+  border-top: 1px solid var(--bdg-border);
+}
+:where(html[data-bdg-theme="classic"]) .tb-plain,
+:where(html[data-bdg-theme="classic"]) .pb-group {
+  display: contents;
 }
 </style>

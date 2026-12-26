@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { FREE_NUMBERS, STRICT_NUMBERS, numberPolicy } from "./limits";
 

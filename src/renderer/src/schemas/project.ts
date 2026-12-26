@@ -325,8 +325,13 @@ export function parseProjectDocument(
   const legacyAudioPath =
     typeof o.audioPath === "string" && o.audioPath.trim() ? o.audioPath : null;
 
-  if (o.version !== PROJECT_VERSION)
+  // Only the legacy schema (version omitted or 1) may be migrated. Anything
+  // else — including a future version — is rejected instead of being guessed
+  // as v1, so opening an unknown file can never turn into an empty document
+  // that a later save would write over the original.
+  if (o.version === undefined || o.version === 1)
     return parseLegacy(o, legacyAudioPath, policy);
+  if (o.version !== PROJECT_VERSION) return null;
 
   const { BeatProjectSchema: Schema } = projectSchemasFor(policy);
   const res = Schema.safeParse(o);

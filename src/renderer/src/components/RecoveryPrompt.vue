@@ -63,12 +63,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
         class="panel"
         role="dialog"
         aria-modal="true"
+        data-recovery-prompt
         :aria-label="t('dialogs.recoveryTitle')"
       >
         <header class="head">
           <span class="title">{{ t("dialogs.recoveryTitle") }}</span>
           <button
-            class="close-x"
+            class="close-x liquid-glass liquid-card-circle"
+            data-liquid-icon="close"
             :title="t('a11y.close')"
             :aria-label="t('a11y.close')"
             @click="later"
@@ -105,6 +107,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onWindowKey));
             ref="restoreBtn"
             variant="solid"
             size="sm"
+            data-recovery-action="restore"
             :loading="busy"
             @click="restore"
           >

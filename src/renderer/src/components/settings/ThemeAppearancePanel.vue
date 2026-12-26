@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useI18n } from "vue-i18n";
+import { LayoutGrid, Maximize2, Minimize2 } from "@lucide/vue";
 import { useSettingsStore } from "../../stores/settings";
 import { backgroundImageUrl } from "../../services/settingsEffects";
 import {
@@ -47,9 +48,21 @@ const backgroundFit = computed<string>({
   set: (v: string) => void patchSettings({ backgroundFit: v as BackgroundFit }),
 });
 const backgroundFitOptions = computed(() => [
-  { value: "cover", label: t("settings.display.appearance.fitCover") },
-  { value: "contain", label: t("settings.display.appearance.fitContain") },
-  { value: "tile", label: t("settings.display.appearance.fitTile") },
+  {
+    value: "cover",
+    label: t("settings.display.appearance.fitCover"),
+    icon: Maximize2,
+  },
+  {
+    value: "contain",
+    label: t("settings.display.appearance.fitContain"),
+    icon: Minimize2,
+  },
+  {
+    value: "tile",
+    label: t("settings.display.appearance.fitTile"),
+    icon: LayoutGrid,
+  },
 ]);
 const backgroundBlur = computed({
   get: () => settings.settings.backgroundBlur,
@@ -91,9 +104,6 @@ const uiShadow = computed({
       <span class="field-name">{{
         t("settings.display.appearance.bgImage")
       }}</span>
-      <span class="field-desc">{{
-        t("settings.display.appearance.bgImageDesc")
-      }}</span>
     </div>
     <div class="bg-pick">
       <span
@@ -132,9 +142,6 @@ const uiShadow = computed({
         <span class="field-name">{{
           t("settings.display.appearance.bgFit")
         }}</span>
-        <span class="field-desc">{{
-          t("settings.display.appearance.bgFitDesc")
-        }}</span>
       </div>
       <UiRadioGroup
         :model-value="backgroundFit"
@@ -146,7 +153,6 @@ const uiShadow = computed({
 
     <AppearanceSliderRow
       :label="t('settings.display.appearance.bgBlur')"
-      :desc="t('settings.display.appearance.bgBlurDesc')"
       :model-value="backgroundBlur"
       :min="0"
       :max="40"
@@ -158,7 +164,6 @@ const uiShadow = computed({
 
     <AppearanceSliderRow
       :label="t('settings.display.appearance.bgDim')"
-      :desc="t('settings.display.appearance.bgDimDesc')"
       :model-value="backgroundDim"
       :min="0"
       :max="100"
@@ -171,7 +176,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.surfaceOpacity')"
-    :desc="t('settings.display.appearance.surfaceOpacityDesc')"
     :model-value="surfaceOpacity"
     :min="20"
     :max="100"
@@ -186,13 +190,12 @@ const uiShadow = computed({
       <span class="field-name">{{
         t("settings.display.appearance.uiBlur")
       }}</span>
-      <span class="field-desc">{{
-        t("settings.display.appearance.uiBlurDesc")
-      }}</span>
     </div>
     <UiSwitch
       :model-value="uiBlur"
       :aria-label="t('settings.display.appearance.uiBlur')"
+      size="lg"
+      class="liquid-switch"
       @update:model-value="(v: boolean) => (uiBlur = v)"
     />
   </div>
@@ -200,7 +203,6 @@ const uiShadow = computed({
   <AppearanceSliderRow
     v-if="uiBlur && !simpleMode"
     :label="t('settings.display.appearance.uiBlurAmount')"
-    :desc="t('settings.display.appearance.uiBlurAmountDesc')"
     :model-value="uiBlurAmount"
     :min="0"
     :max="24"
@@ -212,7 +214,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.uiRadius')"
-    :desc="t('settings.display.appearance.uiRadiusDesc')"
     :model-value="uiRadius"
     :min="0"
     :max="20"
@@ -224,7 +225,6 @@ const uiShadow = computed({
 
   <AppearanceSliderRow
     :label="t('settings.display.appearance.uiShadow')"
-    :desc="t('settings.display.appearance.uiShadowDesc')"
     :model-value="uiShadow"
     :min="0"
     :max="100"

@@ -5,6 +5,8 @@ import type {
   SettingsData,
   UpdateCheckResult,
   WelcomeAction,
+  WindowChromeState,
+  WindowControlAction,
 } from "../../shared/ipc";
 import { IPC } from "../../shared/ipc";
 import { isAllowedExternalUrl } from "../../shared/navigation";
@@ -24,11 +26,15 @@ import { checkUpdatesNow, checkUpdatesSilent } from "../updater";
 import {
   closeDevToolsAll,
   confirmQuitNow,
+  getMainWindow,
   handleWelcomeAction,
   markMainReady,
   refreshWindowTitles,
+  scheduleMainWindowRecreate,
   setRendererDirty,
   win,
+  windowChromeState,
+  windowUsesCustomTitleBar,
 } from "../windows";
 
 /** Settings, recents, app lifecycle, updates and miscellaneous window services. */
@@ -65,12 +71,27 @@ export function installAppIpc(): void {
     const wasName = before.appName;
     const wasProxy = before.proxyMode;
     const wasCheckUpdates = before.checkUpdates;
+    const wasCustomTitleBar = before.customTitleBar === true;
     setSettings(sanitizeSettings({ ...before, ...patch }));
     persistSettings();
     const next = getSettings();
     setMainLocale(next.locale);
     if (next.proxyMode !== wasProxy) void applyProxyMode(next.proxyMode);
     if (next.appName !== wasName) refreshWindowTitles();
+    // The frame is creation-time only: when the setting no longer matches the
+    // live window, ask the renderer to snapshot the project, then rebuild.
+    if (
+      next.customTitleBar !== wasCustomTitleBar &&
+      (next.customTitleBar === true) !== windowUsesCustomTitleBar()
+    ) {
+      const mainWin = getMainWindow();
+      if (mainWin && !mainWin.isDestroyed()) {
+        mainWin.webContents.send(IPC.windowChromeRequest, {
+          customTitleBar: next.customTitleBar === true,
+          applied: windowUsesCustomTitleBar(),
+        });
+      }
+    }
     const isLogging = next.logToFile === true;
     if (isLogging !== wasLogging) {
       setFileLogging(isLogging);
@@ -98,6 +119,37 @@ export function installAppIpc(): void {
     const f = Math.min(1.5, Math.max(0.75, Number(factor) || 1));
     w.webContents.setZoomFactor(f);
   });
+
+  handle("getWindowState", (event): WindowChromeState => {
+    const w = BrowserWindow.fromWebContents(event.sender);
+    return w && !w.isDestroyed()
+      ? windowChromeState(w)
+      : { maximized: false, fullscreen: false, focused: true };
+  });
+
+  handle(
+    "windowControl",
+    (event, action: WindowControlAction): WindowChromeState => {
+      const w = BrowserWindow.fromWebContents(event.sender);
+      if (!w || w.isDestroyed())
+        return { maximized: false, fullscreen: false, focused: false };
+      if (action === "minimize") {
+        w.minimize();
+      } else if (action === "toggleMaximize") {
+        if (w.isFullScreen()) w.setFullScreen(false);
+        else if (w.isMaximized()) w.unmaximize();
+        else w.maximize();
+      } else if (action === "close") {
+        // Triggers the same close event / quit guard as the native frame.
+        w.close();
+      }
+      return w.isDestroyed()
+        ? { maximized: false, fullscreen: false, focused: false }
+        : windowChromeState(w);
+    },
+  );
+
+  handle("recreateWindow", (): boolean => scheduleMainWindowRecreate());
 
   handle(
     "checkForUpdates",

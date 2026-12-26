@@ -4,6 +4,9 @@ import type { IpcApi } from "@shared/ipc";
 declare global {
   interface Window {
     api: IpcApi;
+    __BDG_THEME__?: "glass" | "classic";
+    __classicToggleErr?: string;
+    __glassLastError?: string;
   }
 
   interface ProcessVersions {

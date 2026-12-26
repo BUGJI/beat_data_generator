@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { Ban, Monitor, Terminal } from "@lucide/vue";
 import { useSettingsStore } from "../../stores/settings";
 import { patchSettings } from "../../services/settingsPersistence";
 import {
@@ -20,9 +21,9 @@ const { t } = useI18n();
 const settings = useSettingsStore();
 
 const proxyOptions = computed(() => [
-  { value: "system", label: t("settings.network.proxySystem") },
-  { value: "env", label: t("settings.network.proxyEnv") },
-  { value: "off", label: t("settings.network.proxyOff") },
+  { value: "system", label: t("settings.network.proxySystem"), icon: Monitor },
+  { value: "env", label: t("settings.network.proxyEnv"), icon: Terminal },
+  { value: "off", label: t("settings.network.proxyOff"), icon: Ban },
 ]);
 
 function onProxyMode(v: string): void {
@@ -116,7 +117,6 @@ async function testProxies(): Promise<void> {
     <div class="field-row col">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.proxy") }}</span>
-        <span class="field-desc">{{ t("settings.network.proxyDesc") }}</span>
       </div>
       <UiRadioGroup
         :model-value="settings.settings.proxyMode"
@@ -135,20 +135,18 @@ async function testProxies(): Promise<void> {
     <div class="field-row">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.ghProxy") }}</span>
-        <span class="field-desc">{{ t("settings.network.ghProxyDesc") }}</span>
       </div>
       <UiSwitch
         :model-value="settings.settings.githubProxy"
         :aria-label="t('settings.network.ghProxy')"
+        size="lg"
+        class="liquid-switch"
         @update:model-value="onGithubProxy"
       />
     </div>
     <div v-if="settings.settings.githubProxy" class="field-row col">
       <div class="field-info">
         <span class="field-name">{{ t("settings.network.ghProxyHost") }}</span>
-        <span class="field-desc">{{
-          t("settings.network.ghProxyHostDesc")
-        }}</span>
       </div>
       <div class="ghproxy-list">
         <button

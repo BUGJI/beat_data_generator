@@ -72,6 +72,10 @@ watch(
       />
     </template>
 
+    <p class="plugin-trust-notice" role="note">
+      {{ t("settings.plugins.trustNotice") }}
+    </p>
+
     <div v-show="market.tab === 'installed'">
       <div class="plugin-tools">
         <UiButton
@@ -115,6 +119,8 @@ watch(
               :model-value="entry.enabled"
               :disabled="pluginBusy === entry.id || !entry.compatible"
               :aria-label="pluginName(entry)"
+              size="lg"
+              class="liquid-switch"
               @update:model-value="() => void onTogglePlugin(entry)"
             />
           </div>
@@ -132,7 +138,7 @@ watch(
         >
           {{ t("settings.plugins.marketRefresh") }}
         </UiButton>
-        <label class="ttl-field" :title="t('settings.plugins.cacheTtlDesc')">
+        <label class="ttl-field">
           <span class="muted">{{ t("settings.plugins.cacheTtl") }}</span>
           <UiSelect
             v-model="market.cacheTtl"
@@ -296,6 +302,15 @@ watch(
   flex-wrap: wrap;
   gap: var(--bdg-space-tight);
   margin-bottom: var(--bdg-space);
+}
+.plugin-trust-notice {
+  margin: 0 0 var(--bdg-space);
+  padding: var(--bdg-space) var(--bdg-space-lg);
+  border-radius: var(--bdg-radius-xl);
+  background: rgb(var(--bdg-neutral) / 0.06);
+  border: 1px solid var(--bdg-border);
+  font-size: var(--bdg-fs-11-5);
+  line-height: 1.5;
 }
 .plugin-empty {
   color: var(--bdg-text-dim);

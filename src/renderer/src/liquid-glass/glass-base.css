@@ -1,0 +1,493 @@
+/* ============================================================================
+ * glass-base.css —— 原版组件的基础布局样式
+ *
+ * 只有一条规则是「改」：原版 .lg-* 是 inline-block 参与文档流，这里必须
+ * absolute 定位到被接管原生控件的矩形上（位置由 JS 写入）。其余尺寸、圆角、
+ * 透明背景全部照抄原版 css/style.css，不做任何视觉改动。
+ *
+ * 特别注意原版这三条 background: transparent：
+ *   .lg-toggle-track / .lg-slider-trackbg / .lg-slider-trackfill
+ * 轨道颜色完全由 WebGL 的 solid 层渲染；DOM 若不透明就会盖在玻璃 thumb 上，
+ * 表现为「穿透」。
+ *
+ * ============================================================================
+ * 指针事件（关键，别再动）
+ * ----------------------------------------------------------------------------
+ * 原版 web 复写里 .lg-* 是 position:relative 的常规元素，bindDrag() 直接挂在
+ * 它们自己身上 —— 拖拽跟手、弹簧回弹、速度拉长全靠这一条。
+ * 之前为了让「事件走原生 DOM」给它们加了 pointer-events:none，等于把原版物理
+ * 整条链路掐死：滑块拖不动、开关拖不动、按钮按下无形变。
+ * 现在反过来：玻璃层自己接管指针，原生控件让位（pointer-events:none），
+ * 状态再回写给原生 —— 物理才是原版那一套，一点没改。
+ * ========================================================================== */
+
+/* 画布：铺满窗口，压到最底层。
+ *
+ * 必须是负 z-index，不能是 0：BDG 的面板（.projectbar / .sidebar / .transport
+ * 等）都是 position:static，static 内容不参与层叠排序，任何定位元素
+ * （fixed + z-index:0）都会盖在它们之上 —— 结果就是面板里的文字、图标全被
+ * 画布吞掉，界面看着「大片空白 + 按钮没字」。实测把画布压到 -1，顶部菜单、
+ * 属性面板、按钮文字立刻全部回来，而玻璃依然可见（面板背景已让位，墙纸由
+ * 画布自己画，body 无底色，所以画布在最底层仍然透得出来）。 */
+.lg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* 组件宿主：坐标基准，本身不参与绘制，也不吃事件 —— 事件由具体组件自己吃 */
+.lg-host {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* ---------- Button（原版 css/style.css:150） ---------- */
+.lg-button {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transform-origin: center;
+  will-change: transform;
+  user-select: none;
+  /* 自己接指针：InteractiveHighlight 的按下回弹与跟手位移全靠它 */
+  pointer-events: auto;
+  touch-action: none;
+}
+.lg-button-text {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  font-weight: 500;
+  visibility: hidden;
+}
+
+/* ---------- Toggle（原版 css/style.css:157） ---------- */
+.lg-toggle {
+  position: absolute;
+  display: inline-block;
+  flex: none;
+  touch-action: none;
+  user-select: none;
+  /* 轨道点击切换由组件自己的 click 监听处理 */
+  pointer-events: auto;
+}
+.lg-toggle-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+.lg-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  z-index: 2;
+  touch-action: none;
+  will-change: transform;
+  /* 拖拽必须命中 thumb 本体（bindDrag 绑在它身上） */
+  pointer-events: auto;
+  cursor: grab;
+}
+
+/* ---------- Slider（原版 css/style.css:172） ---------- */
+.lg-slider {
+  position: absolute;
+  display: block;
+  flex: none;
+  height: 24px;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+.lg-slider-trackbg,
+.lg-slider-trackfill {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: transparent;
+}
+.lg-slider-trackbg {
+  right: 0;
+}
+.lg-slider-trackfill {
+  width: 0;
+}
+.lg-slider-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  z-index: 2;
+  touch-action: none;
+  will-change: transform;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+/* 底部标签：宿主固定全屏，本身不吃事件；组件本体（.lg-bottomtabs）自己接管 */
+.lg-host-tabs {
+  z-index: 35;
+}
+.lg-host-raised {
+  z-index: 148;
+}
+
+/* ---------- BottomTabs（参考版 css/style.css:189 1:1，仅把定位改为 absolute） ---------- */
+.lg-bottomtabs {
+  position: absolute;
+  display: flex;
+  width: 100%;
+  /* 原版 Row 的内容水平内缩 4dp（玻璃本体仍占满整行） */
+  padding: 0 4px;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: var(--bdg-font-sans, system-ui, sans-serif);
+}
+.lg-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  z-index: 2;
+  transition: transform 0.05s;
+  will-change: transform;
+}
+.lg-tab-icon {
+  width: 24px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 28px;
+  color: #111;
+}
+.lg-tab-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: #111;
+  white-space: nowrap;
+}
+/* 标签层已搬进 WebGL backdrop（原版是 alpha(0) 的隐藏层，被 thumb 折射成 accent 蓝），
+   DOM 只保留排版度量与点击区域 */
+.lg-tabs-webgl .lg-tab-icon,
+.lg-tabs-webgl .lg-tab-label {
+  visibility: hidden;
+}
+.lg-bottomtabs-thumb {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 56px;
+  border-radius: 999px;
+  z-index: 1;
+  touch-action: none;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* 内联分段：用户程序 A:\ADOFAI-Diffusion-0.2.0\gui\liquid\css\liquid.css:351-353 1:1 */
+.lg-seg-inline {
+  width: 100%;
+}
+.lg-seg-inline .lg-tab-label {
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.lg-seg-inline .lg-tab {
+  min-height: 0;
+}
+
+/* 被接管的原生按钮：只让「底色」让位，图标/文字必须留着。
+   原版 LiquidButton 的文字走贴图，但 BDG 的按钮是图标 + 文字 —— 那部分仍由
+   DOM 绘制，浮在玻璃之上，正好是「玻璃 + 图标」的正确组合。
+   指针事件交给玻璃层，原生只留布局与无障碍语义。 */
+.liquid-native-hidden {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  /* The engine syncs its press/rebound pose onto this native node. Keep it
+     on a stable compositor layer: without it the DOM/SVG raster snaps up or
+     down ~1px whenever the transform is non-identity and only returns once
+     the spring lands exactly on scale(1), which reads as the icon sagging
+     on press and floating back a second after release. */
+  will-change: transform;
+}
+
+/* toggle / slider：整体隐去，保留布局与命中 */
+.liquid-native-ghost {
+  opacity: 0;
+  pointer-events: none;
+}
+.liquid-native-ghost * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- 工具栏（Glisse toolbar 1:1 移植） ----------
+ * 顶栏 / 项目栏 / 预览控制行统一用这一套：一行 .lg-toolbar，
+ * 按钮按语义收进 .lg-toolbar-group 玻璃胶囊（36px 高 / 18px 圆角 /
+ * gap 4 / padding 0 4），组内 item 28px 高 / 14px 圆角。 */
+.lg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--bdg-text);
+}
+.lg-toolbar-spacer {
+  flex: 1;
+}
+.lg-toolbar-group {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 18px;
+  box-sizing: border-box;
+  /* 深色透明玻璃：去掉之前糊在表面的灰白底（neutral 0.16 + 白渐变 0.07
+   * 叠在近黑面板上就是一层灰蒙遮罩）。只留极淡冷色底 + 顶部一线折光。 */
+  background:
+    radial-gradient(
+      120% 150% at 16% -30%,
+      rgb(255 255 255 / 0.07) 0%,
+      rgb(255 255 255 / 0.015) 42%,
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.04) 0%,
+      rgb(255 255 255 / 0.012) 38%,
+      rgb(0 0 0 / 0.07) 100%
+    ),
+    rgb(var(--bdg-neutral, 161 161 170) / 0.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.9) contrast(1.04);
+  backdrop-filter: blur(18px) saturate(1.9) contrast(1.04);
+  /* 内层折射光（bezel rim）：贴内缘 0.5px 亮边 + 上缘细高光，收口暗边压深 */
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -1.5px 2px rgb(0 0 0 / 0.3),
+    0 2px 10px rgb(0 0 0 / 0.32);
+  will-change: scale, translate;
+  touch-action: manipulation;
+}
+.lg-toolbar-item {
+  box-sizing: border-box;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.lg-toolbar-item > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.lg-toolbar-item:hover:not(:disabled) {
+  background-color: rgb(255 255 255 / 0.1);
+}
+.lg-toolbar-item[aria-pressed="true"],
+.lg-toolbar-item.on,
+.lg-toolbar-item:active:not(:disabled) {
+  background-color: rgb(255 255 255 / 0.16);
+}
+.lg-toolbar-item:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.lg-toolbar-item.is-accent,
+.lg-toolbar-item.is-accent svg {
+  color: var(--bdg-accent);
+}
+/* 紧凑档：窄侧栏（轨道头操作区，行高 36px）里放得下的同一种工具栏胶囊。
+ * 直接沿用组的材质/圆角比例，只把尺寸压到 28px 高、24px item、14px 图标。 */
+.lg-toolbar-group.is-compact {
+  height: 28px;
+  padding: 0 2px;
+  gap: 2px;
+  border-radius: 14px;
+}
+.lg-toolbar-group.is-compact > .lg-toolbar-item {
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 12px;
+}
+.lg-toolbar-group.is-compact > .lg-toolbar-item > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 带展开窗口的触发按钮（.fx-btn 等）：和左上 5 个菜单按钮同一套深色胶囊
+ * 效果 —— 不再只是一块组内平面 item，展开时整颗切到 accent 底。 */
+.pb-quick .lg-toolbar-group .lg-toolbar-item.fx-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgb(var(--bdg-neutral, 161 161 170) / 0.12);
+  box-shadow:
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.06);
+  color: var(--bdg-text);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+.pb-quick .lg-toolbar-group .lg-toolbar-item.fx-btn:hover:not(:disabled) {
+  background-image: none;
+  background-color: rgb(var(--bdg-neutral, 161 161 170) / 0.2);
+}
+.pb-quick .lg-toolbar-group .lg-toolbar-item.fx-btn:active:not(:disabled) {
+  background-image: none;
+  background-color: rgb(var(--bdg-neutral, 161 161 170) / 0.26);
+}
+.pb-quick .lg-toolbar-group .lg-toolbar-item.fx-btn.on,
+.pb-quick .lg-toolbar-group .lg-toolbar-item.fx-btn[data-state="open"] {
+  background-image: none;
+  background-color: rgb(var(--bdg-accent-rgb) / 0.18);
+  color: var(--bdg-accent);
+  box-shadow: inset 0 0 0 0.5px rgb(var(--bdg-accent-rgb) / 0.5);
+}
+
+/* ---------- 弹窗内按钮：CSS 版液态玻璃 ----------
+ * 为什么不用 WebGL：弹窗 .mask 是 z-index:60 的堆叠上下文，玻璃画布（149）
+ * 在它外面 —— 想让玻璃画在弹窗面板之上就必须把 .mask 抬到 149 以上，
+ * 但那样整块弹窗（连不透明面板底色）又会把画布盖掉。两层要求互相矛盾，
+ * 且这是 z-index 的固有限制，不是参数问题。
+ *
+ * 所以弹窗内的按钮走这一套 CSS 模拟：backdrop-filter 毛玻璃 + 顶部内高光 +
+ * 外描边 + 压深投影。视觉上跟 WebGL 那套几乎一致（因为折射源就是弹窗自己的
+ * 背景），而且位置由普通文档流决定，不受层级摆布。
+ * 与 GlisseMenu 的 .lg-menu-surface.lg-glass 是同一套材质语言。 */
+.liquid-css-glass {
+  position: relative;
+  background:
+    radial-gradient(
+      120% 160% at 18% -35%,
+      rgb(255 255 255 / 0.08) 0%,
+      rgb(255 255 255 / 0.015) 45%,
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.045) 0%,
+      rgb(255 255 255 / 0.012) 42%,
+      rgb(0 0 0 / 0.06) 100%
+    ),
+    rgb(var(--bdg-neutral, 161 161 170) / 0.05);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.11),
+    inset 0 -1px 0 rgb(0 0 0 / 0.22),
+    0 2px 8px rgb(0 0 0 / 0.28);
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.liquid-css-glass:hover:not(:disabled) {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.13) 0%,
+      rgb(255 255 255 / 0.05) 42%,
+      rgb(255 255 255 / 0.02) 100%
+    ),
+    rgb(var(--bdg-neutral, 161 161 170) / 0.11);
+}
+.liquid-css-glass:active:not(:disabled) {
+  transform: scale(0.96);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.22),
+    0 1px 1px rgb(0 0 0 / 0.3);
+}
+/* 实心 accent 变体：accent 底色 + 同一套高光/描边，图标文字用白 */
+.liquid-css-glass.liquid-tinted {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.22) 0%,
+      rgb(255 255 255 / 0.04) 55%,
+      rgb(0 0 0 / 0.12) 100%
+    ),
+    rgb(var(--bdg-accent-rgb, 0 136 255) / 0.82);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    0 2px 6px rgb(var(--bdg-accent-rgb, 0 136 255) / 0.22);
+}
+.liquid-css-glass.liquid-tinted:hover:not(:disabled) {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.26) 0%,
+      rgb(255 255 255 / 0.06) 55%,
+      rgb(0 0 0 / 0.1) 100%
+    ),
+    rgb(var(--bdg-accent-rgb, 0 136 255) / 0.9);
+}
+.liquid-css-glass.liquid-btn-danger {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.22) 0%,
+      rgb(255 255 255 / 0.04) 55%,
+      rgb(0 0 0 / 0.12) 100%
+    ),
+    rgb(var(--bdg-danger-rgb, 251 113 133) / 0.82);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.18),
+    0 2px 6px rgb(var(--bdg-danger-rgb, 251 113 133) / 0.22);
+}

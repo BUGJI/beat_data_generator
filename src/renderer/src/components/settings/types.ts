@@ -1,3 +1,5 @@
+import type { Component } from "vue";
+
 /**
  * Shared model for the declarative settings rows.
  *
@@ -15,6 +17,7 @@ export type CatKey =
   | "shortcuts"
   | "plugins"
   | "network"
+  | "experimental"
   | "advanced"
   | "about";
 
@@ -28,11 +31,12 @@ export const CAT_ORDER: readonly CatKey[] = [
   "shortcuts",
   "plugins",
   "network",
+  "experimental",
   "advanced",
   "about",
 ];
 
-export type ColOption = { value: string; label: string };
+export type ColOption = { value: string; label: string; icon?: Component };
 export type RefLike<T> = { value: T };
 
 /** A searchable setting: a row key plus optional synonyms and group. */
@@ -63,8 +67,6 @@ export type FieldControl =
       get: () => string;
       set: (v: string) => void;
       options: () => ColOption[];
-      /** Optional one-line hint (e.g. a live example) shown under the group. */
-      hint?: () => string;
     }
   | {
       type: "number";
@@ -125,7 +127,6 @@ export const sw = (
 export const radio = (
   m: RefLike<string>,
   options: () => ColOption[],
-  hint?: () => string,
 ): FieldControl => ({
   type: "radio",
   get: () => m.value,
@@ -133,7 +134,6 @@ export const radio = (
     m.value = v;
   },
   options,
-  hint,
 });
 
 export const num = (

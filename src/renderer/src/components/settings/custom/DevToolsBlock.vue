@@ -30,7 +30,6 @@ async function onOpenDevTools(): Promise<void> {
     >
       {{ t("settings.advanced.openTools") }}
     </UiButton>
-    <p class="muted">{{ t("settings.advanced.openToolsDesc") }}</p>
   </div>
 </template>
 

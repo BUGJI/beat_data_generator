@@ -31,9 +31,6 @@ function apply(id: PerformancePresetId): void {
       <span class="field-name">{{
         t("settings.display.performancePreset")
       }}</span>
-      <span class="muted">{{
-        t("settings.display.performancePresetDesc")
-      }}</span>
     </div>
     <div class="preset-actions">
       <UiButton
@@ -54,9 +51,6 @@ function apply(id: PerformancePresetId): void {
         {{ t("settings.display.performanceActive") }}
       </span>
     </div>
-    <p class="muted preset-note">
-      {{ t("settings.display.performancePresetHint") }}
-    </p>
   </div>
 </template>
 
@@ -80,10 +74,6 @@ function apply(id: PerformancePresetId): void {
   gap: var(--bdg-space-tight);
 }
 .preset-active {
-  font-size: var(--bdg-fs-12);
-}
-.preset-note {
-  margin: 0;
   font-size: var(--bdg-fs-12);
 }
 </style>

@@ -74,7 +74,6 @@ onMounted(refreshMetronomeFiles);
   <div class="metronome-block">
     <div class="field-info">
       <span class="field-name">{{ t("settings.audio.metronome") }}</span>
-      <span class="field-desc">{{ t("settings.audio.metronomeDesc") }}</span>
     </div>
     <div class="metronome-actions">
       <UiButton size="sm" @click="openMetronomeFolder()">
@@ -131,6 +130,8 @@ onMounted(refreshMetronomeFiles);
         <UiSwitch
           :model-value="metronomeFollowMaster"
           :aria-label="t('settings.audio.metronomeFollowMaster')"
+          size="lg"
+          class="liquid-switch"
           @update:model-value="(v: boolean) => (metronomeFollowMaster = v)"
         />
         <span>{{ t("settings.audio.metronomeFollowMaster") }}</span>

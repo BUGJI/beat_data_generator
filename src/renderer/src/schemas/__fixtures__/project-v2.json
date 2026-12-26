@@ -1,0 +1,60 @@
+{
+  "app": "beat-data-generator",
+  "version": 2,
+  "name": "Compatibility Song",
+  "baseBpm": 120,
+  "offsetMs": 50,
+  "beatsPerBar": 3,
+  "gridDiv": 8,
+  "audioName": "audio/compat.mp3",
+  "audioMd5": "deadbeef",
+  "bpmLocked": true,
+  "tracks": [
+    { "id": "t-main", "name": "Main", "color": "#38bdf8" },
+    {
+      "id": "t-plugin",
+      "name": "Flip",
+      "color": "#f97316",
+      "locked": true,
+      "hidden": false,
+      "type": "dev.bdg.example-basic:flip",
+      "futureTrackField": "drop-me"
+    }
+  ],
+  "markers": [
+    { "id": "m-main", "trackId": "t-main", "beat": 0 },
+    {
+      "id": "m-plugin",
+      "trackId": "t-plugin",
+      "beat": 2.5,
+      "attrs": {
+        "direction": "down",
+        "power": 5,
+        "nested": { "tags": ["a", "b"], "enabled": true },
+        "unknownFuture": 42
+      }
+    },
+    {
+      "id": "m-loop",
+      "trackId": "t-main",
+      "beat": 4,
+      "loop": { "interval": 1, "count": 3, "exclude": [2] },
+      "futureMarkerField": "drop-me"
+    }
+  ],
+  "bpmPoints": [
+    {
+      "id": "bp-abs",
+      "beat": 3,
+      "mode": "abs",
+      "value": 90,
+      "gridDiv": 16,
+      "beatsPerBar": 4
+    },
+    { "id": "bp-mult", "beat": 6, "mode": "mult", "value": 1.5 }
+  ],
+  "notes": [
+    { "id": "n1", "timeMs": 100, "y": 20, "text": "keep me", "locked": true }
+  ],
+  "futureTopLevel": { "anything": true }
+}

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { BEAT_CLICK_LIMIT_CAP, totalClickGain } from "./beatClick";
 

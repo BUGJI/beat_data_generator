@@ -17,6 +17,8 @@ describe("useSettingsRowsStore / search index", () => {
     expect(keys).toContain("audio.beatOverlap");
     expect(keys).toContain("audio.outputProtection");
     expect(keys).toContain("general.simpleMode");
+    expect(keys).toContain("general.customTitleBar");
+    expect(keys).toContain("general.titleBarShowAppName");
     expect(keys).toContain("edit.defaultGridDiv");
     expect(keys).toContain("edit.followMode");
     expect(keys).toContain("edit.followStepBeats");
@@ -47,6 +49,26 @@ describe("useSettingsRowsStore / search index", () => {
     expect(keys).toContain("shortcuts.page");
     expect(keys).toContain("plugins.page");
     expect(keys).toContain("about.page");
+    expect(keys).toContain("experimental.liquidGlass");
+  });
+
+  it("keeps the experimental category and its rows visible in simple mode", () => {
+    const settings = useSettingsStore();
+    const rows = useSettingsRowsStore();
+    settings.settings.simpleMode = true;
+    expect(rows.fieldCats).toContain("experimental");
+    expect(rows.groupsOf("experimental").map((g) => g.key)).toEqual([
+      "features",
+    ]);
+    expect(rows.rowsInGroup("experimental")[0]).toMatchObject({
+      kind: "custom",
+      id: "experimental.liquidGlass",
+    });
+    expect(
+      rows.searchIndex.find(
+        (e) => e.cat === "experimental" && e.key === "liquidGlass",
+      )?.expert,
+    ).toBeUndefined();
   });
 
   it("keeps the about page out of the declarative categories", () => {
