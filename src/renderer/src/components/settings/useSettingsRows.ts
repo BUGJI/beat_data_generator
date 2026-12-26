@@ -103,6 +103,8 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
   const followStepBeats = settingModel("followStepBeats");
   const followPercent = settingModel("followPercent");
   const rememberWindow = settingModel("rememberWindow");
+  const customTitleBar = settingModel("customTitleBar");
+  const titleBarShowAppName = settingModel("titleBarShowAppName");
   const showWelcome = settingModel("showWelcome");
   const autoSave = settingModel("autoSave");
   const checkUpdates = settingModel("checkUpdates");
@@ -403,6 +405,8 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     closeModeHint,
     showWelcome,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     checkUpdates,
     followScroll,
     followMode,
@@ -647,6 +651,8 @@ export const useSettingsRowsStore = defineStore("settingsRows", () => {
     followStepBeats,
     followPercent,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     showWelcome,
     autoSave,
     autoSaveMinutes,

@@ -40,6 +40,8 @@ describe("defaultSettings", () => {
     expect(s.githubProxyHost).toBe("ghfast.top");
     expect(s.backgroundImage).toBe("");
     expect(s.backgroundFit).toBe("cover");
+    expect(s.customTitleBar).toBe(false);
+    expect(s.titleBarShowAppName).toBe(true);
     expect(s.backgroundDim).toBe(0);
     expect(s.backgroundBlur).toBe(0);
     expect(s.surfaceOpacity).toBe(90);
@@ -179,6 +181,20 @@ describe("sanitizeSettings", () => {
     expect(s.alignRounding).toBe("round");
     expect(s.devEnabled).toBe(false);
     expect(s.autoSave).toBe(true);
+    expect(s.customTitleBar).toBe(false);
+    expect(sanitizeSettings({ customTitleBar: "yes" }).customTitleBar).toBe(
+      false,
+    );
+    expect(sanitizeSettings({ customTitleBar: true }).customTitleBar).toBe(
+      true,
+    );
+    expect(s.titleBarShowAppName).toBe(true);
+    expect(
+      sanitizeSettings({ titleBarShowAppName: "yes" }).titleBarShowAppName,
+    ).toBe(true);
+    expect(
+      sanitizeSettings({ titleBarShowAppName: true }).titleBarShowAppName,
+    ).toBe(true);
   });
 
   it("validates follow mode and beat-step size", () => {

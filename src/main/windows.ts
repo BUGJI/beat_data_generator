@@ -1,7 +1,12 @@
 import { app, BrowserWindow, dialog } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { IPC, type WelcomeAction } from "../shared/ipc";
+import {
+  CUSTOM_TITLEBAR_ARG,
+  IPC,
+  type WelcomeAction,
+  type WindowChromeState,
+} from "../shared/ipc";
 import { isAllowedAppNavigation } from "../shared/navigation";
 import {
   buildCssVars,
@@ -35,9 +40,48 @@ let welcomeCreated = false;
 let welcomeDialogOpen = false;
 let welcomeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 const pendingWelcome: WelcomeAction[] = [];
+/** Frame mode of the live main window (BrowserWindow frame is creation-time). */
+let mainWindowUsesCustomTitleBar = false;
+let mainWindowRecreating = false;
 
 export function getMainWindow(): BrowserWindow | null {
   return mainWindow;
+}
+
+/** Whether the live main window hides the OS title bar. */
+export function windowUsesCustomTitleBar(): boolean {
+  return mainWindowUsesCustomTitleBar;
+}
+
+/** Snapshot of a window's frame state for the app-drawn title bar. */
+export function windowChromeState(w: BrowserWindow): WindowChromeState {
+  const alive = !w.isDestroyed();
+  return {
+    maximized: alive && w.isMaximized(),
+    fullscreen: alive && w.isFullScreen(),
+    focused: alive && w.isFocused(),
+  };
+}
+
+function notifyWindowChromeState(w: BrowserWindow): void {
+  if (w.isDestroyed()) return;
+  w.webContents.send(IPC.windowState, windowChromeState(w));
+}
+
+interface RestoreWindowState {
+  x?: number;
+  y?: number;
+  width: number;
+  height: number;
+  maximized: boolean;
+  fullscreen?: boolean;
+}
+
+interface CreateWindowOptions {
+  /** Bounds/maximized state captured from a window being recreated. */
+  restoreState?: RestoreWindowState;
+  /** Keep the welcome window flow untouched when replacing the main window. */
+  skipWelcome?: boolean;
 }
 
 /** Send a push-channel payload to every live window (never throws). */
@@ -348,10 +392,60 @@ function createWelcomeWindow(): void {
   }
 }
 
-export function createWindow(): void {
-  const remember = getSettings().rememberWindow;
-  const state = loadWindowState(remember);
-  mainWindow = new BrowserWindow({
+/**
+ * Rebuild the main window so a changed title-bar frame setting takes effect.
+ * Returns false when the live window already uses the requested frame (for
+ * example when the user toggled the setting back while saving).
+ */
+export function scheduleMainWindowRecreate(): boolean {
+  const w = mainWindow;
+  if (!w || w.isDestroyed() || mainWindowRecreating) return false;
+  const target = getSettings().customTitleBar === true;
+  if (target === mainWindowUsesCustomTitleBar) return false;
+  const bounds = w.getNormalBounds();
+  const restoreState: RestoreWindowState = {
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    maximized: w.isMaximized(),
+    fullscreen: w.isFullScreen(),
+  };
+  // Defer so the invoke reply reaches the renderer before its window closes.
+  // Always rebuild once requested, even if the setting was toggled back in the
+  // meantime: the new window reads the latest setting and still consumes the
+  // project restore handoff instead of leaving a stale snapshot behind.
+  setTimeout(() => {
+    if (mainWindow !== w || w.isDestroyed() || mainWindowRecreating) return;
+    recreateMainWindow(restoreState);
+  }, 30);
+  return true;
+}
+
+function recreateMainWindow(restoreState: RestoreWindowState): void {
+  if (mainWindowRecreating) return;
+  mainWindowRecreating = true;
+  const old = mainWindow;
+  try {
+    // Create the replacement first so there is never a moment with zero
+    // windows (which would trigger window-all-closed and quit the app). The
+    // new window stays hidden until ready-to-show while the old one is gone.
+    createWindow({ restoreState, skipWelcome: true });
+    if (old && !old.isDestroyed()) old.destroy();
+  } catch (err) {
+    mainWindowRecreating = false;
+    log.error("recreate main window failed", err);
+  }
+}
+
+export function createWindow(options: CreateWindowOptions = {}): void {
+  const settings = getSettings();
+  const customTitleBar = settings.customTitleBar === true;
+  const isMac = process.platform === "darwin";
+  const state =
+    options.restoreState ?? loadWindowState(settings.rememberWindow);
+  const restoreFullscreen = options.restoreState?.fullscreen === true;
+  const win = new BrowserWindow({
     x: state?.x,
     y: state?.y,
     width: state?.width ?? 1360,
@@ -359,6 +453,19 @@ export function createWindow(): void {
     minWidth: 1024,
     minHeight: 660,
     show: false,
+    // When customTitleBar is on, the OS title bar is hidden and TopBar doubles
+    // as the title bar + window controls (TitleBarControls.vue). macOS keeps
+    // its native traffic lights: hiddenInset hides the title bar strip but
+    // leaves the red/yellow/green buttons over the renderer's title strip.
+    frame: isMac ? true : !customTitleBar,
+    ...(isMac && customTitleBar
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          // Center the 12px traffic lights in the 48px merged toolbar
+          // (--bdg-toolbar-h): (48 - 12) / 2 = 18.
+          trafficLightPosition: { x: 12, y: 18 },
+        }
+      : {}),
     autoHideMenuBar: true,
     backgroundColor: "#0d0d0e",
     title: appTitle(),
@@ -366,31 +473,52 @@ export function createWindow(): void {
       preload: join(__dirname, "../preload/index.js"),
       sandbox: true,
       contextIsolation: true,
+      // Lets the preload expose the actual frame mode before the first paint.
+      additionalArguments: customTitleBar ? [CUSTOM_TITLEBAR_ARG] : [],
       // Restore the persisted interface zoom (setZoomFactor keeps it applied
       // for the lifetime of the window; the renderer updates it at runtime).
-      zoomFactor: Math.min(1.5, Math.max(0.75, getSettings().uiZoom / 100)),
+      zoomFactor: Math.min(1.5, Math.max(0.75, settings.uiZoom / 100)),
       // Keep rAF/timers alive while minimized so playback-driven work (metronome
       // clicks, follow scroll, beat flashes) keeps running instead of pausing
       // and then firing everything at once on restore.
       backgroundThrottling: false,
     },
   });
+  mainWindow = win;
+  mainWindowUsesCustomTitleBar = customTitleBar;
+  mainWindowRecreating = false;
 
-  mainWindow.on("ready-to-show", () => {
-    mainWindow?.show();
-    if (state?.maximized) mainWindow?.maximize();
-    scheduleWelcomeWindow();
+  win.on("ready-to-show", () => {
+    if (win.isDestroyed()) return;
+    win.show();
+    if (restoreFullscreen) win.setFullScreen(true);
+    else if (state?.maximized) win.maximize();
+    if (!options.skipWelcome) scheduleWelcomeWindow();
   });
 
-  mainWindow.on("close", (e) => {
-    if (mainWindow && allowQuit)
-      saveWindowState(mainWindow, getSettings().rememberWindow);
-    if (allowQuit || !mainWindow) return;
+  const pushChromeState = (): void => notifyWindowChromeState(win);
+  win.on("maximize", pushChromeState);
+  win.on("unmaximize", pushChromeState);
+  win.on("enter-full-screen", pushChromeState);
+  win.on("leave-full-screen", pushChromeState);
+  win.on("focus", pushChromeState);
+  win.on("blur", pushChromeState);
+
+  win.on("close", (e) => {
+    if (allowQuit) saveWindowState(win, getSettings().rememberWindow);
+    if (allowQuit) return;
     e.preventDefault();
-    requestQuit(mainWindow);
+    requestQuit(win);
   });
 
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.on("closed", () => {
+    if (mainWindow === win) {
+      mainWindow = null;
+      mainWindowUsesCustomTitleBar = false;
+    }
+  });
+
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 
   // The preload bridge is attached to this window for its whole lifetime, so a
   // page-initiated navigation to any other document would hand the full IpcApi
@@ -414,13 +542,13 @@ export function createWindow(): void {
         pathToFileURL(join(rendererDir, "classic.html")).href,
       ];
   const allowedAppUrls = [...appPageUrls, ...variantUrls];
-  mainWindow.webContents.on("will-navigate", (event, url) => {
+  win.webContents.on("will-navigate", (event, url) => {
     if (isAllowedAppNavigation(url, allowedAppUrls)) return;
     event.preventDefault();
     log.warn(`blocked renderer navigation: ${url}`);
   });
 
-  mainWindow.webContents.on(
+  win.webContents.on(
     "render-process-gone",
     (_e, details: { reason: string; exitCode: number }) => {
       log.error(
@@ -434,7 +562,7 @@ export function createWindow(): void {
   // Route renderer console output into the log file even in production, so a
   // build without DevTools still leaves a trail. Handles both the legacy
   // (event, level, message) and current (event, details) payloads.
-  mainWindow.webContents.on("console-message", ((...args: unknown[]) => {
+  win.webContents.on("console-message", ((...args: unknown[]) => {
     const arg = args[1] as
       | { level?: string | number; message?: string }
       | number
@@ -455,8 +583,8 @@ export function createWindow(): void {
   }) as (event: unknown, level: number, message: string) => void);
 
   if (devUrl) {
-    mainWindow.loadURL(devUrl);
+    win.loadURL(devUrl);
   } else {
-    mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
+    win.loadFile(join(__dirname, "../renderer/index.html"));
   }
 }

@@ -112,7 +112,12 @@ function clearRestoreFlag(): void {
   }
 }
 
-function saveBeforeReload(): Promise<boolean> {
+/**
+ * Save the current project as a recovery snapshot and mark it for automatic
+ * restore after a reload / window recreation (theme switch and title-bar
+ * frame changes both use this handoff).
+ */
+export async function saveProjectSnapshotForReload(): Promise<boolean> {
   return new Promise((resolve) => {
     const p = getProjectState();
     const api = window.api;
@@ -159,6 +164,19 @@ function saveBeforeReload(): Promise<boolean> {
   });
 }
 
+/** Drop a reload handoff that did not end up recreating the window. */
+export function discardReloadHandoff(): void {
+  clearRestoreFlag();
+  try {
+    const api = window.api;
+    if (api && typeof api.clearRecovery === "function") {
+      void api.clearRecovery();
+    }
+  } catch {
+    /* best-effort cleanup */
+  }
+}
+
 /** Trigger a theme switch + recovery snapshot; the caller localizes failures. */
 export async function requestThemeSwitch(): Promise<ThemeSwitchResult> {
   if (switching) return "busy";
@@ -168,7 +186,7 @@ export async function requestThemeSwitch(): Promise<ThemeSwitchResult> {
   if (document.querySelector("[data-recovery-prompt]"))
     return "recovery-pending";
   switching = true;
-  const ok = await saveBeforeReload();
+  const ok = await saveProjectSnapshotForReload();
   if (!ok) {
     switching = false;
     console.error("[theme] recovery snapshot failed; theme unchanged");

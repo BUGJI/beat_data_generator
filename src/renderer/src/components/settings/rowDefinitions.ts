@@ -19,6 +19,8 @@ export interface SettingsRowBindings {
   closeModeHint: () => string;
   showWelcome: RefLike<boolean>;
   rememberWindow: RefLike<boolean>;
+  customTitleBar: RefLike<boolean>;
+  titleBarShowAppName: RefLike<boolean>;
   checkUpdates: RefLike<boolean>;
   followScroll: RefLike<boolean>;
   followMode: RefLike<string>;
@@ -124,6 +126,8 @@ export function buildFieldGroups(
     closeModeHint,
     showWelcome,
     rememberWindow,
+    customTitleBar,
+    titleBarShowAppName,
     checkUpdates,
     followScroll,
     followMode,
@@ -242,6 +246,17 @@ export function buildFieldGroups(
         rows: [
           { kind: "field", key: "showWelcome", control: sw(showWelcome) },
           { kind: "field", key: "rememberWindow", control: sw(rememberWindow) },
+          {
+            kind: "field",
+            key: "customTitleBar",
+            control: sw(customTitleBar),
+          },
+          {
+            kind: "field",
+            key: "titleBarShowAppName",
+            showIf: () => customTitleBar.value,
+            control: sw(titleBarShowAppName),
+          },
           { kind: "field", key: "checkUpdates", control: sw(checkUpdates) },
         ],
       },

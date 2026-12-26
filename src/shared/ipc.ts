@@ -60,6 +60,39 @@ export interface IpcOpenWindowOptions {
 
 export type CloseMode = "ask" | "minimize" | "close";
 
+/** Actions exposed to the app-drawn title bar's window buttons. */
+export type WindowControlAction = "minimize" | "toggleMaximize" | "close";
+
+/** Live frame state of a window (drives the custom title bar's controls). */
+export interface WindowChromeState {
+  maximized: boolean;
+  fullscreen: boolean;
+  /** False while another window is focused, so the bar can dim like a native one. */
+  focused: boolean;
+}
+
+/** Immutable per-window chrome facts available synchronously in the preload. */
+export interface InitialWindowChrome {
+  /** True when the window was created without the OS title bar. */
+  customTitleBar: boolean;
+  /** Main-process platform string (`process.platform`). */
+  platform: string;
+}
+
+/** Main asks the renderer to save its project before recreating the window. */
+export interface WindowChromeRequest {
+  /** The title-bar setting the user just chose. */
+  customTitleBar: boolean;
+  /** The frame mode the current window actually has. */
+  applied: boolean;
+}
+
+/**
+ * Renderer argument passed by the main process when a window uses the
+ * app-drawn title bar, so the preload can expose it before the first paint.
+ */
+export const CUSTOM_TITLEBAR_ARG = "--bdg-custom-titlebar";
+
 export interface RecentProject {
   path: string;
   title: string;
@@ -92,6 +125,20 @@ export interface IpcApi {
   toggleDevTools: () => Promise<void>;
   /** Set the main window's page zoom factor (1 = 100%). */
   setZoom: (factor: number) => Promise<void>;
+  /** Read the current window's maximized / fullscreen state. */
+  getWindowState: () => Promise<WindowChromeState>;
+  /** Drive the native window frame from the app-drawn title bar. */
+  windowControl: (action: WindowControlAction) => Promise<WindowChromeState>;
+  /** Recreate the main window with the persisted title-bar frame setting. */
+  recreateWindow: () => Promise<boolean>;
+  /** Main asks the renderer to prepare a project snapshot before recreating. */
+  onWindowChromeRequest: (
+    cb: (request: WindowChromeRequest) => void,
+  ) => () => void;
+  /** Frame state pushes from the main process. */
+  onWindowState: (cb: (state: WindowChromeState) => void) => () => void;
+  /** Chrome facts for this window, available before the app mounts. */
+  readonly initialWindowChrome: InitialWindowChrome;
   writeProjectFile: (filePath: string, content: string) => Promise<boolean>;
   writeRecovery: (snapshot: RecoverySnapshot) => Promise<boolean>;
   readRecovery: () => Promise<RecoverySnapshot | null>;
@@ -213,6 +260,9 @@ export const IPC = {
   checkForUpdates: "updates:check",
   toggleDevTools: "dev:tools",
   setZoom: "ui:zoom",
+  getWindowState: "window:state:get",
+  windowControl: "window:control",
+  recreateWindow: "window:recreate",
   computeMd5: "audio:md5",
   listMetronomes: "metronome:list",
   openMetronomeFolder: "metronome:open-folder",
@@ -248,6 +298,8 @@ export const IPC = {
   pluginChanged: "plugin:changed",
   marketProgress: "plugin:market:progress",
   quitRequest: "app:quit-request",
+  windowState: "window:state",
+  windowChromeRequest: "window:chrome-request",
 } as const;
 
 /** Keys of {@link IPC} that are push/subscription channels, not request/response. */
@@ -255,7 +307,9 @@ export type IpcEventKey =
   | "welcomeAction"
   | "pluginChanged"
   | "marketProgress"
-  | "quitRequest";
+  | "quitRequest"
+  | "windowState"
+  | "windowChromeRequest";
 
 /**
  * Keys of {@link IPC} that implement an `IpcApi` request/response method. The

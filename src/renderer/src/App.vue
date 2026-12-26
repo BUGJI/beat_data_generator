@@ -16,6 +16,7 @@ import UiToaster from "./components/ui/UiToaster.vue";
 import { setScroll, useViewStore, zoomBy, fitZoom } from "./stores/view";
 import { useSettingsStore } from "./stores/settings";
 import { loadSettings, patchSettings } from "./services/settingsPersistence";
+import { bindWindowChromeRequests } from "./services/windowChrome";
 import {
   closeCard,
   markerSelectionIds,
@@ -128,6 +129,7 @@ function nudgeSelectedMarkers(delta: number): void {
 }
 
 let unbindWelcome: (() => void) | null = null;
+let unbindWindowChrome: (() => void) | null = null;
 
 function onKeydown(e: KeyboardEvent): void {
   // Modal dialogs suspend all global shortcuts.
@@ -389,12 +391,14 @@ function onKeydown(e: KeyboardEvent): void {
 onMounted(() => {
   void loadSettings();
   unbindWelcome = bindWelcomeActions();
+  unbindWindowChrome = bindWindowChromeRequests();
   void initPlugins();
   void window.api.notifyAppReady();
   window.addEventListener("keydown", onKeydown);
 });
 onBeforeUnmount(() => {
   unbindWelcome?.();
+  unbindWindowChrome?.();
   window.removeEventListener("keydown", onKeydown);
 });
 </script>

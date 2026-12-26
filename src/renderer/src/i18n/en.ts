@@ -79,6 +79,12 @@ export default {
   toolbar: {
     unsavedDot: "Unsaved",
   },
+  titleBar: {
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore down",
+    close: "Close",
+  },
   sidebar: {
     project: "Project",
     song: "Song",
@@ -413,6 +419,14 @@ export default {
       rememberWindow: "Remember window size & position",
       rememberWindowDesc:
         "Keep the last window size and maximized state, restored on restart",
+      customTitleBar: "Custom title bar (hide native title bar)",
+      customTitleBarDesc:
+        "Draw the window title bar and minimize / maximize / close buttons inside the app instead of the system title bar (macOS keeps the native traffic lights). Switching recreates the window and tries to restore the current project.",
+      titleBarShowAppName: "Show app name in title bar",
+      titleBarShowAppNameDesc:
+        "Show the app name next to the icon in the custom title bar; turn off to show only the app icon.",
+      customTitleBarApplyFailed:
+        "Could not switch the title bar because the current project could not be prepared for reload.",
       checkUpdates: "Silently check for updates on startup",
       checkUpdatesDesc:
         "Check for a new version quietly at startup; when one is found you get a notification that opens the download page.",

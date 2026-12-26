@@ -28,6 +28,9 @@ const EXPECTED_KEYS = [
   "checkForUpdates",
   "toggleDevTools",
   "setZoom",
+  "getWindowState",
+  "windowControl",
+  "recreateWindow",
   "computeMd5",
   "listMetronomes",
   "openMetronomeFolder",
@@ -62,6 +65,8 @@ const EXPECTED_KEYS = [
   "pluginChanged",
   "marketProgress",
   "quitRequest",
+  "windowState",
+  "windowChromeRequest",
 ];
 
 describe("IPC channel table", () => {
