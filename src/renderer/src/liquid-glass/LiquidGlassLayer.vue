@@ -53,6 +53,8 @@ interface Item {
   matKey?: number;
   /** 上一次热更新时的主题 accent 引用；引用变化说明主题换了强调色。 */
   accentRef?: RGB;
+  /** 是否有不透明祖先遮住底层画布（如 .editor / .prop-card），需要改画到顶层叠加画布。 */
+  needsTop?: boolean;
   /** 弹窗内文字按钮（raised 通道）：原生文字色 [r,g,b]，用于 disabled 时把
    *  WebGL 文字贴图压灰。 */
   labelColor?: [number, number, number];
@@ -189,6 +191,34 @@ let chromeInfo = new WeakMap<HTMLElement, [number, number, number, number]>();
 function invalidateChrome(): void {
   // Theme / background changes invalidate the cached opaque chrome colours.
   chromeInfo = new WeakMap();
+}
+
+/* 控件祖先里如果有不透明底色（alpha >= 0.5），底层画布（z-index:-1）会被
+ * 整块盖住，玻璃只能画到顶层叠加画布。判断结果按祖先节点缓存（同一次扫描
+ * 内多个控件共用整条祖先链的 getComputedStyle）；绝大多数控件（顶栏/走带栏/
+ * 侧栏/播放栏）祖先全部透明，只在底层画一次，不再双画布重复渲染。 */
+const OPAQUE_ANCESTOR_ALPHA = 0.5;
+function opaqueAncestors(
+  native: HTMLElement,
+  cache: Map<HTMLElement, boolean>,
+): boolean {
+  let el = native.parentElement;
+  while (el && el !== document.body && el !== document.documentElement) {
+    let opaque = cache.get(el);
+    if (opaque === undefined) {
+      const cs = getComputedStyle(el);
+      const bg = parseCssColor(cs.backgroundColor);
+      opaque =
+        bg[3] >= OPAQUE_ANCESTOR_ALPHA ||
+        (cs.backgroundImage !== undefined &&
+          cs.backgroundImage !== "" &&
+          cs.backgroundImage !== "none");
+      cache.set(el, opaque);
+    }
+    if (opaque) return true;
+    el = el.parentElement;
+  }
+  return false;
 }
 
 function panelElements(): any[] {
@@ -362,6 +392,8 @@ function installInner(): void {
   /* 已安装的原生元素集合：安装循环里跳过它们，避免同一元素装两套玻璃壳。 */
   const installed = new Set<HTMLElement>(items.map((it) => it.native));
   const accentBase = accentRgb();
+  const opaqueCache = new Map<HTMLElement, boolean>();
+  const needsTopLayer = (el: HTMLElement) => opaqueAncestors(el, opaqueCache);
 
   const now = performance.now();
   /* 「浮层容器」里的控件走 raised 通道：宿主压在容器之上，画面由 menu 叠加
@@ -593,6 +625,7 @@ function installInner(): void {
         (isDanger ? 8 : 0),
       accentRef: accentBase,
       labelColor,
+      needsTop: lane === "base" && needsTopLayer(native),
     };
     items.push(it);
   }
@@ -658,6 +691,7 @@ function installInner(): void {
       comp,
       lastAria: String(on),
       lane,
+      needsTop: lane === "tabs" && needsTopLayer(native),
     };
     items.push(it);
   }
@@ -727,6 +761,7 @@ function installInner(): void {
       comp,
       lastAria: String(val),
       lane,
+      needsTop: lane === "tabs" && needsTopLayer(native),
     };
     items.push(it);
   }
@@ -802,6 +837,7 @@ function installInner(): void {
       lastAria: String(sel),
       lane,
       hidden: false,
+      needsTop: lane === "tabs" && needsTopLayer(native),
     });
   }
 
@@ -839,9 +875,10 @@ function iconDataUrl(btn: HTMLElement): string | null {
  * 拖拽中 onChange 已经把新值写回 Vue，aria 会跟着变；此时再把玻璃拉到
  * 同一个值上是空操作，不会和原版物理抢方向。外部（快捷键、预设、重置）
  * 改动值时 aria 才会变，这时才需要把玻璃追过去。 */
-function syncFromNative(): void {
-  if (pointerDowns > 0) return;
+function syncFromNative(): boolean {
+  if (pointerDowns > 0) return false;
   const now = performance.now();
+  let changed = false;
   for (const it of items) {
     if (it.kind === "button") continue;
     try {
@@ -849,6 +886,7 @@ function syncFromNative(): void {
         const raw = String(it.native.getAttribute("aria-checked") === "true");
         if (raw === it.lastAria) continue;
         it.lastAria = raw;
+        changed = true;
         it.comp.setSelected(raw === "true", now);
       } else if (it.kind === "tabs") {
         const opts =
@@ -863,6 +901,7 @@ function syncFromNative(): void {
         const raw = String(idx);
         if (raw === it.lastAria) continue;
         it.lastAria = raw;
+        changed = true;
         it.comp.setSelected(idx, now);
       } else {
         const owner = ariaOwner(it.native);
@@ -871,20 +910,25 @@ function syncFromNative(): void {
         const v = parseFloat(raw);
         if (!Number.isFinite(v)) continue;
         it.lastAria = raw;
+        changed = true;
         it.comp.setValue(v, now);
       }
     } catch {
       /* noop */
     }
   }
+  return changed;
 }
 
 /* --------------------------------------------------------------- 渲染 */
 
-function collect(): any[] {
+/* which："base" 底层画布、"top" 顶层叠加画布、"all" 只给调试 dump 用（画在
+ * 底层引擎上）。普通控件只画一次，不再在两个画布上各画一遍。 */
+function collect(which: "all" | "base" | "top" = "all"): any[] {
   const els: any[] = panelElements();
   for (const it of items) {
     if (it.hidden || it.lane === "raised" || it.lane === "panel") continue;
+    if (which !== "all" && !!it.needsTop !== (which === "top")) continue;
     try {
       if (it.comp.buildRender) els.push(...it.comp.buildRender());
     } catch (e) {
@@ -897,6 +941,20 @@ function collect(): any[] {
   });
   els.sort((a, b) => (a.z || 0) - (b.z || 0) || a.__ord - b.__ord);
   return els;
+}
+
+/* 顶层叠加画布这一帧是否有需要画的控件（隐藏/弹窗/面板通道除外）。 */
+function hasTopLayerItems(): boolean {
+  for (const it of items) {
+    if (
+      it.needsTop &&
+      !it.hidden &&
+      it.lane !== "raised" &&
+      it.lane !== "panel"
+    )
+      return true;
+  }
+  return false;
 }
 
 /* 弹窗内控件（raised 通道）的元素表：只画在 menu 叠加画布上。 */
@@ -1064,14 +1122,16 @@ function trackAsControl(el: HTMLElement): boolean {
  * 重新出现」这类观察器 attributeFilter 看不到的情况。 */
 let installScanCountdown = 0;
 
-function ensureInstalled(): void {
+function ensureInstalled(): boolean {
   /* 控件数量对不上就重装。每帧都会调一次，必须便宜且不误判：
    *   · 全量 querySelectorAll / getComputedStyle / 未知控件的尺寸测量只在
    *     DOM 脏了或每 12 帧兜底扫描时做一次；
-   *   · 其余帧只做 isConnected 与类名补回（防 Vue 复用节点时刷掉接管类名）。 */
+   *   · 其余帧只做 isConnected 与类名补回（防 Vue 复用节点时刷掉接管类名）。
+   * 返回 true 表示控件表/画布通道发生了变化，本帧需要重新渲染。 */
   const checkStyle = domStyleDirty;
   const scanDom = checkStyle || ++installScanCountdown >= 12;
   if (scanDom) installScanCountdown = 0;
+  let changed = false;
   const known = new Set<HTMLElement>();
   let stale = false;
   for (const it of items) {
@@ -1105,7 +1165,22 @@ function ensureInstalled(): void {
     }
   }
   if (checkStyle) domStyleDirty = false;
-  if (stale) install();
+  if (stale) {
+    install();
+    changed = true;
+  } else if (checkStyle) {
+    /* DOM/主题变化后重算「祖先是否有不透明底色」，控件在浮卡/编辑器等遮挡区
+     * 内外切换时自动在底层/顶层画布之间迁移，不重建组件与弹簧状态。 */
+    const cache = new Map<HTMLElement, boolean>();
+    for (const it of items) {
+      if (it.lane === "raised" || it.lane === "panel") continue;
+      const top = opaqueAncestors(it.native, cache);
+      if (!!it.needsTop !== top) {
+        it.needsTop = top;
+        changed = true;
+      }
+    }
+  }
   /* Vue 重渲染偶尔会把接管类名刷掉（尤其是切换 tab/格式后原生元素复用），
    * 每帧在这里补回去，否则原生控件会以原始样子和玻璃层叠在一起。 */
   for (const it of items) {
@@ -1114,6 +1189,7 @@ function ensureInstalled(): void {
       it.kind === "button" ? "liquid-native-hidden" : "liquid-native-ghost";
     if (!it.native.classList.contains(need)) it.native.classList.add(need);
   }
+  return changed;
 }
 
 /* 玻璃按钮的按下形变（scale 到 1 + 4dp/h）、跟随手指的位移，都写在
@@ -1269,8 +1345,9 @@ function isClippedOut(
   return false;
 }
 
-function layoutGlass(): void {
-  if (items.length === 0) return;
+function layoutGlass(): boolean {
+  if (items.length === 0) return false;
+  let changed = false;
   const accentNow = accentRgb();
   for (const it of items) {
     if (
@@ -1386,8 +1463,10 @@ function layoutGlass(): void {
       }
       if (it.kind === "button") {
         const vis = hideByCard ? "hidden" : "";
-        if (it.native.style.visibility !== vis)
+        if (it.native.style.visibility !== vis) {
           it.native.style.visibility = vis;
+          changed = true;
+        }
       }
       /* 原生按钮被代码淡出（GlisseMenu 展开时把 trigger 的 opacity 写成 0，
        * 因为它要由 morph 出来的面板顶替）—— 玻璃壳必须同步消失，否则按钮
@@ -1429,6 +1508,7 @@ function layoutGlass(): void {
           );
           it.comp.opts.tint = m.tint;
           it.comp.opts.surfaceColor = m.surfaceColor;
+          changed = true;
         }
         /* 弹窗文字按钮：disabled 时把 WebGL 文字贴图的 tint 压灰（原生文字已藏）。 */
         if (it.labelColor) {
@@ -1446,6 +1526,7 @@ function layoutGlass(): void {
           if (it.labelColorKey !== key) {
             it.labelColorKey = key;
             it.comp.opts.textColor = lc;
+            changed = true;
           }
         }
       } else if (it.kind === "tabs") {
@@ -1463,12 +1544,19 @@ function layoutGlass(): void {
         const aria = String(Math.max(0, selNow));
         if (aria !== it.lastAria) {
           it.lastAria = aria;
+          changed = true;
           it.comp.setSelected(Math.max(0, selNow), performance.now());
         }
       }
-      it.hidden = hide;
+      if (it.hidden !== hide) {
+        it.hidden = hide;
+        changed = true;
+      }
       const disp = hide ? "none" : "";
-      if (el.style.display !== disp) el.style.display = disp;
+      if (el.style.display !== disp) {
+        el.style.display = disp;
+        changed = true;
+      }
       if (hide) {
         it.geo = undefined;
         // Keep the press spring converging while the morph owns the trigger;
@@ -1490,6 +1578,7 @@ function layoutGlass(): void {
       if (g && g[0] === left && g[1] === top && g[2] === w && g[3] === h)
         continue;
       it.geo = [left, top, w, h];
+      changed = true;
       el.style.left = left + "px";
       el.style.top = top + "px";
       if (it.kind === "toggle") continue;
@@ -1505,6 +1594,7 @@ function layoutGlass(): void {
       /* noop */
     }
   }
+  return changed;
 }
 
 /* 顶层第二遍渲染必须用「干净」的元素表。
@@ -1557,6 +1647,16 @@ function clearMenuCanvas(): void {
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 }
+let topDrawn = false;
+function clearTopCanvas(): void {
+  const gl = engineTop?.gl;
+  if (!gl || !engineTop) return;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, engineTop.w, engineTop.h);
+  gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+}
 
 let rendering = false;
 let syncQueued = false;
@@ -1565,24 +1665,44 @@ let syncQueued = false;
  * 除 rAF 帧循环外，滚动 / DOM 变更时还会在微任务里直接调用：滚动与 DOM 更新
  * 都发生在浏览器绘制之前，同步重算后画布与 DOM 在同一帧上屏，玻璃才真正贴住
  * 控件（原来布局每 6 帧才算一次，滚轮一滚玻璃就滞后、跑偏）。 */
-function renderNow(): void {
+function renderNow(skipIfUnchanged = false): void {
   if (!engine || disposed || rendering || document.hidden) return;
   rendering = true;
   try {
     ensureSettingsLayer();
-    ensureInstalled();
-    syncFromNative();
-    layoutGlass();
-    const els = collect();
+    const installedChanged = ensureInstalled();
+    const stateChanged = syncFromNative();
+    const layoutChanged = layoutGlass();
+    /* rAF 活跃窗口内的帧（任意 pointermove / scroll 触发）只有在控件表、状态或
+     * 几何真的变化时才重画；时间轴拖拽等不涉及玻璃几何的交互不再驱动 WebGL。 */
+    if (
+      skipIfUnchanged &&
+      !installedChanged &&
+      !stateChanged &&
+      !layoutChanged &&
+      panelGlass.size === 0
+    ) {
+      syncDeform();
+      return;
+    }
+    const els = collect("base");
     syncDeform();
     engine.render(els, {
       wallpaperSize: [window.innerWidth, window.innerHeight],
     });
     if (engineTop) {
-      engineTop.render(cloneForTop(els), {
-        wallpaperSize: [window.innerWidth, window.innerHeight],
-        overlay: true,
-      });
+      /* 顶层叠加画布只画被不透明区域（.editor / .prop-card 等）遮住底层的控件；
+       * 其余控件只在底层画一次。没有顶层控件时清一次旧画面。 */
+      if (hasTopLayerItems()) {
+        engineTop.render(cloneForTop(collect("top")), {
+          wallpaperSize: [window.innerWidth, window.innerHeight],
+          overlay: true,
+        });
+        topDrawn = true;
+      } else if (topDrawn) {
+        topDrawn = false;
+        clearTopCanvas();
+      }
     }
     // 弹窗内控件（raised）：画在 menu 叠加画布上（z 149，压过 modal）。
     // Glisse 菜单的玻璃面板（panelGlass）也走这张画布，两者合并渲染。
@@ -1655,9 +1775,14 @@ function anyAnimating(): boolean {
 function frame(): void {
   raf = 0;
   if (disposed || !engine || document.hidden) return;
-  // 没有输入、滚动、DOM 变化或动画时不再每帧重跑 DOM 测量 + 多引擎 WebGL。
-  if (performance.now() < activeUntil || anyAnimating()) {
+  const animating = anyAnimating();
+  // 没有输入、滚动、DOM 变化或动画时不再每帧重跑 DOM 测量 + 多引擎 WebGL；
+  // 活跃窗口内也只对真实变化重画，避免时间轴拖拽等操作空转玻璃渲染。
+  if (animating) {
     renderNow();
+    scheduleFrame();
+  } else if (performance.now() < activeUntil) {
+    renderNow(true);
     scheduleFrame();
   }
 }

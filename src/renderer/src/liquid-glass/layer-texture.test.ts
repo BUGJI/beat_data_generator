@@ -80,6 +80,28 @@ describe("component layer texture cleanup", () => {
     expect(document.body.contains(comp.el)).toBe(false);
   });
 
+  it("treats a held LiquidButton as animating so finger-follow frames continue", () => {
+    const engine = makeEngine();
+    const engineTop = makeEngine();
+    const ctx = makeCtx(engine, engineTop);
+    const comp = new LiquidButton(ctx, {
+      label: "",
+      height: 32,
+      isInteractive: false,
+    }) as unknown as {
+      _isDown: boolean;
+      isAnimating: boolean;
+      destroy(): void;
+    };
+
+    expect(comp.isAnimating).toBe(false);
+    comp._isDown = true;
+    expect(comp.isAnimating).toBe(true);
+    comp._isDown = false;
+    expect(comp.isAnimating).toBe(false);
+    comp.destroy();
+  });
+
   it("releases both normal and big label textures for LiquidBottomTabs", () => {
     const engine = makeEngine();
     const engineTop = makeEngine();

@@ -367,7 +367,9 @@ window.Components = (() => {
     }
 
     get isAnimating() {
-      return this.highlight.isAnimating;
+      // While held (even after the press spring settles) the glass follows the
+      // finger; keep driving frames so the drag offset/deform stays responsive.
+      return this._isDown || this.highlight.isAnimating;
     }
 
     _offsetTan(rect) {
